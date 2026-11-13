@@ -18,9 +18,20 @@ const envSchema = z.object({
   STORAGE_ACCESS_KEY: z.string().optional(),
   STORAGE_SECRET_KEY: z.string().optional(),
   STORAGE_PUBLIC_BASE_URL: z.string().optional(),
+  PAYMENTS_MODE: z.enum(['mock', 'live']).default('mock'),
+  PUBLIC_API_URL: z.string().url().default('http://localhost:8080/api/v1'),
   ESEWA_MERCHANT_ID: z.string().optional(),
   ESEWA_SECRET: z.string().optional(),
+  ESEWA_FORM_URL: z
+    .string()
+    .url()
+    .default('https://rc-epay.esewa.com.np/api/epay/main/v2/form'),
+  ESEWA_STATUS_URL: z
+    .string()
+    .url()
+    .default('https://rc.esewa.com.np/api/epay/transaction/status/'),
   KHALTI_SECRET_KEY: z.string().optional(),
+  KHALTI_BASE_URL: z.string().url().default('https://a.khalti.com/api/v2'),
   PAYMENT_RETURN_URL: z.string().optional(),
   QR_HMAC_SECRET: z.string().optional(),
   SENTRY_DSN: z.string().optional(),

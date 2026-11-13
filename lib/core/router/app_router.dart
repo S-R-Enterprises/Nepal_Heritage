@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/data/auth_controller.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/bookings/booking_screen.dart';
+import '../../features/bookings/payment_screen.dart';
+import '../../features/bookings/ticket_qr_screen.dart';
 import '../../features/events/event_detail_screen.dart';
 import '../../features/events/events_screen.dart';
 import '../../features/gems/gem_detail_screen.dart';
@@ -97,6 +100,35 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = int.tryParse(state.pathParameters['id'] ?? '');
           if (id == null) return const _MissingScreen();
           return SiteDetailScreen(siteId: id);
+        },
+      ),
+      GoRoute(
+        path: '/sites/:id/book',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return BookingScreen(
+            siteId: id,
+            ticketTypeId: int.tryParse(
+              state.uri.queryParameters['ticketTypeId'] ?? '',
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/bookings/:id/pay',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return PaymentScreen(bookingId: id);
+        },
+      ),
+      GoRoute(
+        path: '/tickets/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return TicketQrScreen(ticketId: id);
         },
       ),
       GoRoute(path: '/treks', builder: (context, state) => const TreksScreen()),

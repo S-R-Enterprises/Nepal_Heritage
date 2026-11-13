@@ -584,4 +584,259 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get signInDisabled => 'यो साइन इन विधि सक्षम गरिएको छैन।';
+
+  @override
+  String get bookTickets => 'टिकट बुक गर्नुहोस्';
+
+  @override
+  String get visitDate => 'भ्रमण मिति';
+
+  @override
+  String get chooseDate => 'मिति छान्नुहोस्';
+
+  @override
+  String get ticketCategoryNepali => 'नेपाली';
+
+  @override
+  String get ticketCategorySaarc => 'सार्क';
+
+  @override
+  String get ticketCategoryForeign => 'विदेशी';
+
+  @override
+  String get ticketType => 'टिकट प्रकार';
+
+  @override
+  String get quantity => 'संख्या';
+
+  @override
+  String ticketsSelected(int count) {
+    return '$count टिकट';
+  }
+
+  @override
+  String get total => 'जम्मा';
+
+  @override
+  String get priceNote => 'भुक्तानी अघि सर्भरले अन्तिम मूल्य पुष्टि गर्छ।';
+
+  @override
+  String get noTicketsForCategory =>
+      'यो स्थलमा तपाईंको देश श्रेणीका लागि टिकट उपलब्ध छैन।';
+
+  @override
+  String get continueToPayment => 'भुक्तानीमा जानुहोस्';
+
+  @override
+  String get bookingSummary => 'बुकिङ सारांश';
+
+  @override
+  String get selectAtLeastOne => 'कम्तीमा एउटा टिकट छान्नुहोस्।';
+
+  @override
+  String get bookUpTo90Days => 'तपाईं ९० दिन अगाडिसम्म बुक गर्न सक्नुहुन्छ।';
+
+  @override
+  String holdNotice(int minutes) {
+    return 'भुक्तानी गर्दासम्म टिकट $minutes मिनेटका लागि रोकिन्छ।';
+  }
+
+  @override
+  String holdExpiresIn(String time) {
+    return 'रोकावट $time मा सकिन्छ';
+  }
+
+  @override
+  String get holdExpired => 'यो रोकावट सकियो। कृपया पुनः बुक गर्नुहोस्।';
+
+  @override
+  String get payment => 'भुक्तानी';
+
+  @override
+  String get choosePayment => 'भुक्तानी विधि छान्नुहोस्';
+
+  @override
+  String payNow(String amount) {
+    return '$amount तिर्नुहोस्';
+  }
+
+  @override
+  String get payWithEsewa => 'eSewa बाट तिर्नुहोस्';
+
+  @override
+  String get payWithKhalti => 'Khalti बाट तिर्नुहोस्';
+
+  @override
+  String get demoPaymentTitle => 'डेमो भुक्तानी';
+
+  @override
+  String get demoPaymentBody => 'भुक्तानी डेमो मोडमा छ। कुनै पैसा लाग्ने छैन।';
+
+  @override
+  String get confirmTestPayment => 'डेमो भुक्तानी पुष्टि गर्नुहोस्';
+
+  @override
+  String get realPaymentNote =>
+      'ब्राउजरमा भुक्तानी पूरा गरेर यहाँ फर्केर पुष्टि गर्नुहोस्।';
+
+  @override
+  String get confirmPayment => 'मैले तिरें — पुष्टि गर्नुहोस्';
+
+  @override
+  String get paymentSuccess => 'भुक्तानी सफल भयो';
+
+  @override
+  String get paymentSuccessBody =>
+      'तपाईंका टिकट तयार छन्। प्रवेशद्वारमा QR कोड देखाउनुहोस्।';
+
+  @override
+  String get viewTicket => 'टिकट हेर्नुहोस्';
+
+  @override
+  String get viewAllTickets => 'सबै टिकट';
+
+  @override
+  String get paymentNotConfirmed => 'भुक्तानी अझै पुष्टि भएको छैन';
+
+  @override
+  String get bookingCancelled => 'बुकिङ रद्द भयो';
+
+  @override
+  String get bookingExpired => 'बुकिङको समय सकियो';
+
+  @override
+  String get cancelBooking => 'बुकिङ रद्द गर्नुहोस्';
+
+  @override
+  String get cancelBookingConfirm => 'यी रोकिएका टिकट छोड्ने?';
+
+  @override
+  String get keepBooking => 'बुकिङ राख्नुहोस्';
+
+  @override
+  String bookingRef(int id) {
+    return 'बुकिङ #$id';
+  }
+
+  @override
+  String get statusAwaitingPayment => 'भुक्तानी बाँकी';
+
+  @override
+  String get statusPaid => 'भुक्तानी भयो';
+
+  @override
+  String get statusExpired => 'समय सकियो';
+
+  @override
+  String get statusCancelled => 'रद्द भयो';
+
+  @override
+  String get statusRefunded => 'फिर्ता भयो';
+
+  @override
+  String get statusValid => 'मान्य';
+
+  @override
+  String get statusUsed => 'प्रयोग भयो';
+
+  @override
+  String get yourTickets => 'तपाईंका टिकट';
+
+  @override
+  String get bookingHistory => 'बुकिङ इतिहास';
+
+  @override
+  String get noBookings => 'अझै बुकिङ छैन।';
+
+  @override
+  String get noBookingsBody =>
+      'कुनै सम्पदा स्थलको टिकट बुक गर्नुहोस्, तपाईंको QR टिकट यहाँ देखिनेछ।';
+
+  @override
+  String ticketsCount(int count) {
+    return '$count टिकट';
+  }
+
+  @override
+  String get showQr => 'प्रवेशद्वारमा यो QR कोड देखाउनुहोस्।';
+
+  @override
+  String ticketValidOn(String date) {
+    return '$date मा मान्य';
+  }
+
+  @override
+  String ticketUsedOn(String date) {
+    return '$date मा प्रयोग भयो';
+  }
+
+  @override
+  String get ticketLabel => 'टिकट';
+
+  @override
+  String get bookingLabel => 'बुकिङ';
+
+  @override
+  String get offlineTicket => 'अफलाइन प्रतिलिपि';
+
+  @override
+  String get offlineTicketBody =>
+      'तपाईं अफलाइन हुनुहुन्छ। यो सुरक्षित टिकटले नवीनतम स्थिति देखाउन नसक्ने हुन सक्छ।';
+
+  @override
+  String get offlineBookings =>
+      'सुरक्षित बुकिङ देखाइँदै। ताजा गर्न जडान गर्नुहोस्।';
+
+  @override
+  String get presentQr => 'प्रवेशद्वारमा यो कोड देखाउनुहोस्।';
+
+  @override
+  String get bookAgain => 'पुनः बुक गर्नुहोस्';
+
+  @override
+  String get siteLabel => 'सम्पदा स्थल';
+
+  @override
+  String get paymentMethod => 'भुक्तानी विधि';
+
+  @override
+  String get demoMode => 'डेमो मोड';
+
+  @override
+  String get amountDue => 'तिर्नुपर्ने रकम';
+
+  @override
+  String get processingPayment => 'भुक्तानी प्रक्रियामा...';
+
+  @override
+  String paidOn(String date) {
+    return '$date मा भुक्तानी भयो';
+  }
+
+  @override
+  String get validFor => 'यसका लागि मान्य';
+
+  @override
+  String get scanQrHint => 'स्क्यान गर्दा स्क्रिन उज्यालो राख्नुहोस्।';
+
+  @override
+  String get bookingDetails => 'बुकिङ विवरण';
+
+  @override
+  String get resumePayment => 'भुक्तानी पूरा गर्नुहोस्';
+
+  @override
+  String get paymentCancelled => 'भुक्तानी रद्द भयो।';
+
+  @override
+  String get paymentExpired => 'भुक्तानीको समय सकियो।';
+
+  @override
+  String get checkAgain => 'फेरि जाँच्नुहोस्';
+
+  @override
+  String get decreaseQuantity => 'एक घटाउनुहोस्';
+
+  @override
+  String get increaseQuantity => 'एक थप्नुहोस्';
 }

@@ -24,7 +24,9 @@ MySQL API in `server/` and uses Firebase Authentication.
 
 2. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL`,
    `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY`.
-   Set the `STORAGE_*` values if photo uploads should work.
+   Set the `STORAGE_*` values if photo uploads should work. Payments default to
+   `PAYMENTS_MODE=mock`, which runs the complete booking/payment/ticket flow
+   without gateway credentials.
 
 3. Install, migrate, and run:
 
@@ -41,6 +43,32 @@ MySQL API in `server/` and uses Firebase Authentication.
 
 4. Seed data is for development/staging only. `SAMPLE_PHOTOS=true` can attach
    sample image URLs; production seed runs are blocked.
+
+## Booking and payments
+
+Signed-in users can book tickets, pay through eSewa or Khalti, and receive QR
+tickets:
+
+- `POST /api/v1/bookings` checks the visit date, the user's country category,
+  daily capacity and the server-side price. It holds tickets for
+  `HOLD_MINUTES` minutes.
+- `POST /api/v1/payments/{esewa|khalti}/initiate` creates a payment.
+- `POST /api/v1/payments/{esewa|khalti}/confirm` verifies the gateway and issues
+  one QR ticket per seat.
+- `GET /api/v1/me/bookings`, `GET /api/v1/bookings/:id` and
+  `GET /api/v1/tickets/:id` return booking and ticket details.
+
+With `PAYMENTS_MODE=mock` the app shows a demo payment dialog and confirmation
+marks the booking paid immediately. No money moves. To use live sandbox
+payments, set `PAYMENTS_MODE=live`, add the `ESEWA_*` or `KHALTI_*` credentials,
+and make `PUBLIC_API_URL` reachable by the gateway. eSewa webhooks post to
+`/api/v1/payments/esewa/webhook`; Khalti payments are verified with an
+authenticated lookup during confirmation.
+
+The app opens the hosted checkout in the browser, then confirms the payment when
+the user returns. It never sends prices; the API recalculates and enforces them.
+Opened tickets are cached on the device so the QR code can still be displayed
+when the network is unavailable.
 
 ## Firebase setup
 
@@ -82,18 +110,18 @@ pre-cache them; the app otherwise falls back to the platform font.
 ```text
 lib/
   core/        theme, config, networking, storage, shared widgets, router
-  features/    auth, onboarding, home, sites, treks, events, gems, tickets,
-               progress, search, profile, shell, splash, setup
+  features/    auth, onboarding, home, sites, treks, events, gems, bookings,
+               tickets, progress, search, profile, shell, splash, setup
   l10n/        English/Nepali ARB files plus generated localizations
 server/
   prisma/      schema, migrations, seed
-  src/         config, middleware, modules, utilities
+  src/         config, middleware, modules, jobs, utilities
 ```
 
 The five main tabs are Home, Gems, Festivals, Tickets, and Profile. The Tickets
-tab currently shows real ticket prices from `/sites/{id}/ticket-types` through
-the site detail screen; booking checkout and QR ticket issuance are not yet
-implemented in the API.
+tab lists real bookings, resumes pending payments, and opens QR tickets for paid
+bookings. Booking starts from a heritage site's detail page. Tickets can also be
+opened offline after they have been viewed once.
 
 ## Checks
 

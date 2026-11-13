@@ -192,8 +192,54 @@ class SiteDetailScreen extends ConsumerWidget {
               ),
             ],
           ),
+          bottomNavigationBar: data.ticketTypes.isEmpty
+              ? null
+              : _BookBar(site: data),
         );
       },
+    );
+  }
+}
+
+class _BookBar extends StatelessWidget {
+  const _BookBar({required this.site});
+
+  final SiteDetail site;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.entryPrices, style: theme.textTheme.bodySmall),
+                Text(
+                  site.priceFromNpr == null
+                      ? l10n.bookTickets
+                      : l10n.priceFrom(formatNpr(site.priceFromNpr)),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: AppColors.purple,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          FilledButton.icon(
+            onPressed: () => context.push('/sites/${site.id}/book'),
+            icon: const Icon(Icons.confirmation_number_outlined, size: 18),
+            label: Text(l10n.bookNow),
+          ),
+        ],
+      ),
     );
   }
 }

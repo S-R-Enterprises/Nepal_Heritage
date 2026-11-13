@@ -24,6 +24,10 @@ declare global {
         name?: string;
         picture?: string;
       };
+      /** Raw request body, available on webhook routes for signature checks. */
+      rawBody?: Buffer;
+      /** Deduplication key read from the Idempotency-Key header. */
+      idempotencyKey?: string;
     }
   }
 }
