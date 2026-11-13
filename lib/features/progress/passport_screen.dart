@@ -433,31 +433,81 @@ class _XpTile extends StatelessWidget {
   }
 }
 
-class _LeaderboardSection extends ConsumerWidget {
+class _LeaderboardSection extends ConsumerStatefulWidget {
   const _LeaderboardSection({required this.data});
 
   final ProgressData data;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_LeaderboardSection> createState() =>
+      _LeaderboardSectionState();
+}
+
+class _LeaderboardSectionState extends ConsumerState<_LeaderboardSection> {
+  String _period = 'all';
+
+  Widget _periodChip(String label, String value) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: _period == value,
+      onSelected: (_) => setState(() => _period = value),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (!data.leaderboardOptIn) {
+    if (!widget.data.leaderboardOptIn) {
       return _EmptyCard(icon: Icons.visibility_off, text: l10n.notOptedIn);
     }
-    final board = ref.watch(leaderboardProvider);
-    return board.when(
-      loading: () =>
-          const Padding(padding: EdgeInsets.all(20), child: LoadingState()),
-      error: (error, _) => _EmptyCard(
-        icon: Icons.cloud_off_outlined,
-        text: errorText(error, l10n),
-      ),
-      data: (leaderboard) => Column(
-        children: [
-          for (final entry in leaderboard.entries.take(10))
-            _LeaderboardTile(entry: entry),
-        ],
-      ),
+
+    final board = ref.watch(leaderboardProvider(_period));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _periodChip(l10n.periodThisMonth, 'month'),
+            _periodChip(l10n.periodSeason, 'season'),
+            _periodChip(l10n.periodAllTime, 'all'),
+          ],
+        ),
+        const SizedBox(height: 12),
+        board.when(
+          loading: () =>
+              const Padding(padding: EdgeInsets.all(20), child: LoadingState()),
+          error: (error, _) => _EmptyCard(
+            icon: Icons.cloud_off_outlined,
+            text: errorText(error, l10n),
+          ),
+          data: (leaderboard) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (leaderboard.myRank != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8, left: 4),
+                  child: Text(
+                    l10n.leaderboardYourRank(leaderboard.myRank!),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(color: AppColors.forest),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8, left: 4),
+                  child: Text(
+                    l10n.leaderboardUnranked,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              for (final entry in leaderboard.entries.take(10))
+                _LeaderboardTile(entry: entry),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

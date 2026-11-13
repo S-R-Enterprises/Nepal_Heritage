@@ -70,6 +70,33 @@ the user returns. It never sends prices; the API recalculates and enforces them.
 Opened tickets are cached on the device so the QR code can still be displayed
 when the network is unavailable.
 
+## Operator scanning, XP, and badges
+
+Operators and admins get a **Scan tickets** action on the profile screen. The
+scanner checks a ticket QR code against the operator's own sites and records the
+visit:
+
+- `POST /api/v1/tickets/scan` accepts `{ "qrToken": "..." }` and is limited to
+  operators and admins. An operator may only scan tickets for sites in
+  `operator_sites`; an admin may scan any site.
+- The signed QR token is verified server-side, then one transaction marks the
+  ticket used, inserts the visit, awards `site_visit` XP, updates the user's
+  cached total and level, and writes an audit row.
+- The unique key on `xp_events` (user, type, source) and the ticket status guard
+  mean a ticket can never award XP twice, even if two scans race.
+- Daily XP is capped at 1,000. Badge rules in
+  `server/src/modules/progress/xp.rules.ts` award the valley explorer, Patan
+  circuit, and Indra Jatra badges from verified visits and check-ins.
+
+The scanner needs camera permission on Android/iOS. A manual code entry dialog
+is always available for emulators, desktops, or a camera that is unavailable.
+`npm test` in `server/` covers the level, daily-cap, and badge rule tables.
+
+The travel passport (`/progress`) shows the current level, XP progress, visit
+stats, passport stamps, badges, recent XP, and a leaderboard with month,
+last-90-days, and all-time filters. Leaderboard entries show nicknames only and
+require the user to opt in from Settings.
+
 ## Firebase setup
 
 1. Create a Firebase project and register the Android app
@@ -111,7 +138,7 @@ pre-cache them; the app otherwise falls back to the platform font.
 lib/
   core/        theme, config, networking, storage, shared widgets, router
   features/    auth, onboarding, home, sites, treks, events, gems, bookings,
-               tickets, progress, search, profile, shell, splash, setup
+               tickets, progress, scanner, search, profile, shell, splash, setup
   l10n/        English/Nepali ARB files plus generated localizations
 server/
   prisma/      schema, migrations, seed
@@ -121,7 +148,8 @@ server/
 The five main tabs are Home, Gems, Festivals, Tickets, and Profile. The Tickets
 tab lists real bookings, resumes pending payments, and opens QR tickets for paid
 bookings. Booking starts from a heritage site's detail page. Tickets can also be
-opened offline after they have been viewed once.
+opened offline after they have been viewed once. Operators and admins reach the
+ticket scanner from the Profile tab.
 
 ## Checks
 
@@ -132,6 +160,7 @@ flutter build web --release
 
 cd server
 npx tsc --noEmit
+npm test
 ```
 
 ## Localization

@@ -19,6 +19,7 @@ import '../../features/onboarding/welcome_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/settings_screen.dart';
 import '../../features/progress/passport_screen.dart';
+import '../../features/scanner/scanner_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/setup/setup_screen.dart';
 import '../../features/shell/app_shell.dart';
@@ -163,6 +164,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/progress',
         builder: (context, state) => const PassportScreen(),
+      ),
+      GoRoute(
+        path: '/scan',
+        builder: (context, state) => const ScannerScreen(),
       ),
       GoRoute(
         path: '/settings',

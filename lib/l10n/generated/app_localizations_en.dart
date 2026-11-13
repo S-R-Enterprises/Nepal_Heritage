@@ -841,4 +841,128 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get increaseQuantity => 'Add one';
+
+  @override
+  String get scannerTitle => 'Scan tickets';
+
+  @override
+  String get scannerHint => 'Point the camera at the visitor\'s QR ticket.';
+
+  @override
+  String get scannerChecking => 'Checking ticket...';
+
+  @override
+  String get scannerTorch => 'Torch';
+
+  @override
+  String get scannerManualTitle => 'Enter a code';
+
+  @override
+  String get scannerCodeLabel => 'Ticket code or link';
+
+  @override
+  String get scannerCodeHint => 'Paste the text from the QR code';
+
+  @override
+  String get scannerSubmit => 'Check ticket';
+
+  @override
+  String get scannerNext => 'Scan next';
+
+  @override
+  String get scannerCameraUnavailable =>
+      'Camera unavailable. Enter the ticket code below.';
+
+  @override
+  String get scannerValidTitle => 'Valid ticket';
+
+  @override
+  String get scannerValidDescription =>
+      'Welcome in. This visit was added to the visitor\'s passport.';
+
+  @override
+  String get scannerInvalidTitle => 'Not a valid ticket';
+
+  @override
+  String get scannerInvalidDescription =>
+      'This code is not a Nepal Heritage ticket.';
+
+  @override
+  String get scannerAlreadyUsedTitle => 'Already used';
+
+  @override
+  String get scannerAlreadyUsedDescription =>
+      'This ticket has already been scanned.';
+
+  @override
+  String get scannerWrongSiteTitle => 'Wrong site';
+
+  @override
+  String get scannerWrongSiteDescription =>
+      'This ticket belongs to another heritage site.';
+
+  @override
+  String get scannerExpiredTitle => 'Expired';
+
+  @override
+  String get scannerExpiredDescription => 'The visit date has passed.';
+
+  @override
+  String get scannerNotYetValidTitle => 'Not valid yet';
+
+  @override
+  String get scannerNotYetValidDescription =>
+      'This ticket is for a future visit date.';
+
+  @override
+  String get scannerCancelledTitle => 'Cancelled';
+
+  @override
+  String get scannerCancelledDescription =>
+      'This ticket or booking was cancelled.';
+
+  @override
+  String get scannerNotPaidTitle => 'Not paid';
+
+  @override
+  String get scannerNotPaidDescription => 'This booking has not been paid for.';
+
+  @override
+  String scannerXpEarned(int points) {
+    return '$points XP awarded';
+  }
+
+  @override
+  String scannerLevelUp(String name) {
+    return 'Level up: $name';
+  }
+
+  @override
+  String scannerBadgeEarned(String name) {
+    return 'New badge: $name';
+  }
+
+  @override
+  String get scannerDailyLimit =>
+      'Daily XP limit reached. The visit was still recorded.';
+
+  @override
+  String get scannerNoXp => 'No new XP for this visit.';
+
+  @override
+  String get periodThisMonth => 'This month';
+
+  @override
+  String get periodSeason => 'Last 90 days';
+
+  @override
+  String get periodAllTime => 'All time';
+
+  @override
+  String leaderboardYourRank(int rank) {
+    return 'Your rank: #$rank';
+  }
+
+  @override
+  String get leaderboardUnranked => 'No rank yet. Earn XP to join the board.';
 }

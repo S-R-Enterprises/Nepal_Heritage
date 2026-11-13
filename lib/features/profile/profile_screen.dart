@@ -164,6 +164,15 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ],
           ),
+          if (user.role == 'operator' || user.role == 'admin') ...[
+            const SizedBox(height: 12),
+            _QuickAction(
+              icon: Icons.qr_code_scanner,
+              label: l10n.scannerTitle,
+              color: AppColors.purpleAccent,
+              onTap: () => context.push('/scan'),
+            ),
+          ],
           const SizedBox(height: 26),
           Text(l10n.about, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 10),

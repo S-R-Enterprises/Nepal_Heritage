@@ -61,6 +61,8 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is used to show hidden gems near you.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera scans ticket QR codes for site operators.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select a photo to include with your hidden gem submission.</string>
 	<key>UISupportedInterfaceOrientations~ipad</key>

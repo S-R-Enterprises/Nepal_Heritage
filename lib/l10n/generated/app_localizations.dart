@@ -1639,6 +1639,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add one'**
   String get increaseQuantity;
+
+  /// No description provided for @scannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan tickets'**
+  String get scannerTitle;
+
+  /// No description provided for @scannerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the visitor\'s QR ticket.'**
+  String get scannerHint;
+
+  /// No description provided for @scannerChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking ticket...'**
+  String get scannerChecking;
+
+  /// No description provided for @scannerTorch.
+  ///
+  /// In en, this message translates to:
+  /// **'Torch'**
+  String get scannerTorch;
+
+  /// No description provided for @scannerManualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a code'**
+  String get scannerManualTitle;
+
+  /// No description provided for @scannerCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket code or link'**
+  String get scannerCodeLabel;
+
+  /// No description provided for @scannerCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the text from the QR code'**
+  String get scannerCodeHint;
+
+  /// No description provided for @scannerSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Check ticket'**
+  String get scannerSubmit;
+
+  /// No description provided for @scannerNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan next'**
+  String get scannerNext;
+
+  /// No description provided for @scannerCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable. Enter the ticket code below.'**
+  String get scannerCameraUnavailable;
+
+  /// No description provided for @scannerValidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid ticket'**
+  String get scannerValidTitle;
+
+  /// No description provided for @scannerValidDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome in. This visit was added to the visitor\'s passport.'**
+  String get scannerValidDescription;
+
+  /// No description provided for @scannerInvalidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a valid ticket'**
+  String get scannerInvalidTitle;
+
+  /// No description provided for @scannerInvalidDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is not a Nepal Heritage ticket.'**
+  String get scannerInvalidDescription;
+
+  /// No description provided for @scannerAlreadyUsedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already used'**
+  String get scannerAlreadyUsedTitle;
+
+  /// No description provided for @scannerAlreadyUsedDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This ticket has already been scanned.'**
+  String get scannerAlreadyUsedDescription;
+
+  /// No description provided for @scannerWrongSiteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong site'**
+  String get scannerWrongSiteTitle;
+
+  /// No description provided for @scannerWrongSiteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This ticket belongs to another heritage site.'**
+  String get scannerWrongSiteDescription;
+
+  /// No description provided for @scannerExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get scannerExpiredTitle;
+
+  /// No description provided for @scannerExpiredDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The visit date has passed.'**
+  String get scannerExpiredDescription;
+
+  /// No description provided for @scannerNotYetValidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not valid yet'**
+  String get scannerNotYetValidTitle;
+
+  /// No description provided for @scannerNotYetValidDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This ticket is for a future visit date.'**
+  String get scannerNotYetValidDescription;
+
+  /// No description provided for @scannerCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get scannerCancelledTitle;
+
+  /// No description provided for @scannerCancelledDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This ticket or booking was cancelled.'**
+  String get scannerCancelledDescription;
+
+  /// No description provided for @scannerNotPaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid'**
+  String get scannerNotPaidTitle;
+
+  /// No description provided for @scannerNotPaidDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking has not been paid for.'**
+  String get scannerNotPaidDescription;
+
+  /// No description provided for @scannerXpEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} XP awarded'**
+  String scannerXpEarned(int points);
+
+  /// No description provided for @scannerLevelUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Level up: {name}'**
+  String scannerLevelUp(String name);
+
+  /// No description provided for @scannerBadgeEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'New badge: {name}'**
+  String scannerBadgeEarned(String name);
+
+  /// No description provided for @scannerDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily XP limit reached. The visit was still recorded.'**
+  String get scannerDailyLimit;
+
+  /// No description provided for @scannerNoXp.
+  ///
+  /// In en, this message translates to:
+  /// **'No new XP for this visit.'**
+  String get scannerNoXp;
+
+  /// No description provided for @periodThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get periodThisMonth;
+
+  /// No description provided for @periodSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 90 days'**
+  String get periodSeason;
+
+  /// No description provided for @periodAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get periodAllTime;
+
+  /// No description provided for @leaderboardYourRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rank: #{rank}'**
+  String leaderboardYourRank(int rank);
+
+  /// No description provided for @leaderboardUnranked.
+  ///
+  /// In en, this message translates to:
+  /// **'No rank yet. Earn XP to join the board.'**
+  String get leaderboardUnranked;
 }
 
 class _AppLocalizationsDelegate
