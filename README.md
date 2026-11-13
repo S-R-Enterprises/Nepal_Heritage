@@ -97,6 +97,57 @@ stats, passport stamps, badges, recent XP, and a leaderboard with month,
 last-90-days, and all-time filters. Leaderboard entries show nicknames only and
 require the user to opt in from Settings.
 
+## Operator and admin tools
+
+Operators and admins get extra quick actions on the Profile tab. The operator
+area is available at `/operator` and the admin console at `/admin`; both are
+also usable in the same Flutter app when it runs on the web. The API enforces
+the role on every request, and the router redirects users who try to open an
+area that does not match their role.
+
+Operator accounts can manage only the heritage sites linked to them in
+`operator_sites`:
+
+- `GET /api/v1/operator/sites` lists the operator's sites, ticket types and
+  visit counts.
+- `PATCH /api/v1/operator/sites/:id` edits the listing name, description,
+  address and published state.
+- `GET|POST /api/v1/operator/sites/:id/ticket-types` lists and creates ticket
+  types.
+- `PATCH /api/v1/operator/ticket-types/:id` edits a ticket type, including its
+  price, visitor category, daily capacity and active state.
+- `GET /api/v1/operator/scans` returns the recent scan log, optionally filtered
+  by `siteId`.
+
+Admins can manage the whole platform:
+
+- `GET /api/v1/admin/summary` shows pending gems, bookings today, revenue today
+  and operator counts.
+- `GET|PATCH /api/v1/admin/gems` reviews hidden-gem submissions. The first
+  approval awards `gem_approved` XP; re-approval is idempotent.
+- `GET /api/v1/admin/bookings` and
+  `POST /api/v1/admin/bookings/:id/refund` search bookings and refund paid ones.
+  Refunds work in mock payment mode. In live mode, a booking with a successful
+  gateway payment returns `503 REFUND_GATEWAY_NOT_ENABLED` until gateway refunds
+  are configured.
+- `GET /api/v1/admin/users` and `PATCH /api/v1/admin/users/:id/role` manage
+  traveler, operator and admin roles. Admins cannot change their own role or
+  demote the last remaining admin.
+- `GET /api/v1/admin/hotels` and `PATCH /api/v1/admin/hotels/:id/verify`
+  verify hotel licences.
+- `GET /api/v1/admin/events` and `PATCH /api/v1/admin/events/:id` edit festival
+  details.
+- `GET /api/v1/admin/audit-logs` lists every operator and admin action.
+
+Refunds mark the booking and its successful payments `refunded`, cancel valid
+tickets, and write an audit row. Every operator and admin mutation writes an
+audit row in the same transaction, so a failed action leaves no partial log.
+
+The seed data includes an operator account such as
+`operator.patan@example.com` and an admin account; use the seeded credentials
+from `server/prisma/seed.ts` when testing locally.
+
+
 ## Firebase setup
 
 1. Create a Firebase project and register the Android app
@@ -138,7 +189,8 @@ pre-cache them; the app otherwise falls back to the platform font.
 lib/
   core/        theme, config, networking, storage, shared widgets, router
   features/    auth, onboarding, home, sites, treks, events, gems, bookings,
-               tickets, progress, scanner, search, profile, shell, splash, setup
+               tickets, progress, scanner, search, profile, operator, admin,
+               shell, splash, setup
   l10n/        English/Nepali ARB files plus generated localizations
 server/
   prisma/      schema, migrations, seed
@@ -149,7 +201,9 @@ The five main tabs are Home, Gems, Festivals, Tickets, and Profile. The Tickets
 tab lists real bookings, resumes pending payments, and opens QR tickets for paid
 bookings. Booking starts from a heritage site's detail page. Tickets can also be
 opened offline after they have been viewed once. Operators and admins reach the
-ticket scanner from the Profile tab.
+ticket scanner from the Profile tab; operators can edit their sites and ticket
+types from `/operator`, and admins can review submissions, bookings, users,
+hotels, festivals and audit logs from `/admin`.
 
 ## Checks
 

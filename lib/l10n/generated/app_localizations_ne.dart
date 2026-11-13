@@ -960,4 +960,392 @@ class AppLocalizationsNe extends AppLocalizations {
   @override
   String get leaderboardUnranked =>
       'अझै स्थान छैन। लिडरबोर्डमा आउन XP कमाउनुहोस्।';
+
+  @override
+  String get edit => 'सम्पादन';
+
+  @override
+  String get requiredField => 'आवश्यक छ';
+
+  @override
+  String get invalidNumber => 'मान्य संख्या लेख्नुहोस्';
+
+  @override
+  String get saveChanges => 'परिवर्तन सुरक्षित गर्नुहोस्';
+
+  @override
+  String get savedChanges => 'परिवर्तन सुरक्षित भयो।';
+
+  @override
+  String get operatorSitesTitle => 'मेरा सम्पदा स्थल';
+
+  @override
+  String get operatorSitesSubtitle =>
+      'तपाईंलाई तोकिएका स्थलका विवरण र टिकट मूल्य व्यवस्थापन गर्नुहोस्।';
+
+  @override
+  String get operatorAllSitesNote => 'सबै सम्पदा स्थल व्यवस्थापन गर्नुहोस्।';
+
+  @override
+  String get operatorNoSites => 'कुनै स्थल तोकिएको छैन';
+
+  @override
+  String get operatorNoSitesBody =>
+      'तपाईंको सञ्चालक खातालाई सम्पदा स्थलसँग जोड्न प्रशासकलाई भन्नुहोस्।';
+
+  @override
+  String get operatorSiteTitle => 'स्थल विवरण';
+
+  @override
+  String get operatorNoTicketTypes =>
+      'अझै टिकट प्रकार छैन। आगन्तुकले बुक गर्न सकून् भनेर एउटा थप्नुहोस्।';
+
+  @override
+  String operatorTicketTypeCount(int count) {
+    return '$count टिकट प्रकार';
+  }
+
+  @override
+  String operatorVisitsToday(int count) {
+    return 'आज $count भ्रमण';
+  }
+
+  @override
+  String operatorVisitsTotal(int count) {
+    return 'जम्मा $count भ्रमण';
+  }
+
+  @override
+  String get operatorScanLog => 'स्क्यान लग';
+
+  @override
+  String get operatorScansTitle => 'हालका स्क्यान';
+
+  @override
+  String get operatorScansEmpty => 'अझै स्क्यान छैन';
+
+  @override
+  String get operatorScansEmptyBody =>
+      'तपाईंका स्थलमा स्क्यान गरिएका टिकट यहाँ देखिनेछन्।';
+
+  @override
+  String operatorScannedBy(String name) {
+    return '$name द्वारा स्क्यान गरियो';
+  }
+
+  @override
+  String get ticketTypes => 'टिकट प्रकार';
+
+  @override
+  String get ticketTypeAdd => 'टिकट प्रकार थप्नुहोस्';
+
+  @override
+  String get ticketTypeEdit => 'टिकट प्रकार सम्पादन';
+
+  @override
+  String get ticketTypeName => 'टिकट नाम';
+
+  @override
+  String get ticketTypeCategory => 'आगन्तुक वर्ग';
+
+  @override
+  String get ticketTypePrice => 'मूल्य (रु)';
+
+  @override
+  String get ticketTypeCapacity => 'दैनिक क्षमता (वैकल्पिक)';
+
+  @override
+  String get ticketTypeCapacityHint => 'असीमितका लागि खाली छोड्नुहोस्';
+
+  @override
+  String ticketTypeCapacityValue(int count) {
+    return 'क्षमता: $count';
+  }
+
+  @override
+  String get ticketTypeUnlimited => 'असीमित';
+
+  @override
+  String get ticketTypeActive => 'सक्रिय';
+
+  @override
+  String get ticketTypeInactive => 'निष्क्रिय';
+
+  @override
+  String get ticketTypeCreated => 'टिकट प्रकार सिर्जना भयो।';
+
+  @override
+  String get ticketTypeUpdated => 'टिकट प्रकार अद्यावधिक भयो।';
+
+  @override
+  String get editListing => 'सूची सम्पादन';
+
+  @override
+  String get editListingTitle => 'सम्पदा स्थल सम्पादन';
+
+  @override
+  String get siteName => 'स्थलको नाम';
+
+  @override
+  String get siteNameNe => 'स्थलको नाम (नेपाली)';
+
+  @override
+  String get siteDescription => 'विवरण';
+
+  @override
+  String get siteDescriptionNe => 'विवरण (नेपाली)';
+
+  @override
+  String get siteAddress => 'ठेगाना';
+
+  @override
+  String get siteActive => 'प्रकाशित';
+
+  @override
+  String get adminConsole => 'प्रशासन कन्सोल';
+
+  @override
+  String get adminConsoleSubtitle =>
+      'पेशकश समीक्षा गर्नुहोस्, सञ्चालक व्यवस्थापन गर्नुहोस् र प्लेटफर्म स्वस्थ राख्नुहोस्।';
+
+  @override
+  String get adminSummaryPendingGems => 'पर्खाइमा रत्न';
+
+  @override
+  String get adminSummaryBookingsToday => 'आजका बुकिङ';
+
+  @override
+  String get adminSummaryRevenueToday => 'आजको आम्दानी';
+
+  @override
+  String get adminSummaryOperators => 'सञ्चालक';
+
+  @override
+  String get adminGems => 'लुकेका रत्न';
+
+  @override
+  String get adminGemsSubtitle => 'आगन्तुक पेशकश समीक्षा गर्नुहोस्';
+
+  @override
+  String get adminGemQueueEmpty => 'यो सूचीमा कुनै रत्न छैन।';
+
+  @override
+  String get adminGemSearchHint => 'रत्न खोज्नुहोस्...';
+
+  @override
+  String adminGemBy(String name) {
+    return '$name द्वारा';
+  }
+
+  @override
+  String get adminGemApprove => 'स्वीकृत गर्नुहोस्';
+
+  @override
+  String get adminGemReject => 'अस्वीकृत गर्नुहोस्';
+
+  @override
+  String get adminGemNeedsChanges => 'परिवर्तन आवश्यक';
+
+  @override
+  String get adminGemApproved => 'रत्न स्वीकृत भयो र XP प्रदान गरियो।';
+
+  @override
+  String get adminGemRejected => 'रत्न अस्वीकृत भयो।';
+
+  @override
+  String get adminGemNeedsChangesDone => 'परिवर्तनका लागि फिर्ता पठाइयो।';
+
+  @override
+  String get adminGemReviewBody =>
+      'पेश गर्ने व्यक्तिका लागि टिप्पणी थप्नुहोस्। अस्वीकृति र परिवर्तन अनुरोधका लागि छोटो व्याख्या आवश्यक छ।';
+
+  @override
+  String get adminGemReviewNote => 'समीक्षा टिप्पणी';
+
+  @override
+  String get adminGemReviewNoteHint =>
+      'पेश गर्ने व्यक्तिका लागि वैकल्पिक जानकारी';
+
+  @override
+  String get adminGemReviewNoteRequired =>
+      'के परिवर्तन आवश्यक छ व्याख्या गर्नुहोस् (कम्तीमा ३ अक्षर)।';
+
+  @override
+  String get adminConfirmDecision => 'पुष्टि गर्नुहोस्';
+
+  @override
+  String get adminBookings => 'बुकिङ';
+
+  @override
+  String get adminBookingsSubtitle =>
+      'बुकिङ खोज्नुहोस् र फिर्ता जारी गर्नुहोस्';
+
+  @override
+  String get adminBookingSearchHint => 'बुकिङ, इमेल वा नामले खोज्नुहोस्';
+
+  @override
+  String get adminNoBookings => 'कुनै बुकिङ भेटिएन।';
+
+  @override
+  String adminBookingRef(int id) {
+    return 'बुकिङ #$id';
+  }
+
+  @override
+  String adminBookingTickets(int used, int total) {
+    return '$total मध्ये $used टिकट प्रयोग भयो';
+  }
+
+  @override
+  String get adminBookingRefund => 'बुकिङ फिर्ता गर्नुहोस्';
+
+  @override
+  String adminRefundTitle(int id) {
+    return 'बुकिङ #$id फिर्ता गर्नुहोस्';
+  }
+
+  @override
+  String adminRefundBody(String amount) {
+    return '$amount फिर्ता गर्ने र यो बुकिङका सबै मान्य टिकट रद्द गर्ने?';
+  }
+
+  @override
+  String get adminRefundReason => 'फिर्ताको कारण';
+
+  @override
+  String get adminRefundReasonHint =>
+      'यो बुकिङ किन फिर्ता गरिँदैछ व्याख्या गर्नुहोस्';
+
+  @override
+  String get adminRefundDone => 'बुकिङ फिर्ता भयो।';
+
+  @override
+  String get adminUsers => 'प्रयोगकर्ता';
+
+  @override
+  String get adminUsersSubtitle =>
+      'यात्री, सञ्चालक र प्रशासक भूमिका व्यवस्थापन गर्नुहोस्';
+
+  @override
+  String get adminUserSearchHint => 'नाम वा इमेलले खोज्नुहोस्';
+
+  @override
+  String get adminNoUsers => 'कुनै प्रयोगकर्ता भेटिएन।';
+
+  @override
+  String get adminRole => 'भूमिका';
+
+  @override
+  String get adminRoleTraveler => 'यात्री';
+
+  @override
+  String get adminRoleOperator => 'सञ्चालक';
+
+  @override
+  String get adminRoleAdmin => 'प्रशासक';
+
+  @override
+  String get adminRoleUpdated => 'भूमिका अद्यावधिक भयो।';
+
+  @override
+  String get adminEvents => 'चाडपर्व';
+
+  @override
+  String get adminEventsSubtitle => 'चाडपर्व विवरण सम्पादन गर्नुहोस्';
+
+  @override
+  String get adminEventSearchHint => 'चाडपर्व खोज्नुहोस्...';
+
+  @override
+  String get adminNoEvents => 'कुनै चाडपर्व भेटिएन।';
+
+  @override
+  String get adminEventEditTitle => 'चाडपर्व सम्पादन';
+
+  @override
+  String get adminEventName => 'चाडपर्वको नाम';
+
+  @override
+  String get adminEventNameNe => 'चाडपर्वको नाम (नेपाली)';
+
+  @override
+  String get adminEventDescription => 'विवरण';
+
+  @override
+  String get adminEventNepaliDate => 'नेपाली मिति पाठ';
+
+  @override
+  String get adminEventVerifiedBy => 'प्रमाणित गर्ने';
+
+  @override
+  String get adminEventVerifiedByHint => 'अप्रमाणित देखाउन खाली छोड्नुहोस्';
+
+  @override
+  String adminEventVerifiedByValue(String name) {
+    return '$name द्वारा प्रमाणित';
+  }
+
+  @override
+  String get adminEventUnverified => 'प्रमाणित छैन';
+
+  @override
+  String get adminEventActive => 'प्रकाशित';
+
+  @override
+  String get adminEventUpdated => 'चाडपर्व अद्यावधिक भयो।';
+
+  @override
+  String get adminHotels => 'होटेल';
+
+  @override
+  String get adminHotelsSubtitle => 'होटेल इजाजतपत्र प्रमाणित गर्नुहोस्';
+
+  @override
+  String get adminHotelsUnverifiedOnly => 'प्रमाणीकरण आवश्यक';
+
+  @override
+  String get adminHotelsAll => 'सबै होटेल';
+
+  @override
+  String get adminNoHotels => 'कुनै होटेल भेटिएन।';
+
+  @override
+  String get adminHotelUnverified => 'अप्रमाणित';
+
+  @override
+  String get adminHotelVerify => 'इजाजतपत्र प्रमाणित गर्नुहोस्';
+
+  @override
+  String get adminHotelUnverify => 'प्रमाणीकरण हटाउनुहोस्';
+
+  @override
+  String get adminHotelVerifiedDone => 'होटेल प्रमाणित भयो।';
+
+  @override
+  String get adminHotelUnverifiedDone => 'प्रमाणीकरण हटाइयो।';
+
+  @override
+  String get adminAudit => 'अडिट लग';
+
+  @override
+  String get adminAuditSubtitle => 'प्रत्येक सञ्चालक र प्रशासक कार्य';
+
+  @override
+  String get adminAuditSearchHint => 'कार्य, व्यक्ति वा लक्ष्य खोज्नुहोस्';
+
+  @override
+  String get adminNoAudit => 'कुनै अडिट प्रविष्टि भेटिएन।';
+
+  @override
+  String adminAuditBy(String name) {
+    return '$name द्वारा';
+  }
+
+  @override
+  String get adminAuditSystem => 'प्रणाली';
+
+  @override
+  String adminAuditTarget(String type, int id) {
+    return '$type #$id';
+  }
 }
