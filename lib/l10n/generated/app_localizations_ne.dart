@@ -839,4 +839,125 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get increaseQuantity => 'एक थप्नुहोस्';
+
+  @override
+  String get scannerTitle => 'टिकट स्क्यान';
+
+  @override
+  String get scannerHint => 'आगन्तुकको QR टिकटतर्फ क्यामेरा सोझ्याउनुहोस्।';
+
+  @override
+  String get scannerChecking => 'टिकट जाँचिँदैछ...';
+
+  @override
+  String get scannerTorch => 'टर्च';
+
+  @override
+  String get scannerManualTitle => 'कोड प्रविष्ट गर्नुहोस्';
+
+  @override
+  String get scannerCodeLabel => 'टिकट कोड वा लिंक';
+
+  @override
+  String get scannerCodeHint => 'QR कोडको पाठ यहाँ टाँस्नुहोस्';
+
+  @override
+  String get scannerSubmit => 'टिकट जाँच्नुहोस्';
+
+  @override
+  String get scannerNext => 'अर्को स्क्यान';
+
+  @override
+  String get scannerCameraUnavailable =>
+      'क्यामेरा उपलब्ध छैन। तल टिकट कोड प्रविष्ट गर्नुहोस्।';
+
+  @override
+  String get scannerValidTitle => 'मान्य टिकट';
+
+  @override
+  String get scannerValidDescription =>
+      'स्वागत छ। यो भ्रमण आगन्तुकको पासपोर्टमा जोडियो।';
+
+  @override
+  String get scannerInvalidTitle => 'अमान्य टिकट';
+
+  @override
+  String get scannerInvalidDescription => 'यो कोड नेपाल हेरिटेजको टिकट होइन।';
+
+  @override
+  String get scannerAlreadyUsedTitle => 'पहिले नै प्रयोग भइसकेको';
+
+  @override
+  String get scannerAlreadyUsedDescription =>
+      'यो टिकट पहिले नै स्क्यान गरिएको छ।';
+
+  @override
+  String get scannerWrongSiteTitle => 'गलत स्थल';
+
+  @override
+  String get scannerWrongSiteDescription => 'यो टिकट अर्को सम्पदा स्थलको हो।';
+
+  @override
+  String get scannerExpiredTitle => 'म्याद सकिएको';
+
+  @override
+  String get scannerExpiredDescription => 'भ्रमणको मिति बितिसकेको छ।';
+
+  @override
+  String get scannerNotYetValidTitle => 'अझै मान्य छैन';
+
+  @override
+  String get scannerNotYetValidDescription =>
+      'यो टिकट भविष्यको भ्रमण मितिको हो।';
+
+  @override
+  String get scannerCancelledTitle => 'रद्द गरिएको';
+
+  @override
+  String get scannerCancelledDescription => 'यो टिकट वा बुकिङ रद्द गरिएको छ।';
+
+  @override
+  String get scannerNotPaidTitle => 'भुक्तानी नभएको';
+
+  @override
+  String get scannerNotPaidDescription => 'यो बुकिङको भुक्तानी भएको छैन।';
+
+  @override
+  String scannerXpEarned(int points) {
+    return '$points XP प्राप्त';
+  }
+
+  @override
+  String scannerLevelUp(String name) {
+    return 'स्तर बढ्यो: $name';
+  }
+
+  @override
+  String scannerBadgeEarned(String name) {
+    return 'नयाँ ब्याज: $name';
+  }
+
+  @override
+  String get scannerDailyLimit => 'आजको XP सीमा पुग्यो। भ्रमण भने दर्ता भयो।';
+
+  @override
+  String get scannerNoXp => 'यो भ्रमणबाट नयाँ XP प्राप्त भएन।';
+
+  @override
+  String get periodThisMonth => 'यो महिना';
+
+  @override
+  String get periodSeason => 'पछिल्लो ९० दिन';
+
+  @override
+  String get periodAllTime => 'सबै समय';
+
+  @override
+  String leaderboardYourRank(int rank) {
+    return 'तपाईंको स्थान: #$rank';
+  }
+
+  @override
+  String get leaderboardUnranked =>
+      'अझै स्थान छैन। लिडरबोर्डमा आउन XP कमाउनुहोस्।';
 }
