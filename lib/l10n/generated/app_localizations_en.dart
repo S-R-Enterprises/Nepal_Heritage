@@ -965,4 +965,390 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaderboardUnranked => 'No rank yet. Earn XP to join the board.';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get requiredField => 'Required';
+
+  @override
+  String get invalidNumber => 'Enter a valid number';
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get savedChanges => 'Changes saved.';
+
+  @override
+  String get operatorSitesTitle => 'My heritage sites';
+
+  @override
+  String get operatorSitesSubtitle =>
+      'Manage the listings and ticket prices for the sites assigned to you.';
+
+  @override
+  String get operatorAllSitesNote => 'Manage every heritage site.';
+
+  @override
+  String get operatorNoSites => 'No sites assigned';
+
+  @override
+  String get operatorNoSitesBody =>
+      'Ask an administrator to link your operator account to a heritage site.';
+
+  @override
+  String get operatorSiteTitle => 'Site details';
+
+  @override
+  String get operatorNoTicketTypes =>
+      'No ticket types yet. Add one so visitors can book.';
+
+  @override
+  String operatorTicketTypeCount(int count) {
+    return '$count ticket types';
+  }
+
+  @override
+  String operatorVisitsToday(int count) {
+    return '$count visits today';
+  }
+
+  @override
+  String operatorVisitsTotal(int count) {
+    return '$count total visits';
+  }
+
+  @override
+  String get operatorScanLog => 'Scan log';
+
+  @override
+  String get operatorScansTitle => 'Recent scans';
+
+  @override
+  String get operatorScansEmpty => 'No scans yet';
+
+  @override
+  String get operatorScansEmptyBody =>
+      'Tickets scanned at your sites will appear here.';
+
+  @override
+  String operatorScannedBy(String name) {
+    return 'Scanned by $name';
+  }
+
+  @override
+  String get ticketTypes => 'Ticket types';
+
+  @override
+  String get ticketTypeAdd => 'Add ticket type';
+
+  @override
+  String get ticketTypeEdit => 'Edit ticket type';
+
+  @override
+  String get ticketTypeName => 'Ticket name';
+
+  @override
+  String get ticketTypeCategory => 'Visitor category';
+
+  @override
+  String get ticketTypePrice => 'Price (NPR)';
+
+  @override
+  String get ticketTypeCapacity => 'Daily capacity (optional)';
+
+  @override
+  String get ticketTypeCapacityHint => 'Leave empty for unlimited';
+
+  @override
+  String ticketTypeCapacityValue(int count) {
+    return 'Capacity: $count';
+  }
+
+  @override
+  String get ticketTypeUnlimited => 'Unlimited';
+
+  @override
+  String get ticketTypeActive => 'Active';
+
+  @override
+  String get ticketTypeInactive => 'Inactive';
+
+  @override
+  String get ticketTypeCreated => 'Ticket type created.';
+
+  @override
+  String get ticketTypeUpdated => 'Ticket type updated.';
+
+  @override
+  String get editListing => 'Edit listing';
+
+  @override
+  String get editListingTitle => 'Edit heritage site';
+
+  @override
+  String get siteName => 'Site name';
+
+  @override
+  String get siteNameNe => 'Site name (Nepali)';
+
+  @override
+  String get siteDescription => 'Description';
+
+  @override
+  String get siteDescriptionNe => 'Description (Nepali)';
+
+  @override
+  String get siteAddress => 'Address';
+
+  @override
+  String get siteActive => 'Published';
+
+  @override
+  String get adminConsole => 'Admin console';
+
+  @override
+  String get adminConsoleSubtitle =>
+      'Review submissions, manage operators and keep the platform healthy.';
+
+  @override
+  String get adminSummaryPendingGems => 'Pending gems';
+
+  @override
+  String get adminSummaryBookingsToday => 'Bookings today';
+
+  @override
+  String get adminSummaryRevenueToday => 'Revenue today';
+
+  @override
+  String get adminSummaryOperators => 'Operators';
+
+  @override
+  String get adminGems => 'Hidden gems';
+
+  @override
+  String get adminGemsSubtitle => 'Review visitor submissions';
+
+  @override
+  String get adminGemQueueEmpty => 'No gems in this queue.';
+
+  @override
+  String get adminGemSearchHint => 'Search gems...';
+
+  @override
+  String adminGemBy(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String get adminGemApprove => 'Approve';
+
+  @override
+  String get adminGemReject => 'Reject';
+
+  @override
+  String get adminGemNeedsChanges => 'Needs changes';
+
+  @override
+  String get adminGemApproved => 'Gem approved and XP awarded.';
+
+  @override
+  String get adminGemRejected => 'Gem rejected.';
+
+  @override
+  String get adminGemNeedsChangesDone => 'Sent back for changes.';
+
+  @override
+  String get adminGemReviewBody =>
+      'Add a note for the submitter. Rejections and change requests need a short explanation.';
+
+  @override
+  String get adminGemReviewNote => 'Review note';
+
+  @override
+  String get adminGemReviewNoteHint => 'Optional context for the submitter';
+
+  @override
+  String get adminGemReviewNoteRequired =>
+      'Explain what needs to change (at least 3 characters).';
+
+  @override
+  String get adminConfirmDecision => 'Confirm';
+
+  @override
+  String get adminBookings => 'Bookings';
+
+  @override
+  String get adminBookingsSubtitle => 'Search bookings and issue refunds';
+
+  @override
+  String get adminBookingSearchHint => 'Search by booking, email or name';
+
+  @override
+  String get adminNoBookings => 'No bookings found.';
+
+  @override
+  String adminBookingRef(int id) {
+    return 'Booking #$id';
+  }
+
+  @override
+  String adminBookingTickets(int used, int total) {
+    return '$used of $total tickets used';
+  }
+
+  @override
+  String get adminBookingRefund => 'Refund booking';
+
+  @override
+  String adminRefundTitle(int id) {
+    return 'Refund booking #$id';
+  }
+
+  @override
+  String adminRefundBody(String amount) {
+    return 'Refund $amount and cancel all valid tickets for this booking?';
+  }
+
+  @override
+  String get adminRefundReason => 'Refund reason';
+
+  @override
+  String get adminRefundReasonHint =>
+      'Explain why this booking is being refunded';
+
+  @override
+  String get adminRefundDone => 'Booking refunded.';
+
+  @override
+  String get adminUsers => 'Users';
+
+  @override
+  String get adminUsersSubtitle => 'Manage traveler, operator and admin roles';
+
+  @override
+  String get adminUserSearchHint => 'Search by name or email';
+
+  @override
+  String get adminNoUsers => 'No users found.';
+
+  @override
+  String get adminRole => 'Role';
+
+  @override
+  String get adminRoleTraveler => 'Traveler';
+
+  @override
+  String get adminRoleOperator => 'Operator';
+
+  @override
+  String get adminRoleAdmin => 'Admin';
+
+  @override
+  String get adminRoleUpdated => 'Role updated.';
+
+  @override
+  String get adminEvents => 'Festivals';
+
+  @override
+  String get adminEventsSubtitle => 'Edit festival details';
+
+  @override
+  String get adminEventSearchHint => 'Search festivals...';
+
+  @override
+  String get adminNoEvents => 'No festivals found.';
+
+  @override
+  String get adminEventEditTitle => 'Edit festival';
+
+  @override
+  String get adminEventName => 'Festival name';
+
+  @override
+  String get adminEventNameNe => 'Festival name (Nepali)';
+
+  @override
+  String get adminEventDescription => 'Description';
+
+  @override
+  String get adminEventNepaliDate => 'Nepali date text';
+
+  @override
+  String get adminEventVerifiedBy => 'Verified by';
+
+  @override
+  String get adminEventVerifiedByHint =>
+      'Leave empty to mark this festival unverified';
+
+  @override
+  String adminEventVerifiedByValue(String name) {
+    return 'Verified by $name';
+  }
+
+  @override
+  String get adminEventUnverified => 'Not verified';
+
+  @override
+  String get adminEventActive => 'Published';
+
+  @override
+  String get adminEventUpdated => 'Festival updated.';
+
+  @override
+  String get adminHotels => 'Hotels';
+
+  @override
+  String get adminHotelsSubtitle => 'Verify hotel licences';
+
+  @override
+  String get adminHotelsUnverifiedOnly => 'Needs verification';
+
+  @override
+  String get adminHotelsAll => 'All hotels';
+
+  @override
+  String get adminNoHotels => 'No hotels found.';
+
+  @override
+  String get adminHotelUnverified => 'Unverified';
+
+  @override
+  String get adminHotelVerify => 'Verify licence';
+
+  @override
+  String get adminHotelUnverify => 'Remove verification';
+
+  @override
+  String get adminHotelVerifiedDone => 'Hotel verified.';
+
+  @override
+  String get adminHotelUnverifiedDone => 'Verification removed.';
+
+  @override
+  String get adminAudit => 'Audit log';
+
+  @override
+  String get adminAuditSubtitle => 'Every operator and admin action';
+
+  @override
+  String get adminAuditSearchHint => 'Search actions, actors or targets';
+
+  @override
+  String get adminNoAudit => 'No audit entries found.';
+
+  @override
+  String adminAuditBy(String name) {
+    return 'By $name';
+  }
+
+  @override
+  String get adminAuditSystem => 'System';
+
+  @override
+  String adminAuditTarget(String type, int id) {
+    return '$type #$id';
+  }
 }

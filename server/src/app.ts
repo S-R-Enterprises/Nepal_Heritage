@@ -22,6 +22,8 @@ import { uploadsRoutes } from './modules/uploads/uploads.routes';
 import { bookingsRoutes } from './modules/bookings/bookings.routes';
 import { paymentsPublicRoutes, paymentsRoutes } from './modules/payments/payments.routes';
 import { ticketsRoutes } from './modules/tickets/tickets.routes';
+import { operatorRoutes } from './modules/operator/operator.routes';
+import { adminRoutes } from './modules/admin/admin.routes';
 
 makeJsonSafe();
 
@@ -86,6 +88,8 @@ app.use('/api/v1', authenticate, apiRateLimit, progressRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, bookingsRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, paymentsRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, ticketsRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, operatorRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, adminRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, uploadsRoutes);
 
 app.use(notFoundHandler);

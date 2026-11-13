@@ -1855,6 +1855,708 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No rank yet. Earn XP to join the board.'**
   String get leaderboardUnranked;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @requiredField.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get requiredField;
+
+  /// No description provided for @invalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number'**
+  String get invalidNumber;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// No description provided for @savedChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved.'**
+  String get savedChanges;
+
+  /// No description provided for @operatorSitesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My heritage sites'**
+  String get operatorSitesTitle;
+
+  /// No description provided for @operatorSitesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage the listings and ticket prices for the sites assigned to you.'**
+  String get operatorSitesSubtitle;
+
+  /// No description provided for @operatorAllSitesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage every heritage site.'**
+  String get operatorAllSitesNote;
+
+  /// No description provided for @operatorNoSites.
+  ///
+  /// In en, this message translates to:
+  /// **'No sites assigned'**
+  String get operatorNoSites;
+
+  /// No description provided for @operatorNoSitesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask an administrator to link your operator account to a heritage site.'**
+  String get operatorNoSitesBody;
+
+  /// No description provided for @operatorSiteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Site details'**
+  String get operatorSiteTitle;
+
+  /// No description provided for @operatorNoTicketTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'No ticket types yet. Add one so visitors can book.'**
+  String get operatorNoTicketTypes;
+
+  /// No description provided for @operatorTicketTypeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ticket types'**
+  String operatorTicketTypeCount(int count);
+
+  /// No description provided for @operatorVisitsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} visits today'**
+  String operatorVisitsToday(int count);
+
+  /// No description provided for @operatorVisitsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} total visits'**
+  String operatorVisitsTotal(int count);
+
+  /// No description provided for @operatorScanLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan log'**
+  String get operatorScanLog;
+
+  /// No description provided for @operatorScansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent scans'**
+  String get operatorScansTitle;
+
+  /// No description provided for @operatorScansEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No scans yet'**
+  String get operatorScansEmpty;
+
+  /// No description provided for @operatorScansEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets scanned at your sites will appear here.'**
+  String get operatorScansEmptyBody;
+
+  /// No description provided for @operatorScannedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned by {name}'**
+  String operatorScannedBy(String name);
+
+  /// No description provided for @ticketTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket types'**
+  String get ticketTypes;
+
+  /// No description provided for @ticketTypeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ticket type'**
+  String get ticketTypeAdd;
+
+  /// No description provided for @ticketTypeEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit ticket type'**
+  String get ticketTypeEdit;
+
+  /// No description provided for @ticketTypeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket name'**
+  String get ticketTypeName;
+
+  /// No description provided for @ticketTypeCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor category'**
+  String get ticketTypeCategory;
+
+  /// No description provided for @ticketTypePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price (NPR)'**
+  String get ticketTypePrice;
+
+  /// No description provided for @ticketTypeCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily capacity (optional)'**
+  String get ticketTypeCapacity;
+
+  /// No description provided for @ticketTypeCapacityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for unlimited'**
+  String get ticketTypeCapacityHint;
+
+  /// No description provided for @ticketTypeCapacityValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity: {count}'**
+  String ticketTypeCapacityValue(int count);
+
+  /// No description provided for @ticketTypeUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get ticketTypeUnlimited;
+
+  /// No description provided for @ticketTypeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get ticketTypeActive;
+
+  /// No description provided for @ticketTypeInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get ticketTypeInactive;
+
+  /// No description provided for @ticketTypeCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket type created.'**
+  String get ticketTypeCreated;
+
+  /// No description provided for @ticketTypeUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket type updated.'**
+  String get ticketTypeUpdated;
+
+  /// No description provided for @editListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit listing'**
+  String get editListing;
+
+  /// No description provided for @editListingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit heritage site'**
+  String get editListingTitle;
+
+  /// No description provided for @siteName.
+  ///
+  /// In en, this message translates to:
+  /// **'Site name'**
+  String get siteName;
+
+  /// No description provided for @siteNameNe.
+  ///
+  /// In en, this message translates to:
+  /// **'Site name (Nepali)'**
+  String get siteNameNe;
+
+  /// No description provided for @siteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get siteDescription;
+
+  /// No description provided for @siteDescriptionNe.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (Nepali)'**
+  String get siteDescriptionNe;
+
+  /// No description provided for @siteAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get siteAddress;
+
+  /// No description provided for @siteActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get siteActive;
+
+  /// No description provided for @adminConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin console'**
+  String get adminConsole;
+
+  /// No description provided for @adminConsoleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review submissions, manage operators and keep the platform healthy.'**
+  String get adminConsoleSubtitle;
+
+  /// No description provided for @adminSummaryPendingGems.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending gems'**
+  String get adminSummaryPendingGems;
+
+  /// No description provided for @adminSummaryBookingsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings today'**
+  String get adminSummaryBookingsToday;
+
+  /// No description provided for @adminSummaryRevenueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue today'**
+  String get adminSummaryRevenueToday;
+
+  /// No description provided for @adminSummaryOperators.
+  ///
+  /// In en, this message translates to:
+  /// **'Operators'**
+  String get adminSummaryOperators;
+
+  /// No description provided for @adminGems.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden gems'**
+  String get adminGems;
+
+  /// No description provided for @adminGemsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review visitor submissions'**
+  String get adminGemsSubtitle;
+
+  /// No description provided for @adminGemQueueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No gems in this queue.'**
+  String get adminGemQueueEmpty;
+
+  /// No description provided for @adminGemSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search gems...'**
+  String get adminGemSearchHint;
+
+  /// No description provided for @adminGemBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String adminGemBy(String name);
+
+  /// No description provided for @adminGemApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get adminGemApprove;
+
+  /// No description provided for @adminGemReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get adminGemReject;
+
+  /// No description provided for @adminGemNeedsChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs changes'**
+  String get adminGemNeedsChanges;
+
+  /// No description provided for @adminGemApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Gem approved and XP awarded.'**
+  String get adminGemApproved;
+
+  /// No description provided for @adminGemRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Gem rejected.'**
+  String get adminGemRejected;
+
+  /// No description provided for @adminGemNeedsChangesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent back for changes.'**
+  String get adminGemNeedsChangesDone;
+
+  /// No description provided for @adminGemReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note for the submitter. Rejections and change requests need a short explanation.'**
+  String get adminGemReviewBody;
+
+  /// No description provided for @adminGemReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Review note'**
+  String get adminGemReviewNote;
+
+  /// No description provided for @adminGemReviewNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional context for the submitter'**
+  String get adminGemReviewNoteHint;
+
+  /// No description provided for @adminGemReviewNoteRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain what needs to change (at least 3 characters).'**
+  String get adminGemReviewNoteRequired;
+
+  /// No description provided for @adminConfirmDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get adminConfirmDecision;
+
+  /// No description provided for @adminBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get adminBookings;
+
+  /// No description provided for @adminBookingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search bookings and issue refunds'**
+  String get adminBookingsSubtitle;
+
+  /// No description provided for @adminBookingSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by booking, email or name'**
+  String get adminBookingSearchHint;
+
+  /// No description provided for @adminNoBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookings found.'**
+  String get adminNoBookings;
+
+  /// No description provided for @adminBookingRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking #{id}'**
+  String adminBookingRef(int id);
+
+  /// No description provided for @adminBookingTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {total} tickets used'**
+  String adminBookingTickets(int used, int total);
+
+  /// No description provided for @adminBookingRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund booking'**
+  String get adminBookingRefund;
+
+  /// No description provided for @adminRefundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund booking #{id}'**
+  String adminRefundTitle(int id);
+
+  /// No description provided for @adminRefundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund {amount} and cancel all valid tickets for this booking?'**
+  String adminRefundBody(String amount);
+
+  /// No description provided for @adminRefundReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund reason'**
+  String get adminRefundReason;
+
+  /// No description provided for @adminRefundReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain why this booking is being refunded'**
+  String get adminRefundReasonHint;
+
+  /// No description provided for @adminRefundDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking refunded.'**
+  String get adminRefundDone;
+
+  /// No description provided for @adminUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get adminUsers;
+
+  /// No description provided for @adminUsersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage traveler, operator and admin roles'**
+  String get adminUsersSubtitle;
+
+  /// No description provided for @adminUserSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or email'**
+  String get adminUserSearchHint;
+
+  /// No description provided for @adminNoUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'No users found.'**
+  String get adminNoUsers;
+
+  /// No description provided for @adminRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get adminRole;
+
+  /// No description provided for @adminRoleTraveler.
+  ///
+  /// In en, this message translates to:
+  /// **'Traveler'**
+  String get adminRoleTraveler;
+
+  /// No description provided for @adminRoleOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator'**
+  String get adminRoleOperator;
+
+  /// No description provided for @adminRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get adminRoleAdmin;
+
+  /// No description provided for @adminRoleUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Role updated.'**
+  String get adminRoleUpdated;
+
+  /// No description provided for @adminEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Festivals'**
+  String get adminEvents;
+
+  /// No description provided for @adminEventsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit festival details'**
+  String get adminEventsSubtitle;
+
+  /// No description provided for @adminEventSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search festivals...'**
+  String get adminEventSearchHint;
+
+  /// No description provided for @adminNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No festivals found.'**
+  String get adminNoEvents;
+
+  /// No description provided for @adminEventEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit festival'**
+  String get adminEventEditTitle;
+
+  /// No description provided for @adminEventName.
+  ///
+  /// In en, this message translates to:
+  /// **'Festival name'**
+  String get adminEventName;
+
+  /// No description provided for @adminEventNameNe.
+  ///
+  /// In en, this message translates to:
+  /// **'Festival name (Nepali)'**
+  String get adminEventNameNe;
+
+  /// No description provided for @adminEventDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get adminEventDescription;
+
+  /// No description provided for @adminEventNepaliDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Nepali date text'**
+  String get adminEventNepaliDate;
+
+  /// No description provided for @adminEventVerifiedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified by'**
+  String get adminEventVerifiedBy;
+
+  /// No description provided for @adminEventVerifiedByHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to mark this festival unverified'**
+  String get adminEventVerifiedByHint;
+
+  /// No description provided for @adminEventVerifiedByValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified by {name}'**
+  String adminEventVerifiedByValue(String name);
+
+  /// No description provided for @adminEventUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified'**
+  String get adminEventUnverified;
+
+  /// No description provided for @adminEventActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get adminEventActive;
+
+  /// No description provided for @adminEventUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Festival updated.'**
+  String get adminEventUpdated;
+
+  /// No description provided for @adminHotels.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotels'**
+  String get adminHotels;
+
+  /// No description provided for @adminHotelsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify hotel licences'**
+  String get adminHotelsSubtitle;
+
+  /// No description provided for @adminHotelsUnverifiedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs verification'**
+  String get adminHotelsUnverifiedOnly;
+
+  /// No description provided for @adminHotelsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All hotels'**
+  String get adminHotelsAll;
+
+  /// No description provided for @adminNoHotels.
+  ///
+  /// In en, this message translates to:
+  /// **'No hotels found.'**
+  String get adminNoHotels;
+
+  /// No description provided for @adminHotelUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get adminHotelUnverified;
+
+  /// No description provided for @adminHotelVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify licence'**
+  String get adminHotelVerify;
+
+  /// No description provided for @adminHotelUnverify.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove verification'**
+  String get adminHotelUnverify;
+
+  /// No description provided for @adminHotelVerifiedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotel verified.'**
+  String get adminHotelVerifiedDone;
+
+  /// No description provided for @adminHotelUnverifiedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification removed.'**
+  String get adminHotelUnverifiedDone;
+
+  /// No description provided for @adminAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit log'**
+  String get adminAudit;
+
+  /// No description provided for @adminAuditSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every operator and admin action'**
+  String get adminAuditSubtitle;
+
+  /// No description provided for @adminAuditSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search actions, actors or targets'**
+  String get adminAuditSearchHint;
+
+  /// No description provided for @adminNoAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'No audit entries found.'**
+  String get adminNoAudit;
+
+  /// No description provided for @adminAuditBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String adminAuditBy(String name);
+
+  /// No description provided for @adminAuditSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get adminAuditSystem;
+
+  /// No description provided for @adminAuditTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} #{id}'**
+  String adminAuditTarget(String type, int id);
 }
 
 class _AppLocalizationsDelegate
