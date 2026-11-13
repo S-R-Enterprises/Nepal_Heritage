@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/common.dart';
+import '../../l10n/generated/app_localizations.dart';
+import 'data/events_data.dart';
+
+class EventsScreen extends ConsumerWidget {
+  const EventsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final events = ref.watch(eventsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.festivals),
+        actions: [
+          IconButton(
+            tooltip: l10n.search,
+            onPressed: () => context.push('/search'),
+            icon: const Icon(Icons.search),
+          ),
+        ],
+      ),
+      body: events.when(
+        loading: () => const LoadingState(),
+        error: (error, _) => ErrorState(
+          message: errorText(error, l10n),
+          retryLabel: l10n.retry,
+          onRetry: () => ref.invalidate(eventsProvider),
+        ),
+        data: (items) {
+          if (items.isEmpty) {
+            return EmptyState(
+              icon: Icons.celebration_outlined,
+              title: l10n.noResults,
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(eventsProvider);
+              await ref.read(eventsProvider.future);
+            },
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 16),
+              itemBuilder: (context, index) =>
+                  _EventCard(event: items[index], index: index),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _EventCard extends StatelessWidget {
+  const _EventCard({required this.event, required this.index});
+
+  final HeritageEvent event;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).languageCode;
+    final gradients = [
+      const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.purple, Color(0xFF6A3C86)],
+      ),
+      const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.forest, AppColors.forestLight],
+      ),
+      const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)],
+      ),
+    ];
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => context.push('/events/${event.id}'),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: gradients[index % gradients.length],
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.creamLight.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.place_outlined,
+                            size: 13,
+                            color: AppColors.gold,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            event.city,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: AppColors.creamLight,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    if (event.verified) VerifiedBadge(label: l10n.verified),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  event.name,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: AppColors.creamLight,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_month_outlined,
+                      size: 15,
+                      color: AppColors.gold,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      formatDateRange(event.startDate, event.endDate, locale),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: AppColors.gold,
+                      ),
+                    ),
+                  ],
+                ),
+                if (event.nepaliDateText.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    event.nepaliDateText,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.creamLight.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ],
+                if (event.description.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    event.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.creamLight.withValues(alpha: 0.8),
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Text(
+                      l10n.viewDetails,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: AppColors.creamLight,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.arrow_forward,
+                      size: 15,
+                      color: AppColors.gold,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

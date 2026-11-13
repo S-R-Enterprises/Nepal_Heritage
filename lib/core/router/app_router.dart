@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/data/auth_controller.dart';
+import '../../features/auth/login_screen.dart';
+import '../../features/auth/register_screen.dart';
+import '../../features/events/event_detail_screen.dart';
+import '../../features/events/events_screen.dart';
+import '../../features/gems/gem_detail_screen.dart';
+import '../../features/gems/gems_screen.dart';
+import '../../features/gems/submit_gem_screen.dart';
+import '../../features/home/home_screen.dart';
+import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/onboarding/welcome_screen.dart';
+import '../../features/profile/profile_screen.dart';
+import '../../features/profile/settings_screen.dart';
+import '../../features/progress/passport_screen.dart';
+import '../../features/search/search_screen.dart';
+import '../../features/setup/setup_screen.dart';
+import '../../features/shell/app_shell.dart';
+import '../../features/sites/site_detail_screen.dart';
+import '../../features/sites/sites_screen.dart';
+import '../../features/splash/splash_screen.dart';
+import '../../features/tickets/tickets_screen.dart';
+import '../../features/treks/trek_detail_screen.dart';
+import '../../features/treks/treks_screen.dart';
+import '../network/api_client.dart';
+import '../storage/app_preferences.dart';
+
+class _RouterRefresh extends ChangeNotifier {
+  _RouterRefresh(Ref ref) {
+    ref.listen(authControllerProvider, (_, _) => notifyListeners());
+    ref.listen(onboardingControllerProvider, (_, _) => notifyListeners());
+  }
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = _RouterRefresh(ref);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final location = state.uri.path;
+
+      if (!ref.read(firebaseReadyProvider)) {
+        return location == '/setup' ? null : '/setup';
+      }
+
+      final auth = ref.read(authControllerProvider);
+      if (auth.isLoading && !auth.hasValue) {
+        return location == '/splash' ? null : '/splash';
+      }
+
+      final user = auth.value;
+      final seenOnboarding = ref.read(onboardingControllerProvider);
+      final onWelcome = location == '/welcome' || location == '/onboarding';
+      final onAuth = location == '/login' || location == '/register';
+
+      if (user == null) {
+        if (!seenOnboarding) return onWelcome ? null : '/welcome';
+        return onWelcome || onAuth ? null : '/login';
+      }
+
+      if (location == '/splash' || onWelcome || onAuth) return '/home';
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(path: '/setup', builder: (context, state) => const SetupScreen()),
+      GoRoute(
+        path: '/welcome',
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/search',
+        builder: (context, state) => const SearchScreen(),
+      ),
+      GoRoute(path: '/sites', builder: (context, state) => const SitesScreen()),
+      GoRoute(
+        path: '/sites/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return SiteDetailScreen(siteId: id);
+        },
+      ),
+      GoRoute(path: '/treks', builder: (context, state) => const TreksScreen()),
+      GoRoute(
+        path: '/treks/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return TrekDetailScreen(trekId: id);
+        },
+      ),
+      GoRoute(
+        path: '/events/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return EventDetailScreen(eventId: id);
+        },
+      ),
+      GoRoute(
+        path: '/gems/submit',
+        builder: (context, state) => const SubmitGemScreen(),
+      ),
+      GoRoute(
+        path: '/gems/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return GemDetailScreen(gemId: id);
+        },
+      ),
+      GoRoute(
+        path: '/progress',
+        builder: (context, state) => const PassportScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      ShellRoute(
+        builder: (context, state, child) =>
+            AppShell(currentPath: state.uri.path, child: child),
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (context, state) => const HomeScreen(),
+          ),
+          GoRoute(
+            path: '/gems',
+            builder: (context, state) => const GemsScreen(),
+          ),
+          GoRoute(
+            path: '/festivals',
+            builder: (context, state) => const EventsScreen(),
+          ),
+          GoRoute(
+            path: '/tickets',
+            builder: (context, state) => const TicketsScreen(),
+          ),
+          GoRoute(
+            path: '/profile',
+            builder: (context, state) => const ProfileScreen(),
+          ),
+        ],
+      ),
+    ],
+  );
+});
+
+class _MissingScreen extends StatelessWidget {
+  const _MissingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(),
+      body: const Center(child: Text('Not found')),
+    );
+  }
+}
