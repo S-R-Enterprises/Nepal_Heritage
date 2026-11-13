@@ -586,4 +586,259 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInDisabled => 'This sign-in method is not enabled.';
+
+  @override
+  String get bookTickets => 'Book tickets';
+
+  @override
+  String get visitDate => 'Visit date';
+
+  @override
+  String get chooseDate => 'Choose date';
+
+  @override
+  String get ticketCategoryNepali => 'Nepali';
+
+  @override
+  String get ticketCategorySaarc => 'SAARC';
+
+  @override
+  String get ticketCategoryForeign => 'Foreign';
+
+  @override
+  String get ticketType => 'Ticket type';
+
+  @override
+  String get quantity => 'Quantity';
+
+  @override
+  String ticketsSelected(int count) {
+    return '$count tickets';
+  }
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get priceNote => 'The server confirms the final price before payment.';
+
+  @override
+  String get noTicketsForCategory =>
+      'No tickets are available for your country category at this site.';
+
+  @override
+  String get continueToPayment => 'Continue to payment';
+
+  @override
+  String get bookingSummary => 'Booking summary';
+
+  @override
+  String get selectAtLeastOne => 'Choose at least one ticket.';
+
+  @override
+  String get bookUpTo90Days => 'You can book up to 90 days ahead.';
+
+  @override
+  String holdNotice(int minutes) {
+    return 'Tickets are held for $minutes minutes while you pay.';
+  }
+
+  @override
+  String holdExpiresIn(String time) {
+    return 'Hold expires in $time';
+  }
+
+  @override
+  String get holdExpired => 'This hold has expired. Please book again.';
+
+  @override
+  String get payment => 'Payment';
+
+  @override
+  String get choosePayment => 'Choose a payment method';
+
+  @override
+  String payNow(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String get payWithEsewa => 'Pay with eSewa';
+
+  @override
+  String get payWithKhalti => 'Pay with Khalti';
+
+  @override
+  String get demoPaymentTitle => 'Demo payment';
+
+  @override
+  String get demoPaymentBody =>
+      'Payments are running in demo mode. No money will be charged.';
+
+  @override
+  String get confirmTestPayment => 'Confirm test payment';
+
+  @override
+  String get realPaymentNote =>
+      'Complete the payment in the browser, then return here to confirm.';
+
+  @override
+  String get confirmPayment => 'I have paid — confirm';
+
+  @override
+  String get paymentSuccess => 'Payment successful';
+
+  @override
+  String get paymentSuccessBody =>
+      'Your tickets are ready. Show the QR code at the entrance.';
+
+  @override
+  String get viewTicket => 'View ticket';
+
+  @override
+  String get viewAllTickets => 'All tickets';
+
+  @override
+  String get paymentNotConfirmed => 'Payment not confirmed yet';
+
+  @override
+  String get bookingCancelled => 'Booking cancelled';
+
+  @override
+  String get bookingExpired => 'Booking expired';
+
+  @override
+  String get cancelBooking => 'Cancel booking';
+
+  @override
+  String get cancelBookingConfirm => 'Release these held tickets?';
+
+  @override
+  String get keepBooking => 'Keep booking';
+
+  @override
+  String bookingRef(int id) {
+    return 'Booking #$id';
+  }
+
+  @override
+  String get statusAwaitingPayment => 'Awaiting payment';
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get statusExpired => 'Expired';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get statusRefunded => 'Refunded';
+
+  @override
+  String get statusValid => 'Valid';
+
+  @override
+  String get statusUsed => 'Used';
+
+  @override
+  String get yourTickets => 'Your tickets';
+
+  @override
+  String get bookingHistory => 'Booking history';
+
+  @override
+  String get noBookings => 'No bookings yet.';
+
+  @override
+  String get noBookingsBody =>
+      'Book a ticket to a heritage site and your QR ticket will appear here.';
+
+  @override
+  String ticketsCount(int count) {
+    return '$count tickets';
+  }
+
+  @override
+  String get showQr => 'Show this QR code at the entrance.';
+
+  @override
+  String ticketValidOn(String date) {
+    return 'Valid on $date';
+  }
+
+  @override
+  String ticketUsedOn(String date) {
+    return 'Used on $date';
+  }
+
+  @override
+  String get ticketLabel => 'Ticket';
+
+  @override
+  String get bookingLabel => 'Booking';
+
+  @override
+  String get offlineTicket => 'Offline copy';
+
+  @override
+  String get offlineTicketBody =>
+      'You are offline. This saved ticket may not reflect the latest status.';
+
+  @override
+  String get offlineBookings => 'Showing saved bookings. Connect to refresh.';
+
+  @override
+  String get presentQr => 'Present this code at the entrance.';
+
+  @override
+  String get bookAgain => 'Book again';
+
+  @override
+  String get siteLabel => 'Heritage site';
+
+  @override
+  String get paymentMethod => 'Payment method';
+
+  @override
+  String get demoMode => 'Demo mode';
+
+  @override
+  String get amountDue => 'Amount due';
+
+  @override
+  String get processingPayment => 'Processing payment...';
+
+  @override
+  String paidOn(String date) {
+    return 'Paid $date';
+  }
+
+  @override
+  String get validFor => 'Valid for';
+
+  @override
+  String get scanQrHint => 'Keep your screen bright when scanning.';
+
+  @override
+  String get bookingDetails => 'Booking details';
+
+  @override
+  String get resumePayment => 'Complete payment';
+
+  @override
+  String get paymentCancelled => 'Payment was cancelled.';
+
+  @override
+  String get paymentExpired => 'The payment hold expired.';
+
+  @override
+  String get checkAgain => 'Check again';
+
+  @override
+  String get decreaseQuantity => 'Remove one';
+
+  @override
+  String get increaseQuantity => 'Add one';
 }

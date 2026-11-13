@@ -19,6 +19,9 @@ import { eventsRoutes } from './modules/events/events.routes';
 import { gemsRoutes } from './modules/gems/gems.routes';
 import { progressRoutes } from './modules/progress/progress.routes';
 import { uploadsRoutes } from './modules/uploads/uploads.routes';
+import { bookingsRoutes } from './modules/bookings/bookings.routes';
+import { paymentsPublicRoutes, paymentsRoutes } from './modules/payments/payments.routes';
+import { ticketsRoutes } from './modules/tickets/tickets.routes';
 
 makeJsonSafe();
 
@@ -39,7 +42,15 @@ app.use(
     maxAge: 86400,
   }),
 );
-app.use(express.json({ limit: '256kb' }));
+app.use(
+  express.json({
+    limit: '256kb',
+    verify: (req, _res, buffer) => {
+      // Payment webhooks need the exact bytes that were signed.
+      (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
+    },
+  }),
+);
 app.use(
   pinoHttp({
     logger,
@@ -59,6 +70,9 @@ app.get('/api/v1/health', (_req, res) => {
   });
 });
 
+// Public: gateway webhooks and hosted payment pages carry their own signature.
+app.use('/api/v1', paymentsPublicRoutes);
+
 app.use('/api/v1', authRoutes);
 
 app.use('/api/v1', authenticate, apiRateLimit, usersRoutes);
@@ -69,6 +83,9 @@ app.use('/api/v1', authenticate, apiRateLimit, treksRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, eventsRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, gemsRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, progressRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, bookingsRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, paymentsRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, ticketsRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, uploadsRoutes);
 
 app.use(notFoundHandler);

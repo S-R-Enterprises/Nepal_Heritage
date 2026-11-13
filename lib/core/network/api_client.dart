@@ -70,8 +70,17 @@ class ApiClient {
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
       _request(() => _dio.get<dynamic>(path, queryParameters: query));
 
-  Future<dynamic> post(String path, {Object? body}) =>
-      _request(() => _dio.post<dynamic>(path, data: body));
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) => _request(
+    () => _dio.post<dynamic>(
+      path,
+      data: body,
+      options: headers == null ? null : Options(headers: headers),
+    ),
+  );
 
   Future<dynamic> patch(String path, {Object? body}) =>
       _request(() => _dio.patch<dynamic>(path, data: body));

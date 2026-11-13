@@ -357,6 +357,8 @@ model Booking {
   visitDate     DateTime      @map("visit_date") @db.Date
   totalNpr      Decimal       @map("total_npr") @db.Decimal(10, 2)
   holdExpiresAt DateTime      @map("hold_expires_at")
+  // Optional client-supplied key so a retried POST /bookings returns the same booking.
+  idempotencyKey String?      @unique @map("idempotency_key") @db.VarChar(64)
   createdAt     DateTime      @default(now()) @map("created_at")
 
   user     User          @relation(fields: [userId], references: [id], onDelete: Restrict)

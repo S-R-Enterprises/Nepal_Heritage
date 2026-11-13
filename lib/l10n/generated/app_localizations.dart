@@ -1177,6 +1177,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This sign-in method is not enabled.'**
   String get signInDisabled;
+
+  /// No description provided for @bookTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Book tickets'**
+  String get bookTickets;
+
+  /// No description provided for @visitDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit date'**
+  String get visitDate;
+
+  /// No description provided for @chooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose date'**
+  String get chooseDate;
+
+  /// No description provided for @ticketCategoryNepali.
+  ///
+  /// In en, this message translates to:
+  /// **'Nepali'**
+  String get ticketCategoryNepali;
+
+  /// No description provided for @ticketCategorySaarc.
+  ///
+  /// In en, this message translates to:
+  /// **'SAARC'**
+  String get ticketCategorySaarc;
+
+  /// No description provided for @ticketCategoryForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'Foreign'**
+  String get ticketCategoryForeign;
+
+  /// No description provided for @ticketType.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket type'**
+  String get ticketType;
+
+  /// No description provided for @quantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quantity;
+
+  /// No description provided for @ticketsSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} tickets'**
+  String ticketsSelected(int count);
+
+  /// No description provided for @total.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get total;
+
+  /// No description provided for @priceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The server confirms the final price before payment.'**
+  String get priceNote;
+
+  /// No description provided for @noTicketsForCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No tickets are available for your country category at this site.'**
+  String get noTicketsForCategory;
+
+  /// No description provided for @continueToPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to payment'**
+  String get continueToPayment;
+
+  /// No description provided for @bookingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking summary'**
+  String get bookingSummary;
+
+  /// No description provided for @selectAtLeastOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one ticket.'**
+  String get selectAtLeastOne;
+
+  /// No description provided for @bookUpTo90Days.
+  ///
+  /// In en, this message translates to:
+  /// **'You can book up to 90 days ahead.'**
+  String get bookUpTo90Days;
+
+  /// No description provided for @holdNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets are held for {minutes} minutes while you pay.'**
+  String holdNotice(int minutes);
+
+  /// No description provided for @holdExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold expires in {time}'**
+  String holdExpiresIn(String time);
+
+  /// No description provided for @holdExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This hold has expired. Please book again.'**
+  String get holdExpired;
+
+  /// No description provided for @payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get payment;
+
+  /// No description provided for @choosePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a payment method'**
+  String get choosePayment;
+
+  /// No description provided for @payNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount}'**
+  String payNow(String amount);
+
+  /// No description provided for @payWithEsewa.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with eSewa'**
+  String get payWithEsewa;
+
+  /// No description provided for @payWithKhalti.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with Khalti'**
+  String get payWithKhalti;
+
+  /// No description provided for @demoPaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo payment'**
+  String get demoPaymentTitle;
+
+  /// No description provided for @demoPaymentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments are running in demo mode. No money will be charged.'**
+  String get demoPaymentBody;
+
+  /// No description provided for @confirmTestPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm test payment'**
+  String get confirmTestPayment;
+
+  /// No description provided for @realPaymentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the payment in the browser, then return here to confirm.'**
+  String get realPaymentNote;
+
+  /// No description provided for @confirmPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'I have paid — confirm'**
+  String get confirmPayment;
+
+  /// No description provided for @paymentSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment successful'**
+  String get paymentSuccess;
+
+  /// No description provided for @paymentSuccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tickets are ready. Show the QR code at the entrance.'**
+  String get paymentSuccessBody;
+
+  /// No description provided for @viewTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'View ticket'**
+  String get viewTicket;
+
+  /// No description provided for @viewAllTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'All tickets'**
+  String get viewAllTickets;
+
+  /// No description provided for @paymentNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment not confirmed yet'**
+  String get paymentNotConfirmed;
+
+  /// No description provided for @bookingCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled'**
+  String get bookingCancelled;
+
+  /// No description provided for @bookingExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking expired'**
+  String get bookingExpired;
+
+  /// No description provided for @cancelBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel booking'**
+  String get cancelBooking;
+
+  /// No description provided for @cancelBookingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Release these held tickets?'**
+  String get cancelBookingConfirm;
+
+  /// No description provided for @keepBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep booking'**
+  String get keepBooking;
+
+  /// No description provided for @bookingRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking #{id}'**
+  String bookingRef(int id);
+
+  /// No description provided for @statusAwaitingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting payment'**
+  String get statusAwaitingPayment;
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get statusPaid;
+
+  /// No description provided for @statusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get statusExpired;
+
+  /// No description provided for @statusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// No description provided for @statusRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get statusRefunded;
+
+  /// No description provided for @statusValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get statusValid;
+
+  /// No description provided for @statusUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get statusUsed;
+
+  /// No description provided for @yourTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tickets'**
+  String get yourTickets;
+
+  /// No description provided for @bookingHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking history'**
+  String get bookingHistory;
+
+  /// No description provided for @noBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookings yet.'**
+  String get noBookings;
+
+  /// No description provided for @noBookingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a ticket to a heritage site and your QR ticket will appear here.'**
+  String get noBookingsBody;
+
+  /// No description provided for @ticketsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} tickets'**
+  String ticketsCount(int count);
+
+  /// No description provided for @showQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this QR code at the entrance.'**
+  String get showQr;
+
+  /// No description provided for @ticketValidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid on {date}'**
+  String ticketValidOn(String date);
+
+  /// No description provided for @ticketUsedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Used on {date}'**
+  String ticketUsedOn(String date);
+
+  /// No description provided for @ticketLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket'**
+  String get ticketLabel;
+
+  /// No description provided for @bookingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking'**
+  String get bookingLabel;
+
+  /// No description provided for @offlineTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline copy'**
+  String get offlineTicket;
+
+  /// No description provided for @offlineTicketBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. This saved ticket may not reflect the latest status.'**
+  String get offlineTicketBody;
+
+  /// No description provided for @offlineBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved bookings. Connect to refresh.'**
+  String get offlineBookings;
+
+  /// No description provided for @presentQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Present this code at the entrance.'**
+  String get presentQr;
+
+  /// No description provided for @bookAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Book again'**
+  String get bookAgain;
+
+  /// No description provided for @siteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Heritage site'**
+  String get siteLabel;
+
+  /// No description provided for @paymentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get paymentMethod;
+
+  /// No description provided for @demoMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo mode'**
+  String get demoMode;
+
+  /// No description provided for @amountDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount due'**
+  String get amountDue;
+
+  /// No description provided for @processingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing payment...'**
+  String get processingPayment;
+
+  /// No description provided for @paidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {date}'**
+  String paidOn(String date);
+
+  /// No description provided for @validFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid for'**
+  String get validFor;
+
+  /// No description provided for @scanQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your screen bright when scanning.'**
+  String get scanQrHint;
+
+  /// No description provided for @bookingDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking details'**
+  String get bookingDetails;
+
+  /// No description provided for @resumePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete payment'**
+  String get resumePayment;
+
+  /// No description provided for @paymentCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment was cancelled.'**
+  String get paymentCancelled;
+
+  /// No description provided for @paymentExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment hold expired.'**
+  String get paymentExpired;
+
+  /// No description provided for @checkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkAgain;
+
+  /// No description provided for @decreaseQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove one'**
+  String get decreaseQuantity;
+
+  /// No description provided for @increaseQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one'**
+  String get increaseQuantity;
 }
 
 class _AppLocalizationsDelegate
