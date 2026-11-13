@@ -1,0 +1,1214 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_ne.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ne'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nepal Heritage'**
+  String get appTitle;
+
+  /// No description provided for @tagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore · Discover · Preserve'**
+  String get tagline;
+
+  /// No description provided for @welcomeHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover Nepal\'s Heritage, One Journey at a Time'**
+  String get welcomeHeadline;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Find heritage sites, hidden gems and festivals across Nepal. Book tickets, collect stamps and travel with respect.'**
+  String get welcomeBody;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get getStarted;
+
+  /// No description provided for @login.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get login;
+
+  /// No description provided for @register.
+  ///
+  /// In en, this message translates to:
+  /// **'Register'**
+  String get register;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @onboardingOneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore living heritage'**
+  String get onboardingOneTitle;
+
+  /// No description provided for @onboardingOneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Seven monument zones, ancient temples and quiet courtyards — all in your pocket.'**
+  String get onboardingOneBody;
+
+  /// No description provided for @onboardingTwoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find hidden gems'**
+  String get onboardingTwoTitle;
+
+  /// No description provided for @onboardingTwoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow local tips to viewpoints, eateries and trails that guidebooks miss.'**
+  String get onboardingTwoBody;
+
+  /// No description provided for @onboardingThreeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel that gives back'**
+  String get onboardingThreeTitle;
+
+  /// No description provided for @onboardingThreeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every verified visit earns XP, badges and a place on the leaderboard.'**
+  String get onboardingThreeBody;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @welcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get welcomeBack;
+
+  /// No description provided for @joinUs.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Nepal Heritage'**
+  String get joinUs;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @confirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPassword;
+
+  /// No description provided for @passwordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get passwordsDoNotMatch;
+
+  /// No description provided for @fullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fullName;
+
+  /// No description provided for @country.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get country;
+
+  /// No description provided for @phoneOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone (optional)'**
+  String get phoneOptional;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @signInWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get signInWithGoogle;
+
+  /// No description provided for @noAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New here?'**
+  String get noAccount;
+
+  /// No description provided for @haveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get haveAccount;
+
+  /// No description provided for @or.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get or;
+
+  /// No description provided for @emailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email'**
+  String get emailRequired;
+
+  /// No description provided for @emailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get emailInvalid;
+
+  /// No description provided for @passwordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get passwordRequired;
+
+  /// No description provided for @passwordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters'**
+  String get passwordShort;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get nameRequired;
+
+  /// No description provided for @countryRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your country'**
+  String get countryRequired;
+
+  /// No description provided for @authError.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in failed. Check your details and try again.'**
+  String get authError;
+
+  /// No description provided for @resetEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset email sent.'**
+  String get resetEmailSent;
+
+  /// No description provided for @home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home;
+
+  /// No description provided for @gems.
+  ///
+  /// In en, this message translates to:
+  /// **'Gems'**
+  String get gems;
+
+  /// No description provided for @festivals.
+  ///
+  /// In en, this message translates to:
+  /// **'Festivals'**
+  String get festivals;
+
+  /// No description provided for @tickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets'**
+  String get tickets;
+
+  /// No description provided for @profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profile;
+
+  /// No description provided for @helloName.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, {name}'**
+  String helloName(String name);
+
+  /// No description provided for @discover.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover Nepal\'s Heritage'**
+  String get discover;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search places, treks, festivals...'**
+  String get searchHint;
+
+  /// No description provided for @yourProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress'**
+  String get yourProgress;
+
+  /// No description provided for @levelLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level} · {name}'**
+  String levelLine(int level, String name);
+
+  /// No description provided for @xpProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{xp} / {next} XP'**
+  String xpProgress(int xp, int next);
+
+  /// No description provided for @leaderboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get leaderboard;
+
+  /// No description provided for @buyTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy Tickets'**
+  String get buyTickets;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get verified;
+
+  /// No description provided for @heritageSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Heritage Sites'**
+  String get heritageSites;
+
+  /// No description provided for @trekkingRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Trekking Routes'**
+  String get trekkingRoutes;
+
+  /// No description provided for @upcomingFestival.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming festival'**
+  String get upcomingFestival;
+
+  /// No description provided for @hiddenGems.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden Gems'**
+  String get hiddenGems;
+
+  /// No description provided for @gemsNearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Gems nearby'**
+  String get gemsNearby;
+
+  /// No description provided for @nearMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Near me'**
+  String get nearMe;
+
+  /// No description provided for @locationDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission is needed to show gems near you.'**
+  String get locationDenied;
+
+  /// No description provided for @distanceAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km away'**
+  String distanceAway(String km);
+
+  /// No description provided for @viewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get viewDetails;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// No description provided for @sites.
+  ///
+  /// In en, this message translates to:
+  /// **'Heritage'**
+  String get sites;
+
+  /// No description provided for @treks.
+  ///
+  /// In en, this message translates to:
+  /// **'Trekking'**
+  String get treks;
+
+  /// No description provided for @events.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get events;
+
+  /// No description provided for @noResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matched your search.'**
+  String get noResults;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+
+  /// No description provided for @genericError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get genericError;
+
+  /// No description provided for @networkError.
+  ///
+  /// In en, this message translates to:
+  /// **'You appear to be offline. Check your connection.'**
+  String get networkError;
+
+  /// No description provided for @about.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get about;
+
+  /// No description provided for @highlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get highlights;
+
+  /// No description provided for @nearbyHotels.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby hotels'**
+  String get nearbyHotels;
+
+  /// No description provided for @entryPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry prices'**
+  String get entryPrices;
+
+  /// No description provided for @ticketCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily capacity: {count}'**
+  String ticketCapacity(int count);
+
+  /// No description provided for @locallyOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'Locally owned'**
+  String get locallyOwned;
+
+  /// No description provided for @sponsored.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored'**
+  String get sponsored;
+
+  /// No description provided for @licenseVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence verified'**
+  String get licenseVerified;
+
+  /// No description provided for @visitWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit website'**
+  String get visitWebsite;
+
+  /// No description provided for @priceFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From Rs {price}'**
+  String priceFrom(String price);
+
+  /// No description provided for @bookNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Book now'**
+  String get bookNow;
+
+  /// No description provided for @bookingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket booking opens in the next phase.'**
+  String get bookingSoon;
+
+  /// No description provided for @unesco.
+  ///
+  /// In en, this message translates to:
+  /// **'UNESCO Heritage'**
+  String get unesco;
+
+  /// No description provided for @planTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan my festival trip'**
+  String get planTrip;
+
+  /// No description provided for @schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get schedule;
+
+  /// No description provided for @dayNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String dayNumber(int day);
+
+  /// No description provided for @festivalDates.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String festivalDates(String start, String end);
+
+  /// No description provided for @city.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get city;
+
+  /// No description provided for @difficulty.
+  ///
+  /// In en, this message translates to:
+  /// **'Difficulty'**
+  String get difficulty;
+
+  /// No description provided for @duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get duration;
+
+  /// No description provided for @daysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String daysCount(int days);
+
+  /// No description provided for @dayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day'**
+  String get dayCount;
+
+  /// No description provided for @region.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get region;
+
+  /// No description provided for @difficultyEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get difficultyEasy;
+
+  /// No description provided for @difficultyModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get difficultyModerate;
+
+  /// No description provided for @difficultyHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get difficultyHard;
+
+  /// No description provided for @submitGem.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit a gem'**
+  String get submitGem;
+
+  /// No description provided for @submitGemBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a place worth preserving. An editor reviews every submission before it goes public.'**
+  String get submitGemBody;
+
+  /// No description provided for @gemName.
+  ///
+  /// In en, this message translates to:
+  /// **'Place name'**
+  String get gemName;
+
+  /// No description provided for @gemDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Why is it special?'**
+  String get gemDescription;
+
+  /// No description provided for @category.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get category;
+
+  /// No description provided for @location.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get location;
+
+  /// No description provided for @pickOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map to place a pin'**
+  String get pickOnMap;
+
+  /// No description provided for @latitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude'**
+  String get latitude;
+
+  /// No description provided for @longitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude'**
+  String get longitude;
+
+  /// No description provided for @latitudeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a latitude between -90 and 90'**
+  String get latitudeRequired;
+
+  /// No description provided for @longitudeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a longitude between -180 and 180'**
+  String get longitudeRequired;
+
+  /// No description provided for @descriptionTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Please write at least 20 characters'**
+  String get descriptionTooShort;
+
+  /// No description provided for @photoRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one photo'**
+  String get photoRequired;
+
+  /// No description provided for @photoUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo upload failed. Please try again.'**
+  String get photoUploadFailed;
+
+  /// No description provided for @photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get photos;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addPhoto;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @submit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get submit;
+
+  /// No description provided for @submitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting...'**
+  String get submitting;
+
+  /// No description provided for @gemSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! Your gem is waiting for review.'**
+  String get gemSubmitted;
+
+  /// No description provided for @mySubmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'My submissions'**
+  String get mySubmissions;
+
+  /// No description provided for @statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get statusPending;
+
+  /// No description provided for @statusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get statusApproved;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get statusRejected;
+
+  /// No description provided for @statusNeedsChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs changes'**
+  String get statusNeedsChanges;
+
+  /// No description provided for @noGems.
+  ///
+  /// In en, this message translates to:
+  /// **'No hidden gems here yet.'**
+  String get noGems;
+
+  /// No description provided for @categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categories;
+
+  /// No description provided for @categoryViewpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewpoint'**
+  String get categoryViewpoint;
+
+  /// No description provided for @categoryTemple.
+  ///
+  /// In en, this message translates to:
+  /// **'Temple'**
+  String get categoryTemple;
+
+  /// No description provided for @categoryEatery.
+  ///
+  /// In en, this message translates to:
+  /// **'Eatery'**
+  String get categoryEatery;
+
+  /// No description provided for @categoryTrail.
+  ///
+  /// In en, this message translates to:
+  /// **'Trail'**
+  String get categoryTrail;
+
+  /// No description provided for @categoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get categoryOther;
+
+  /// No description provided for @myTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'My tickets'**
+  String get myTickets;
+
+  /// No description provided for @noTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'No tickets yet.'**
+  String get noTickets;
+
+  /// No description provided for @noTicketsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your QR tickets will appear here after a booking.'**
+  String get noTicketsBody;
+
+  /// No description provided for @travelPassport.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel Passport'**
+  String get travelPassport;
+
+  /// No description provided for @passportStamps.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport stamps'**
+  String get passportStamps;
+
+  /// No description provided for @noStamps.
+  ///
+  /// In en, this message translates to:
+  /// **'Your passport is waiting for its first stamp.'**
+  String get noStamps;
+
+  /// No description provided for @recentActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get recentActivity;
+
+  /// No description provided for @myBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'My badges'**
+  String get myBadges;
+
+  /// No description provided for @noBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'No badges yet. Scan your first visit to start collecting.'**
+  String get noBadges;
+
+  /// No description provided for @statsVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits'**
+  String get statsVisits;
+
+  /// No description provided for @statsSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites'**
+  String get statsSites;
+
+  /// No description provided for @statsBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'Badges'**
+  String get statsBadges;
+
+  /// No description provided for @statsTreks.
+  ///
+  /// In en, this message translates to:
+  /// **'Treks'**
+  String get statsTreks;
+
+  /// No description provided for @allTravelers.
+  ///
+  /// In en, this message translates to:
+  /// **'All travellers'**
+  String get allTravelers;
+
+  /// No description provided for @yourRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rank'**
+  String get yourRank;
+
+  /// No description provided for @notOptedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the leaderboard in your profile to join.'**
+  String get notOptedIn;
+
+  /// No description provided for @xpLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{xp} XP'**
+  String xpLabel(int xp);
+
+  /// No description provided for @xpPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'XP'**
+  String get xpPoints;
+
+  /// No description provided for @memberRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get memberRole;
+
+  /// No description provided for @profileSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile settings'**
+  String get profileSettings;
+
+  /// No description provided for @nickname.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname'**
+  String get nickname;
+
+  /// No description provided for @nicknameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the leaderboard'**
+  String get nicknameHint;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @english.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get english;
+
+  /// No description provided for @nepali.
+  ///
+  /// In en, this message translates to:
+  /// **'Nepali'**
+  String get nepali;
+
+  /// No description provided for @leaderboardOptIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me on the leaderboard'**
+  String get leaderboardOptIn;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @signOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of Nepal Heritage?'**
+  String get signOutConfirm;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes your personal data and cannot be undone. Continue?'**
+  String get deleteAccountConfirm;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get accountDeleted;
+
+  /// No description provided for @setupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Firebase'**
+  String get setupTitle;
+
+  /// No description provided for @setupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your Firebase project configuration, then restart the app. See README.md for the exact steps.'**
+  String get setupBody;
+
+  /// No description provided for @firebaseNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Firebase is not configured on this build.'**
+  String get firebaseNotConfigured;
+
+  /// No description provided for @configError.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration required'**
+  String get configError;
+
+  /// No description provided for @points.
+  ///
+  /// In en, this message translates to:
+  /// **'+{points} XP'**
+  String points(int points);
+
+  /// No description provided for @seeOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in maps'**
+  String get seeOnMap;
+
+  /// No description provided for @coordinates.
+  ///
+  /// In en, this message translates to:
+  /// **'{lat}, {lng}'**
+  String coordinates(String lat, String lng);
+
+  /// No description provided for @byName.
+  ///
+  /// In en, this message translates to:
+  /// **'By {name}'**
+  String byName(String name);
+
+  /// No description provided for @reviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewer note'**
+  String get reviewNote;
+
+  /// No description provided for @invalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Email or password is incorrect.'**
+  String get invalidCredentials;
+
+  /// No description provided for @emailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An account already exists with this email.'**
+  String get emailInUse;
+
+  /// No description provided for @weakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a stronger password.'**
+  String get weakPassword;
+
+  /// No description provided for @tooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again later.'**
+  String get tooManyRequests;
+
+  /// No description provided for @signInDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in method is not enabled.'**
+  String get signInDisabled;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'ne'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ne':
+      return AppLocalizationsNe();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

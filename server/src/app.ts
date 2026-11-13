@@ -1,0 +1,75 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import pinoHttp from 'pino-http';
+import { corsOrigins, isProduction } from './config/env';
+import { makeJsonSafe } from './common/types/auth';
+import { authenticate } from './common/middleware/authenticate';
+import { apiRateLimit } from './common/middleware/rateLimit';
+import { errorHandler } from './common/middleware/errorHandler';
+import { notFoundHandler } from './common/middleware/notFoundHandler';
+import { logger } from './common/utils/logger';
+import { authRoutes } from './modules/auth/auth.routes';
+import { usersRoutes } from './modules/users/users.routes';
+import { homeRoutes } from './modules/home/home.routes';
+import { searchRoutes } from './modules/search/search.routes';
+import { sitesRoutes } from './modules/sites/sites.routes';
+import { treksRoutes } from './modules/treks/treks.routes';
+import { eventsRoutes } from './modules/events/events.routes';
+import { gemsRoutes } from './modules/gems/gems.routes';
+import { progressRoutes } from './modules/progress/progress.routes';
+import { uploadsRoutes } from './modules/uploads/uploads.routes';
+
+makeJsonSafe();
+
+export const app = express();
+
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+app.use(helmet());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || corsOrigins.includes(origin)) return callback(null, true);
+      return callback(null, false);
+    },
+    allowedHeaders: ['Authorization', 'Content-Type', 'Accept-Language', 'Idempotency-Key'],
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    maxAge: 86400,
+  }),
+);
+app.use(express.json({ limit: '256kb' }));
+app.use(
+  pinoHttp({
+    logger,
+    autoLogging: {
+      ignore: (req) => req.url === '/api/v1/health',
+    },
+  }),
+);
+
+app.get('/api/v1/health', (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'nepal-heritage-api',
+    environment: isProduction ? 'production' : 'development',
+    timestamp: new Date().toISOString(),
+    uptimeSeconds: Math.round(process.uptime()),
+  });
+});
+
+app.use('/api/v1', authRoutes);
+
+app.use('/api/v1', authenticate, apiRateLimit, usersRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, homeRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, searchRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, sitesRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, treksRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, eventsRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, gemsRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, progressRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, uploadsRoutes);
+
+app.use(notFoundHandler);
+app.use(errorHandler);

@@ -1,0 +1,526 @@
+// Nepal Heritage: Prisma schema for MySQL 8 (23 tables)
+//
+// Target: Prisma 6 (npm i -D prisma@6 && npm i @prisma/client@6)
+// Place this file at apps/api/prisma/schema.prisma and set DATABASE_URL, for example:
+//   DATABASE_URL="mysql://app_user:password@localhost:3306/nepal_heritage"
+//
+// Conventions
+// - Tables and columns are snake_case in MySQL (@@map and @map); fields are camelCase in TypeScript.
+// - Ids are BIGINT UNSIGNED. Prisma returns them as BigInt, which JSON.stringify cannot print.
+//   Add this once in app.ts: (BigInt.prototype as any).toJSON = function () { return Number(this); };
+// - Money is DECIMAL(10,2) in NPR. Times are stored in UTC.
+// - xp_events.source_id points at a visit, gem or other record depending on type, so it has no foreign key.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums (stored as MySQL ENUM columns)
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  traveler
+  operator
+  admin
+}
+
+enum Language {
+  en
+  ne
+}
+
+enum Platform {
+  android
+  ios
+}
+
+enum HotelType {
+  star
+  tourist_standard
+  resort
+  heritage_boutique
+  lodge
+  homestay
+}
+
+enum Difficulty {
+  easy
+  moderate
+  hard
+}
+
+enum GemCategory {
+  viewpoint
+  temple
+  eatery
+  trail
+  other
+}
+
+enum GemStatus {
+  pending
+  approved
+  rejected
+  needs_changes
+}
+
+enum TicketCategory {
+  nepali
+  saarc
+  foreign
+}
+
+enum BookingStatus {
+  pending
+  paid
+  cancelled
+  expired
+  refunded
+}
+
+enum Gateway {
+  esewa
+  khalti
+}
+
+enum PaymentStatus {
+  initiated
+  success
+  failed
+  refunded
+}
+
+enum TicketStatus {
+  valid
+  used
+  expired
+  cancelled
+}
+
+enum XpType {
+  site_visit
+  event_checkin
+  trek_complete
+  gem_approved
+  package_complete
+  review
+}
+
+// ---------------------------------------------------------------------------
+// Accounts
+// ---------------------------------------------------------------------------
+
+model User {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  firebaseUid      String    @unique @map("firebase_uid") @db.VarChar(128)
+  name             String    @db.VarChar(120)
+  email            String    @unique @db.VarChar(255)
+  phone            String?   @db.VarChar(20)
+  countryCode      String    @map("country_code") @db.Char(2)
+  role             UserRole  @default(traveler)
+  nickname         String?   @unique @db.VarChar(40)
+  leaderboardOptIn Boolean   @default(false) @map("leaderboard_opt_in")
+  language         Language  @default(en)
+  totalXp          Int       @default(0) @map("total_xp") // cache; xp_events is the source of truth
+  levelNo          Int       @default(1) @map("level_no")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  deletedAt        DateTime? @map("deleted_at")
+
+  deviceTokens   DeviceToken[]
+  operatorSites  OperatorSite[]
+  submittedGems  Gem[]          @relation("GemSubmitter")
+  reviewedGems   Gem[]          @relation("GemReviewer")
+  bookings       Booking[]
+  scannedTickets Ticket[]       @relation("TicketScanner")
+  visits         Visit[]
+  xpEvents       XpEvent[]
+  userBadges     UserBadge[]
+  auditLogs      AuditLog[]
+
+  @@index([leaderboardOptIn, totalXp])
+  @@map("users")
+}
+
+model DeviceToken {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId    BigInt   @map("user_id") @db.UnsignedBigInt
+  fcmToken  String   @unique @map("fcm_token") @db.VarChar(255)
+  platform  Platform
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("device_tokens")
+}
+
+model OperatorSite {
+  userId    BigInt   @map("user_id") @db.UnsignedBigInt
+  siteId    BigInt   @map("site_id") @db.UnsignedBigInt
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@id([userId, siteId])
+  @@index([siteId])
+  @@map("operator_sites")
+}
+
+// ---------------------------------------------------------------------------
+// Content
+// ---------------------------------------------------------------------------
+
+model Site {
+  id            BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  name          String   @db.VarChar(160)
+  nameNe        String?  @map("name_ne") @db.VarChar(160)
+  description   String   @db.Text
+  descriptionNe String?  @map("description_ne") @db.Text
+  latitude      Decimal  @db.Decimal(9, 6)
+  longitude     Decimal  @db.Decimal(9, 6)
+  address       String?  @db.VarChar(255)
+  heritageType  String   @map("heritage_type") @db.VarChar(40)
+  unescoListed  Boolean  @default(false) @map("unesco_listed")
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  photos        SitePhoto[]
+  hotels        Hotel[]
+  routes        Route[]
+  ticketTypes   TicketType[]
+  visits        Visit[]
+  operatorSites OperatorSite[]
+
+  @@index([active])
+  @@fulltext([name, description])
+  @@map("sites")
+}
+
+model SitePhoto {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  siteId    BigInt   @map("site_id") @db.UnsignedBigInt
+  url       String   @db.VarChar(500)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+  @@map("site_photos")
+}
+
+model Hotel {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  siteId          BigInt    @map("site_id") @db.UnsignedBigInt
+  name            String    @db.VarChar(160)
+  hotelType       HotelType @map("hotel_type")
+  starGrade       Int?      @map("star_grade") @db.TinyInt
+  locallyOwned    Boolean   @default(false) @map("locally_owned")
+  sponsored       Boolean   @default(false)
+  licenseVerified Boolean   @default(false) @map("license_verified")
+  contact         String?   @db.VarChar(120)
+  url             String?   @db.VarChar(500)
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, sponsored])
+  @@map("hotels")
+}
+
+model Route {
+  id            BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  name          String     @db.VarChar(160)
+  nameNe        String?    @map("name_ne") @db.VarChar(160)
+  region        String     @db.VarChar(80)
+  difficulty    Difficulty
+  durationDays  Int        @map("duration_days")
+  description   String     @db.Text
+  nearestSiteId BigInt?    @map("nearest_site_id") @db.UnsignedBigInt
+  active        Boolean    @default(true)
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  nearestSite Site? @relation(fields: [nearestSiteId], references: [id], onDelete: SetNull)
+
+  @@index([region])
+  @@index([nearestSiteId])
+  @@map("routes")
+}
+
+model Event {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name           String    @db.VarChar(160)
+  nameNe         String?   @map("name_ne") @db.VarChar(160)
+  description    String    @db.Text
+  startDate      DateTime  @map("start_date") @db.Date
+  endDate        DateTime  @map("end_date") @db.Date
+  nepaliDateText String    @map("nepali_date_text") @db.VarChar(80)
+  city           String    @db.VarChar(80)
+  verifiedBy     String?   @map("verified_by") @db.VarChar(120)
+  verifiedAt     DateTime? @map("verified_at") @db.Date
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  days EventDay[]
+
+  @@index([startDate, endDate])
+  @@map("events")
+}
+
+model EventDay {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  eventId   BigInt   @map("event_id") @db.UnsignedBigInt
+  dayNumber Int      @map("day_number")
+  date      DateTime @db.Date
+  title     String   @db.VarChar(160)
+  place     String   @db.VarChar(160)
+  latitude  Decimal? @db.Decimal(9, 6)
+  longitude Decimal? @db.Decimal(9, 6)
+  startTime DateTime? @map("start_time") @db.Time(0)
+  notes     String?  @db.Text // crowds, road closures, etiquette
+  createdAt DateTime @default(now()) @map("created_at")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, dayNumber])
+  @@map("event_days")
+}
+
+model Gem {
+  id          BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  submittedBy BigInt      @map("submitted_by") @db.UnsignedBigInt
+  name        String      @db.VarChar(160)
+  description String      @db.Text
+  category    GemCategory
+  latitude    Decimal     @db.Decimal(9, 6)
+  longitude   Decimal     @db.Decimal(9, 6)
+  status      GemStatus   @default(pending)
+  reviewNote  String?     @map("review_note") @db.VarChar(500)
+  reviewedBy  BigInt?     @map("reviewed_by") @db.UnsignedBigInt
+  reviewedAt  DateTime?   @map("reviewed_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  submitter User       @relation("GemSubmitter", fields: [submittedBy], references: [id], onDelete: Restrict)
+  reviewer  User?      @relation("GemReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  photos    GemPhoto[]
+
+  @@index([status, createdAt])
+  @@index([submittedBy])
+  @@index([reviewedBy])
+  @@map("gems")
+}
+
+model GemPhoto {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  gemId     BigInt   @map("gem_id") @db.UnsignedBigInt
+  url       String   @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  gem Gem @relation(fields: [gemId], references: [id], onDelete: Cascade)
+
+  @@index([gemId])
+  @@map("gem_photos")
+}
+
+// ---------------------------------------------------------------------------
+// Commerce
+// ---------------------------------------------------------------------------
+
+model TicketType {
+  id            BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  siteId        BigInt         @map("site_id") @db.UnsignedBigInt
+  name          String         @db.VarChar(120)
+  category      TicketCategory
+  priceNpr      Decimal        @map("price_npr") @db.Decimal(10, 2)
+  dailyCapacity Int?           @map("daily_capacity")
+  active        Boolean        @default(true)
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  site         Site          @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  bookingItems BookingItem[]
+
+  @@unique([siteId, name, category])
+  @@map("ticket_types")
+}
+
+model Booking {
+  id            BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  userId        BigInt        @map("user_id") @db.UnsignedBigInt
+  status        BookingStatus @default(pending)
+  visitDate     DateTime      @map("visit_date") @db.Date
+  totalNpr      Decimal       @map("total_npr") @db.Decimal(10, 2)
+  holdExpiresAt DateTime      @map("hold_expires_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items    BookingItem[]
+  payments Payment[]
+
+  @@index([userId, createdAt])
+  @@index([status, holdExpiresAt])
+  @@map("bookings")
+}
+
+model BookingItem {
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  bookingId    BigInt   @map("booking_id") @db.UnsignedBigInt
+  ticketTypeId BigInt   @map("ticket_type_id") @db.UnsignedBigInt
+  quantity     Int
+  unitPriceNpr Decimal  @map("unit_price_npr") @db.Decimal(10, 2)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  booking    Booking    @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  tickets    Ticket[]
+
+  @@index([bookingId])
+  @@index([ticketTypeId])
+  @@map("booking_items")
+}
+
+model Payment {
+  id             BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  bookingId      BigInt        @map("booking_id") @db.UnsignedBigInt
+  gateway        Gateway
+  gatewayTxnId   String?       @unique @map("gateway_txn_id") @db.VarChar(100)
+  idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(64)
+  amountNpr      Decimal       @map("amount_npr") @db.Decimal(10, 2)
+  status         PaymentStatus @default(initiated)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at")
+
+  booking Booking          @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  events  PaymentEvent[]
+
+  @@index([bookingId])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id             BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  paymentId      BigInt   @map("payment_id") @db.UnsignedBigInt
+  eventType      String   @map("event_type") @db.VarChar(60)
+  payloadHash    String   @map("payload_hash") @db.VarChar(64)
+  rawPayload     Json     @map("raw_payload") // restrict access; set a retention period
+  signatureValid Boolean  @map("signature_valid")
+  receivedAt     DateTime @default(now()) @map("received_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@map("payment_events")
+}
+
+model Ticket {
+  id            BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  bookingItemId BigInt       @map("booking_item_id") @db.UnsignedBigInt
+  qrToken       String       @unique @map("qr_token") @db.Char(64)
+  status        TicketStatus @default(valid)
+  validForDate  DateTime     @map("valid_for_date") @db.Date
+  usedAt        DateTime?    @map("used_at")
+  scannedBy     BigInt?      @map("scanned_by") @db.UnsignedBigInt
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  bookingItem BookingItem @relation(fields: [bookingItemId], references: [id], onDelete: Restrict)
+  scanner     User?       @relation("TicketScanner", fields: [scannedBy], references: [id], onDelete: SetNull)
+  visit       Visit?
+
+  @@index([bookingItemId])
+  @@index([scannedBy])
+  @@map("tickets")
+}
+
+// ---------------------------------------------------------------------------
+// Progress and audit
+// ---------------------------------------------------------------------------
+
+model Visit {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId    BigInt   @map("user_id") @db.UnsignedBigInt
+  siteId    BigInt   @map("site_id") @db.UnsignedBigInt
+  ticketId  BigInt   @unique @map("ticket_id") @db.UnsignedBigInt
+  visitedAt DateTime @default(now()) @map("visited_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  site   Site   @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([siteId])
+  @@map("visits")
+}
+
+model XpEvent {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId    BigInt   @map("user_id") @db.UnsignedBigInt
+  type      XpType
+  sourceId  BigInt   @map("source_id") @db.UnsignedBigInt
+  points    Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // One award per user, type and source: a ticket or gem can never pay out XP twice.
+  @@unique([userId, type, sourceId])
+  @@index([userId, createdAt])
+  @@index([createdAt, userId])
+  @@map("xp_events")
+}
+
+model Level {
+  levelNo    Int      @id @map("level_no")
+  name       String   @db.VarChar(60)
+  xpRequired Int      @map("xp_required")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("levels")
+}
+
+model Badge {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  code        String   @unique @db.VarChar(40)
+  name        String   @db.VarChar(80)
+  description String   @db.VarChar(255)
+  rule        String   @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  userBadges UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  userId   BigInt   @map("user_id") @db.UnsignedBigInt
+  badgeId  BigInt   @map("badge_id") @db.UnsignedBigInt
+  earnedAt DateTime @default(now()) @map("earned_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, badgeId])
+  @@index([badgeId])
+  @@map("user_badges")
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  actorId    BigInt?  @map("actor_id") @db.UnsignedBigInt
+  action     String   @db.VarChar(60)
+  targetType String   @map("target_type") @db.VarChar(40)
+  targetId   BigInt   @map("target_id") @db.UnsignedBigInt
+  details    Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_logs")
+}
