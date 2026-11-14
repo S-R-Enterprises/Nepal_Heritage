@@ -14,20 +14,23 @@ const siteSummaryInclude = {
   photos: { orderBy: { sortOrder: 'asc' as const }, take: 1 },
 } as const;
 
-function summary(site: {
-  id: bigint;
-  name: string;
-  nameNe: string | null;
-  description: string;
-  descriptionNe: string | null;
-  latitude: unknown;
-  longitude: unknown;
-  address: string | null;
-  heritageType: string;
-  unescoListed: boolean;
-  photos: { url: string }[];
-  ticketTypes: { priceNpr: unknown }[];
-}, lang: AppLanguage) {
+function summary(
+  site: {
+    id: bigint;
+    name: string;
+    nameNe: string | null;
+    description: string;
+    descriptionNe: string | null;
+    latitude: unknown;
+    longitude: unknown;
+    address: string | null;
+    heritageType: string;
+    unescoListed: boolean;
+    photos: { url: string }[];
+    ticketTypes: { priceNpr: unknown }[];
+  },
+  lang: AppLanguage,
+) {
   const prices = site.ticketTypes.map((ticket) => Number(ticket.priceNpr));
   return {
     id: site.id,
@@ -82,7 +85,11 @@ export async function listSites(
     prisma.site.count({ where }),
   ]);
 
-  return paginated(rows.map((site) => summary(site, lang)), pagination, total);
+  return paginated(
+    rows.map((site) => summary(site, lang)),
+    pagination,
+    total,
+  );
 }
 
 export async function getSite(id: bigint, countryCode: string, lang: AppLanguage) {
@@ -114,7 +121,11 @@ export async function getSite(id: bigint, countryCode: string, lang: AppLanguage
     address: site.address,
     heritageType: site.heritageType,
     unescoListed: site.unescoListed,
-    photos: site.photos.map((photo) => ({ id: photo.id, url: photo.url, sortOrder: photo.sortOrder })),
+    photos: site.photos.map((photo) => ({
+      id: photo.id,
+      url: photo.url,
+      sortOrder: photo.sortOrder,
+    })),
     hotels: site.hotels.map((hotel) => ({
       id: hotel.id,
       name: hotel.name,

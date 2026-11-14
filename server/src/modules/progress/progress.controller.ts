@@ -16,10 +16,7 @@ export const myProgress = asyncHandler(async (req: Request, res: Response) => {
 
 export const leaderboard = asyncHandler(async (req: Request, res: Response) => {
   res.json(
-    await getLeaderboard(
-      userId(req),
-      req.query as unknown as z.infer<typeof leaderboardQuery>,
-    ),
+    await getLeaderboard(userId(req), req.query as unknown as z.infer<typeof leaderboardQuery>),
   );
 });
 

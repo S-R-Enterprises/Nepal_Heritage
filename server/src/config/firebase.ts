@@ -1,6 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { applicationDefault, cert, getApps, initializeApp, type Credential } from 'firebase-admin/app';
+import {
+  applicationDefault,
+  cert,
+  getApps,
+  initializeApp,
+  type Credential,
+} from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { env, isProduction } from './env';
 

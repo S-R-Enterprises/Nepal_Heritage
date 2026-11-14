@@ -35,7 +35,7 @@ have been exposed. Keep it short enough to follow at 2 a.m.
 | Firebase service account | Google Cloud Console → IAM → service accounts → keys | Redeploy API; delete the old key |
 | `QR_HMAC_SECRET` | Generate 32+ random bytes (`openssl rand -hex 32`) | Redeploy. Already-issued signed tokens become invalid; reissue tickets from the admin console if needed. |
 | eSewa / Khalti keys | Gateway merchant dashboard | Update environment, redeploy, run one sandbox/live payment |
-| MySQL application password | Database admin | Update `DATABASE_URL`, redeploy, revoke old user |
+| PostgreSQL application password | Database admin | Update `DATABASE_URL`, redeploy, revoke old user |
 | Upload storage keys | R2/S3 console | Update environment, redeploy, verify uploads |
 
 Never paste a secret into the incident channel or a commit. Share it through the

@@ -28,12 +28,7 @@ function gatewayOf(req: Request): 'esewa' | 'khalti' {
 export const initiate = asyncHandler(async (req: Request, res: Response) => {
   const user = requireUser(req);
   const body = req.body as z.infer<typeof paymentInitiateSchema>;
-  const result = await initiatePayment(
-    user,
-    gatewayOf(req),
-    body.bookingId,
-    req.idempotencyKey,
-  );
+  const result = await initiatePayment(user, gatewayOf(req), body.bookingId, req.idempotencyKey);
   res.json({
     data: {
       payment: result.payment,

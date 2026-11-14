@@ -82,15 +82,11 @@ describe('earnedBadgeCodes', () => {
 
   it('awards the festival badge only for an Indra Jatra check-in', () => {
     expect(
-      earnedBadgeCodes(
-        evidence({ checkedInEventIds: ['9'], indraJatraEventIds: ['9'] }),
-      ),
+      earnedBadgeCodes(evidence({ checkedInEventIds: ['9'], indraJatraEventIds: ['9'] })),
     ).toContain('indra_jatra_2026');
 
     expect(
-      earnedBadgeCodes(
-        evidence({ checkedInEventIds: ['8'], indraJatraEventIds: ['9'] }),
-      ),
+      earnedBadgeCodes(evidence({ checkedInEventIds: ['8'], indraJatraEventIds: ['9'] })),
     ).not.toContain('indra_jatra_2026');
   });
 

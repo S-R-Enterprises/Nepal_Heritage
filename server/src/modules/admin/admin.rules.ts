@@ -14,10 +14,6 @@ export function awardsGemXp(previousStatus: string, decision: GemDecision): bool
 }
 
 /** The last admin cannot demote themselves or anyone else. */
-export function blocksLastAdmin(
-  targetRole: string,
-  newRole: string,
-  adminCount: number,
-): boolean {
+export function blocksLastAdmin(targetRole: string, newRole: string, adminCount: number): boolean {
   return targetRole === 'admin' && newRole !== 'admin' && adminCount <= 1;
 }

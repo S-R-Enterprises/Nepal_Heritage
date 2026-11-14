@@ -122,9 +122,7 @@ export function setup() {
     }
   }
 
-  const visitDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
+  const visitDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   return { siteId: String(siteId), ticketTypeId: String(ticketTypeId), visitDate };
 }
@@ -134,12 +132,7 @@ export function browse(data) {
     const responses = http.batch([
       ['GET', `${BASE_URL}/home`, null, { headers: headers(TRAVELER_TOKEN) }],
       ['GET', `${BASE_URL}/sites?page=1&pageSize=10`, null, { headers: headers(TRAVELER_TOKEN) }],
-      [
-        'GET',
-        `${BASE_URL}/sites/${data.siteId}`,
-        null,
-        { headers: headers(TRAVELER_TOKEN) },
-      ],
+      ['GET', `${BASE_URL}/sites/${data.siteId}`, null, { headers: headers(TRAVELER_TOKEN) }],
       ['GET', `${BASE_URL}/routes?page=1&pageSize=10`, null, { headers: headers(TRAVELER_TOKEN) }],
     ]);
     for (const response of responses) {
@@ -176,11 +169,10 @@ export function bookingHoldAndCancel(data) {
       const id = booking && booking.id;
       if (!id) return;
 
-      const cancelled = http.post(
-        `${BASE_URL}/bookings/${id}/cancel`,
-        null,
-        { headers: headers(TRAVELER_TOKEN), tags: { name: 'POST /bookings/:id/cancel' } },
-      );
+      const cancelled = http.post(`${BASE_URL}/bookings/${id}/cancel`, null, {
+        headers: headers(TRAVELER_TOKEN),
+        tags: { name: 'POST /bookings/:id/cancel' },
+      });
       cancelLatency.add(cancelled.timings.duration);
       check(cancelled, {
         'cancel is 200': (r) => r.status === 200,
@@ -197,19 +189,16 @@ export function bookingHoldAndCancel(data) {
  * real successful scan throughput requires pre-issued ticket fixtures.
  */
 export function scanRejection() {
-  const randomToken = Array.from({ length: 64 }, () =>
-    '0123456789abcdef'[Math.floor(Math.random() * 16)],
+  const randomToken = Array.from(
+    { length: 64 },
+    () => '0123456789abcdef'[Math.floor(Math.random() * 16)],
   ).join('');
 
-  const response = http.post(
-    `${BASE_URL}/tickets/scan`,
-    JSON.stringify({ qrToken: randomToken }),
-    {
-      headers: headers(OPERATOR_TOKEN),
-      tags: { name: 'POST /tickets/scan (invalid)' },
-      ...expect([200, 400, 404, 409, 422]),
-    },
-  );
+  const response = http.post(`${BASE_URL}/tickets/scan`, JSON.stringify({ qrToken: randomToken }), {
+    headers: headers(OPERATOR_TOKEN),
+    tags: { name: 'POST /tickets/scan (invalid)' },
+    ...expect([200, 400, 404, 409, 422]),
+  });
 
   scanRejectRate.add(response.status < 500);
   check(response, { 'scan rejection has no 5xx': (r) => r.status < 500 });
