@@ -158,6 +158,7 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.forest,
+          minimumSize: const Size(48, 48),
           textStyle: textTheme.labelLarge,
         ),
       ),

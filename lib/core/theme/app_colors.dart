@@ -8,11 +8,14 @@ abstract final class AppColors {
   static const forestLight = Color(0xFF2F5A2F);
   static const forestMuted = Color(0xFF4B6B4B);
   static const purple = Color(0xFF402050);
-  static const purpleAccent = Color(0xFF9060E0);
+  // Darkened from #9060E0 so white text on it reaches WCAG AA (6.6:1).
+  static const purpleAccent = Color(0xFF6D3FC4);
   static const gold = Color(0xFFF0C050);
-  static const goldDeep = Color(0xFFB98A1E);
+  // Darkened from #B98A1E for AA text contrast on cream (5.1:1).
+  static const goldDeep = Color(0xFF8A6410);
   static const sky = Color(0xFF90C0F0);
-  static const skyDeep = Color(0xFF4080D0);
+  // Darkened from #4080D0 for AA text contrast on cream (6.2:1).
+  static const skyDeep = Color(0xFF2D5F9E);
   static const ink = Color(0xFF211D15);
   static const muted = Color(0xFF6D6455);
   static const outline = Color(0xFFD8C9AC);

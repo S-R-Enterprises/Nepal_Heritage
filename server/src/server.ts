@@ -2,6 +2,9 @@ import { app } from './app';
 import { env } from './config/env';
 import { prisma } from './db/prisma';
 import { logger } from './common/utils/logger';
+import { startScheduler } from './jobs/scheduler';
+
+const stopScheduler = env.NODE_ENV === 'test' ? () => {} : startScheduler();
 
 const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'Nepal Heritage API is listening');
@@ -9,6 +12,7 @@ const server = app.listen(env.PORT, () => {
 
 async function shutdown(signal: string) {
   logger.info({ signal }, 'Shutting down');
+  stopScheduler();
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);
