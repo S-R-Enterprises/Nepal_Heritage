@@ -23,8 +23,10 @@ class NepalHeritageApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       builder: (context, child) {
+        // Respect the OS text size up to the WCAG 2.0 maximum (200%). Screens
+        // are laid out to reflow rather than clip at large sizes.
         return MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.35,
+          maxScaleFactor: 2,
           child: child ?? const SizedBox.shrink(),
         );
       },

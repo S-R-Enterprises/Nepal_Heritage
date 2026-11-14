@@ -22,6 +22,8 @@
   "joinUs": "नेपाल हेरिटेजमा सामेल हुनुहोस्",
   "email": "इमेल",
   "password": "पासवर्ड",
+  "showPassword": "पासवर्ड देखाउनुहोस्",
+  "hidePassword": "पासवर्ड लुकाउनुहोस्",
   "confirmPassword": "पासवर्ड पुष्टि गर्नुहोस्",
   "passwordsDoNotMatch": "पासवर्डहरू मिलेनन्",
   "fullName": "पूरा नाम",

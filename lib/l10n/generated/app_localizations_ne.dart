@@ -80,6 +80,12 @@ class AppLocalizationsNe extends AppLocalizations {
   String get password => 'पासवर्ड';
 
   @override
+  String get showPassword => 'पासवर्ड देखाउनुहोस्';
+
+  @override
+  String get hidePassword => 'पासवर्ड लुकाउनुहोस्';
+
+  @override
   String get confirmPassword => 'पासवर्ड पुष्टि गर्नुहोस्';
 
   @override

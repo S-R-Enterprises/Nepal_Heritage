@@ -95,6 +95,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: l10n.back,
           onPressed: () => context.go('/login'),
           icon: const Icon(Icons.arrow_back),
         ),
@@ -192,6 +193,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       labelText: l10n.password,
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
+                        tooltip: _obscure
+                            ? l10n.showPassword
+                            : l10n.hidePassword,
                         onPressed: () => setState(() => _obscure = !_obscure),
                         icon: Icon(
                           _obscure
