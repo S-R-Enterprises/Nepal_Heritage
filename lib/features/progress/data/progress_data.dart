@@ -210,13 +210,12 @@ class LeaderboardData {
   }
 }
 
-final leaderboardProvider = FutureProvider.autoDispose<LeaderboardData>((
-  ref,
-) async {
-  final api = ref.watch(apiClientProvider);
-  final response = await api.get(
-    '/leaderboard',
-    query: {'period': 'all', 'scope': 'global'},
-  );
-  return LeaderboardData.fromJson(asMap(response));
-});
+final leaderboardProvider = FutureProvider.autoDispose
+    .family<LeaderboardData, String>((ref, period) async {
+      final api = ref.watch(apiClientProvider);
+      final response = await api.get(
+        '/leaderboard',
+        query: {'period': period, 'scope': 'global'},
+      );
+      return LeaderboardData.fromJson(asMap(response));
+    });

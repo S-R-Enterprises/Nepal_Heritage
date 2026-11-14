@@ -2,9 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/admin_audit_screen.dart';
+import '../../features/admin/admin_bookings_screen.dart';
+import '../../features/admin/admin_events_screen.dart';
+import '../../features/admin/admin_gems_screen.dart';
+import '../../features/admin/admin_hotels_screen.dart';
+import '../../features/admin/admin_hub_screen.dart';
+import '../../features/admin/admin_users_screen.dart';
 import '../../features/auth/data/auth_controller.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/bookings/booking_screen.dart';
+import '../../features/bookings/payment_screen.dart';
+import '../../features/bookings/ticket_qr_screen.dart';
 import '../../features/events/event_detail_screen.dart';
 import '../../features/events/events_screen.dart';
 import '../../features/gems/gem_detail_screen.dart';
@@ -13,9 +23,12 @@ import '../../features/gems/submit_gem_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
+import '../../features/operator/operator_scans_screen.dart';
+import '../../features/operator/operator_sites_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/settings_screen.dart';
 import '../../features/progress/passport_screen.dart';
+import '../../features/scanner/scanner_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/setup/setup_screen.dart';
 import '../../features/shell/app_shell.dart';
@@ -65,6 +78,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (location == '/splash' || onWelcome || onAuth) return '/home';
+
+      final inOperatorArea =
+          location == '/operator' || location.startsWith('/operator/');
+      final inAdminArea = location == '/admin' || location.startsWith('/admin/');
+      if (inAdminArea && user.role != 'admin') return '/home';
+      if (inOperatorArea && user.role != 'operator' && user.role != 'admin') {
+        return '/home';
+      }
       return null;
     },
     routes: [
@@ -97,6 +118,35 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = int.tryParse(state.pathParameters['id'] ?? '');
           if (id == null) return const _MissingScreen();
           return SiteDetailScreen(siteId: id);
+        },
+      ),
+      GoRoute(
+        path: '/sites/:id/book',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return BookingScreen(
+            siteId: id,
+            ticketTypeId: int.tryParse(
+              state.uri.queryParameters['ticketTypeId'] ?? '',
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/bookings/:id/pay',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return PaymentScreen(bookingId: id);
+        },
+      ),
+      GoRoute(
+        path: '/tickets/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return TicketQrScreen(ticketId: id);
         },
       ),
       GoRoute(path: '/treks', builder: (context, state) => const TreksScreen()),
@@ -133,8 +183,58 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const PassportScreen(),
       ),
       GoRoute(
+        path: '/scan',
+        builder: (context, state) => const ScannerScreen(),
+      ),
+      GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/operator',
+        builder: (context, state) => const OperatorSitesScreen(),
+      ),
+      GoRoute(
+        path: '/operator/sites/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          return OperatorSiteScreen(siteId: id);
+        },
+      ),
+      GoRoute(
+        path: '/operator/scans',
+        builder: (context, state) => OperatorScansScreen(
+          siteId: int.tryParse(state.uri.queryParameters['siteId'] ?? ''),
+        ),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminHubScreen(),
+      ),
+      GoRoute(
+        path: '/admin/gems',
+        builder: (context, state) => const AdminGemsScreen(),
+      ),
+      GoRoute(
+        path: '/admin/bookings',
+        builder: (context, state) => const AdminBookingsScreen(),
+      ),
+      GoRoute(
+        path: '/admin/users',
+        builder: (context, state) => const AdminUsersScreen(),
+      ),
+      GoRoute(
+        path: '/admin/events',
+        builder: (context, state) => const AdminEventsScreen(),
+      ),
+      GoRoute(
+        path: '/admin/hotels',
+        builder: (context, state) => const AdminHotelsScreen(),
+      ),
+      GoRoute(
+        path: '/admin/audit',
+        builder: (context, state) => const AdminAuditScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) =>

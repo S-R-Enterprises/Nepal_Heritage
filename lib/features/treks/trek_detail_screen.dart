@@ -37,6 +37,7 @@ class TrekDetailScreen extends ConsumerWidget {
               backgroundColor: AppColors.forest,
               foregroundColor: AppColors.creamLight,
               leading: IconButton(
+                tooltip: l10n.back,
                 onPressed: () {
                   if (context.canPop()) {
                     context.pop();

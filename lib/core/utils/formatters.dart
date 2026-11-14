@@ -76,6 +76,56 @@ String gemCategoryLabel(String category, AppLocalizations l10n) {
   }
 }
 
+String ticketCategoryLabel(String category, AppLocalizations l10n) {
+  switch (category) {
+    case 'nepali':
+      return l10n.ticketCategoryNepali;
+    case 'saarc':
+      return l10n.ticketCategorySaarc;
+    default:
+      return l10n.ticketCategoryForeign;
+  }
+}
+
+String bookingStatusLabel(String status, AppLocalizations l10n) {
+  switch (status) {
+    case 'paid':
+      return l10n.statusPaid;
+    case 'cancelled':
+      return l10n.statusCancelled;
+    case 'expired':
+      return l10n.statusExpired;
+    case 'refunded':
+      return l10n.statusRefunded;
+    default:
+      return l10n.statusAwaitingPayment;
+  }
+}
+
+String ticketStatusLabel(String status, AppLocalizations l10n) {
+  switch (status) {
+    case 'used':
+      return l10n.statusUsed;
+    case 'expired':
+      return l10n.statusExpired;
+    case 'cancelled':
+      return l10n.statusCancelled;
+    default:
+      return l10n.statusValid;
+  }
+}
+
+String gatewayLabel(String gateway) {
+  switch (gateway) {
+    case 'esewa':
+      return 'eSewa';
+    case 'khalti':
+      return 'Khalti';
+    default:
+      return gateway;
+  }
+}
+
 String errorText(Object error, AppLocalizations l10n) {
   if (error is ApiException) {
     if (error.isNetwork) return l10n.networkError;
