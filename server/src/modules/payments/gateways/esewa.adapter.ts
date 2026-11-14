@@ -8,6 +8,9 @@ import type {
   GatewayAdapter,
   InitiatePaymentInput,
   InitiatePaymentResult,
+  LookupPaymentInput,
+  LookupPaymentResult,
+  RefundPaymentResult,
 } from './gateway.interface';
 
 interface EsewaStatusResponse {
@@ -93,57 +96,91 @@ export function createEsewaAdapter(): GatewayAdapter {
       };
     },
     async confirm(input: ConfirmPaymentInput): Promise<ConfirmPaymentResult> {
-      const code = productCode();
-      if (!input.providerRef) {
-        return { state: 'pending', providerRef: '', raw: { message: 'Missing transaction id' } };
+      const result = await lookupEsewa(input.providerRef, input.amountNpr);
+      if (result.state === 'paid') {
+        return { state: 'paid', providerRef: result.providerRef, raw: result.raw };
       }
-
-      const url = new URL(env.ESEWA_STATUS_URL);
-      url.searchParams.set('product_code', code);
-      url.searchParams.set('total_amount', amountString(input.amountNpr));
-      url.searchParams.set('transaction_uuid', input.providerRef);
-
-      let response: Response;
-      try {
-        response = await fetch(url, {
-          headers: { Accept: 'application/json' },
-          signal: AbortSignal.timeout(15_000),
-        });
-      } catch (error) {
-        return {
-          state: 'pending',
-          providerRef: input.providerRef,
-          raw: { error: (error as Error).message },
-        };
+      if (result.state === 'failed') {
+        return { state: 'failed', providerRef: result.providerRef, raw: result.raw };
       }
-
-      const raw = (await response.json().catch(() => ({}))) as EsewaStatusResponse;
-      const status = (raw.status ?? '').toUpperCase();
-
-      if (status === 'COMPLETE') {
-        const paidAmount = Number(raw.total_amount);
-        if (!Number.isFinite(paidAmount) || Math.abs(paidAmount - input.amountNpr) > 0.01) {
-          return {
-            state: 'failed',
-            providerRef: input.providerRef,
-            raw: { message: 'Paid amount does not match the booking total.', raw },
-          };
-        }
-        return {
-          state: 'paid',
-          providerRef: raw.transaction_uuid ?? input.providerRef,
-          raw,
-        };
-      }
-
-      if (['CANCELED', 'FULL_REFUND', 'NOT_FOUND'].includes(status)) {
-        return { state: 'failed', providerRef: input.providerRef, raw };
-      }
-
-      return { state: 'pending', providerRef: input.providerRef, raw };
+      return { state: 'pending', providerRef: result.providerRef, raw: result.raw };
+    },
+    async lookup(input: LookupPaymentInput): Promise<LookupPaymentResult> {
+      return lookupEsewa(input.providerRef, input.amountNpr);
+    },
+    async refund(): Promise<RefundPaymentResult> {
+      // eSewa does not expose a merchant refund API for ePay v2. Refunds are
+      // issued from the eSewa merchant panel and then marked here by an admin.
+      throw serviceUnavailable(
+        'ESEWA_REFUND_UNSUPPORTED',
+        'eSewa refunds must be issued from the eSewa merchant panel.',
+      );
     },
     verifyWebhook(payload: Record<string, unknown>): boolean {
       return verifyEsewaSignature(payload);
     },
   };
+}
+
+async function lookupEsewa(
+  providerRef: string | null,
+  amountNpr: number,
+): Promise<LookupPaymentResult> {
+  const code = productCode();
+  if (!providerRef) {
+    return {
+      state: 'pending',
+      providerRef: '',
+      amountNpr: null,
+      raw: { message: 'Missing transaction id' },
+    };
+  }
+
+  const url = new URL(env.ESEWA_STATUS_URL);
+  url.searchParams.set('product_code', code);
+  url.searchParams.set('total_amount', amountString(amountNpr));
+  url.searchParams.set('transaction_uuid', providerRef);
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    return {
+      state: 'pending',
+      providerRef,
+      amountNpr: null,
+      raw: { error: (error as Error).message },
+    };
+  }
+
+  const raw = (await response.json().catch(() => ({}))) as EsewaStatusResponse;
+  const status = (raw.status ?? '').toUpperCase();
+  const reported = Number(raw.total_amount);
+  const paidAmount = Number.isFinite(reported) ? reported : null;
+
+  if (status === 'COMPLETE') {
+    if (paidAmount === null || Math.abs(paidAmount - amountNpr) > 0.01) {
+      return {
+        state: 'failed',
+        providerRef,
+        amountNpr: paidAmount,
+        raw: { message: 'Paid amount does not match the booking total.', raw },
+      };
+    }
+    return {
+      state: 'paid',
+      providerRef: raw.transaction_uuid ?? providerRef,
+      amountNpr: paidAmount,
+      raw,
+    };
+  }
+
+  if (['CANCELED', 'FULL_REFUND', 'NOT_FOUND'].includes(status)) {
+    return { state: 'failed', providerRef, amountNpr: paidAmount, raw };
+  }
+
+  return { state: 'pending', providerRef, amountNpr: paidAmount, raw };
 }

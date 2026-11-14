@@ -5,6 +5,10 @@ import type {
   GatewayAdapter,
   InitiatePaymentInput,
   InitiatePaymentResult,
+  LookupPaymentInput,
+  LookupPaymentResult,
+  RefundPaymentInput,
+  RefundPaymentResult,
 } from './gateway.interface';
 
 /**
@@ -27,6 +31,20 @@ export function createMockAdapter(gateway: Gateway): GatewayAdapter {
         state: 'paid',
         providerRef: `MOCK-${Date.now()}`,
         raw: { mock: true, message: 'Payment auto-approved in mock mode.' },
+      };
+    },
+    async lookup(input: LookupPaymentInput): Promise<LookupPaymentResult> {
+      return {
+        state: 'paid',
+        providerRef: input.providerRef ?? 'MOCK',
+        amountNpr: input.amountNpr,
+        raw: { mock: true },
+      };
+    },
+    async refund(input: RefundPaymentInput): Promise<RefundPaymentResult> {
+      return {
+        refunded: true,
+        raw: { mock: true, amountNpr: input.amountNpr, reason: input.reason },
       };
     },
   };

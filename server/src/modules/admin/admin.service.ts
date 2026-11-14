@@ -10,7 +10,8 @@ import type { Pagination } from '../../common/utils/pagination';
 import { paginated } from '../../common/utils/pagination';
 import { writeAudit } from '../../common/utils/audit';
 import { prisma } from '../../db/prisma';
-import { isMockPayments } from '../payments/gateways';
+import { reconciliationReport } from '../../jobs/reconcile.job';
+import { gatewayAdapter, isMockPayments } from '../payments/gateways';
 import { awardXp, type AwardOutcome } from '../progress/xp.service';
 import { awardsGemXp, blocksLastAdmin, canRefundBooking } from './admin.rules';
 import type {
@@ -19,8 +20,17 @@ import type {
   AdminHotelQueryInput,
   AdminUserQueryInput,
   AssignRoleInput,
+  CreateEventDayInput,
+  CreateEventInput,
+  CreateHotelInput,
+  CreateRouteInput,
+  CreateSiteInput,
   ReviewGemInput,
+  UpdateEventDayInput,
   UpdateEventInput,
+  UpdateHotelInput,
+  UpdateRouteInput,
+  UpdateSiteInput,
 } from './admin.schemas';
 
 function startOfUtcDay(now = new Date()): Date {
@@ -245,23 +255,12 @@ export async function listAdminBookings(
   return paginated(rows.map(mapAdminBooking), pagination, total);
 }
 
-export async function refundBooking(
+async function applyRefund(
   admin: AuthenticatedUser,
   bookingId: bigint,
+  paymentId: bigint | null,
   reason: string,
 ) {
-  if (!isMockPayments()) {
-    const successful = await prisma.payment.count({
-      where: { bookingId, status: 'success' },
-    });
-    if (successful > 0) {
-      throw serviceUnavailable(
-        'REFUND_GATEWAY_NOT_ENABLED',
-        'Live gateway refunds are not enabled on this server yet.',
-      );
-    }
-  }
-
   return prisma.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({
       where: { id: bookingId },
@@ -292,13 +291,15 @@ export async function refundBooking(
 
     await writeAudit(tx, {
       actorId: admin.id,
-      action: 'admin.booking.refund',
-      targetType: 'booking',
-      targetId: booking.id,
+      action: 'admin.payment.refund',
+      targetType: paymentId ? 'payment' : 'booking',
+      targetId: paymentId ?? booking.id,
       details: {
+        bookingId: booking.id.toString(),
+        paymentId: paymentId?.toString() ?? null,
         reason,
         amountNpr: Number(booking.totalNpr),
-        mode: isMockPayments() ? 'mock' : 'manual',
+        mode: isMockPayments() ? 'mock' : 'gateway',
       },
     });
 
@@ -308,6 +309,71 @@ export async function refundBooking(
     });
     return mapAdminBooking(updated);
   });
+}
+
+/** Refunds the payment with this id through its gateway, then cancels tickets. */
+export async function refundPayment(
+  admin: AuthenticatedUser,
+  paymentId: bigint,
+  reason: string,
+) {
+  const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
+  if (!payment) throw notFound('PAYMENT_NOT_FOUND', 'That payment was not found.');
+
+  if (payment.status === 'refunded') {
+    const booking = await prisma.booking.findUnique({
+      where: { id: payment.bookingId },
+      include: adminBookingInclude,
+    });
+    if (!booking) throw notFound('BOOKING_NOT_FOUND', 'That booking was not found.');
+    return mapAdminBooking(booking);
+  }
+
+  if (payment.status !== 'success') {
+    throw conflict(
+      'PAYMENT_NOT_REFUNDABLE',
+      'Only a successful payment can be refunded.',
+    );
+  }
+
+  const adapter = gatewayAdapter(payment.gateway);
+  if (!adapter.refund) {
+    throw serviceUnavailable(
+      'REFUND_GATEWAY_NOT_ENABLED',
+      'Refunds for this gateway are not enabled on this server yet.',
+    );
+  }
+
+  await adapter.refund({
+    providerRef: payment.gatewayTxnId,
+    amountNpr: Number(payment.amountNpr),
+    reason,
+  });
+
+  return applyRefund(admin, payment.bookingId, payment.id, reason);
+}
+
+/** Backwards-compatible helper for callers that only know the booking id. */
+export async function refundBooking(
+  admin: AuthenticatedUser,
+  bookingId: bigint,
+  reason: string,
+) {
+  const payment = await prisma.payment.findFirst({
+    where: { bookingId, status: 'success' },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true },
+  });
+
+  if (!payment) {
+    return applyRefund(admin, bookingId, null, reason);
+  }
+
+  return refundPayment(admin, payment.id, reason);
+}
+
+export async function getReconciliation(date: string) {
+  return reconciliationReport(date);
 }
 
 const adminUserSelect = {
@@ -395,7 +461,15 @@ export async function assignRole(
   });
   if (!target) throw notFound('USER_NOT_FOUND', 'That user was not found.');
 
-  if (target.role === input.role) return mapAdminUser(target);
+  const siteIds = input.role === 'operator' ? input.siteIds : undefined;
+  if (siteIds && siteIds.length > 0) {
+    const found = await prisma.site.count({ where: { id: { in: siteIds } } });
+    if (found !== siteIds.length) {
+      throw notFound('SITE_NOT_FOUND', 'One of those heritage sites was not found.');
+    }
+  }
+
+  if (target.role === input.role && siteIds === undefined) return mapAdminUser(target);
 
   if (target.role === 'admin' && input.role !== 'admin') {
     const adminCount = await prisma.user.count({
@@ -412,12 +486,30 @@ export async function assignRole(
       data: { role: input.role },
       select: adminUserSelect,
     });
+
+    // An operator manages exactly the sites assigned here. An admin can manage
+    // every site, and a traveler manages none.
+    if (input.role === 'operator' && siteIds !== undefined) {
+      await tx.operatorSite.deleteMany({ where: { userId } });
+      if (siteIds.length > 0) {
+        await tx.operatorSite.createMany({
+          data: siteIds.map((siteId) => ({ userId, siteId })),
+        });
+      }
+    } else if (input.role !== 'operator') {
+      await tx.operatorSite.deleteMany({ where: { userId } });
+    }
+
     await writeAudit(tx, {
       actorId: admin.id,
       action: 'admin.user.role',
       targetType: 'user',
       targetId: user.id,
-      details: { from: target.role, to: input.role },
+      details: {
+        from: target.role,
+        to: input.role,
+        assignedSiteIds: siteIds?.map((id) => id.toString()) ?? null,
+      },
     });
     return user;
   });
@@ -516,6 +608,17 @@ export function mapAdminEvent(event: {
   verifiedBy: string | null;
   verifiedAt: Date | null;
   active: boolean;
+  days?: Array<{
+    id: bigint;
+    dayNumber: number;
+    date: Date;
+    title: string;
+    place: string;
+    latitude: unknown;
+    longitude: unknown;
+    startTime: Date | null;
+    notes: string | null;
+  }>;
 }) {
   return {
     id: event.id,
@@ -529,6 +632,17 @@ export function mapAdminEvent(event: {
     verifiedBy: event.verifiedBy,
     verifiedAt: event.verifiedAt,
     active: event.active,
+    days: (event.days ?? []).map((day) => ({
+      id: day.id,
+      dayNumber: day.dayNumber,
+      date: day.date,
+      title: day.title,
+      place: day.place,
+      latitude: day.latitude === null ? null : Number(day.latitude),
+      longitude: day.longitude === null ? null : Number(day.longitude),
+      startTime: day.startTime,
+      notes: day.notes,
+    })),
   };
 }
 
@@ -549,6 +663,7 @@ export async function listAdminEvents(
   const [rows, total] = await Promise.all([
     prisma.event.findMany({
       where,
+      include: { days: { orderBy: { dayNumber: 'asc' } } },
       orderBy: { startDate: 'desc' },
       skip: pagination.skip,
       take: pagination.take,
@@ -569,13 +684,25 @@ export async function updateAdminEvent(
   });
   if (!existing) throw notFound('EVENT_NOT_FOUND', 'That festival was not found.');
 
+  if (
+    input.startDate &&
+    input.endDate &&
+    input.startDate.getTime() > input.endDate.getTime()
+  ) {
+    throw conflict('INVALID_EVENT_DATES', 'endDate must be on or after startDate.');
+  }
+
   const data: Prisma.EventUpdateInput = { ...input };
   if (input.verifiedBy !== undefined) {
     data.verifiedAt = input.verifiedBy ? new Date() : null;
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const event = await tx.event.update({ where: { id: eventId }, data });
+    const event = await tx.event.update({
+      where: { id: eventId },
+      data,
+      include: { days: { orderBy: { dayNumber: 'asc' } } },
+    });
     await writeAudit(tx, {
       actorId: admin.id,
       action: 'admin.event.update',

@@ -1,0 +1,4241 @@
+openapi: 3.0.3
+
+info:
+  title: Nepal Heritage API
+  version: 0.1.0
+  description: |
+    Contract for the Nepal Heritage mobile app. Every endpoint uses JSON over
+    HTTPS under `/api/v1`. Authentication is a Firebase ID token in the
+    `Authorization: Bearer <token>` header, except for `/health` and payment
+    webhooks. Lists use `page` and `pageSize` and return
+    `{ data, page, pageSize, total }`. Errors return
+    `{ error: { code, message, details } }`.
+  contact:
+    name: Nepal Heritage
+
+servers:
+  - url: /api/v1
+    description: Current server (relative to the API host)
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Health
+    description: Public liveness check.
+  - name: Account
+    description: Sign-in sync and the signed-in user's profile.
+  - name: Content
+    description: Sites, routes, events, hidden gems, search, home and uploads.
+  - name: Booking
+    description: Booking holds and the traveller's bookings.
+  - name: Payments
+    description: eSewa and Khalti initiation, confirmation and webhooks.
+  - name: Tickets
+    description: QR tickets and operator scanning.
+  - name: Operator
+    description: Operator-managed sites, ticket types and scan logs.
+  - name: Progress
+    description: XP, levels, badges and the leaderboard.
+  - name: Admin
+    description: Content management, moderation, refunds and audit.
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness check
+      description: Public uptime check. No authentication required.
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: Service is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, environment, timestamp, uptimeSeconds]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: nepal-heritage-api
+                  environment:
+                    type: string
+                    enum: [development, staging, production]
+                  timestamp:
+                    type: string
+                    format: date-time
+                  uptimeSeconds:
+                    type: integer
+                    minimum: 0
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /auth/sync:
+    post:
+      tags: [Account]
+      summary: Create or load the user row
+      description: |
+        Called after Firebase sign-in. Creates the user on first call with the
+        role `traveler`; later calls return the existing profile.
+      operationId: syncAccount
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+      responses:
+        '200':
+          description: Existing profile returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '201':
+          description: Profile created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /me:
+    get:
+      tags: [Account]
+      summary: Own profile
+      operationId: getMe
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The signed-in user's profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags: [Account]
+      summary: Update own profile
+      operationId: updateMe
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMeRequest'
+      responses:
+        '200':
+          description: Updated profile.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Account]
+      summary: Delete own account
+      description: |
+        Removes or anonymises personal fields and device tokens. Booking and
+        payment rows are retained for accounting.
+      operationId: deleteMe
+      responses:
+        '204':
+          description: Account deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /me/export:
+    get:
+      tags: [Account]
+      summary: Export own data
+      description: Returns the signed-in user's profile, bookings, visits, XP, gems and badges.
+      operationId: exportMe
+      responses:
+        '200':
+          description: A machine-readable export of the caller's data.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /me/device-tokens:
+    post:
+      tags: [Account]
+      summary: Register a push token
+      operationId: registerDeviceToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceTokenRequest'
+      responses:
+        '201':
+          description: Token registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /home:
+    get:
+      tags: [Content]
+      summary: Combined home payload
+      description: Progress, upcoming festival, nearby gems, sites, routes and top leaderboard entries in one call.
+      operationId: getHome
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Home screen data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /search:
+    get:
+      tags: [Content]
+      summary: Search sites, routes and events
+      operationId: search
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Search text.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, site, route, event]
+            default: all
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Matching content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /sites:
+    get:
+      tags: [Content]
+      summary: List heritage sites
+      operationId: listSites
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - name: heritageType
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 40
+        - name: unescoListed
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Paginated sites.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /sites/{id}:
+    get:
+      tags: [Content]
+      summary: Site detail with photos, hotels and ticket types
+      operationId: getSite
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: One site.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /sites/{id}/ticket-types:
+    get:
+      tags: [Content]
+      summary: Ticket types priced for the caller's country
+      operationId: listSiteTicketTypes
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Ticket types available to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTypeListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /sites/{id}/hotels:
+    get:
+      tags: [Content]
+      summary: Hotels near a site
+      operationId: listSiteHotels
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Hotels ordered sponsored first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HotelListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /routes:
+    get:
+      tags: [Content]
+      summary: List trekking routes
+      operationId: listRoutes
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+        - name: difficulty
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [easy, moderate, hard]
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Paginated routes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /routes/{id}:
+    get:
+      tags: [Content]
+      summary: Route detail
+      operationId: getRoute
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: One trekking route.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /events:
+    get:
+      tags: [Content]
+      summary: List festivals and events
+      operationId: listEvents
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - name: when
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [upcoming, now, past, all]
+            default: all
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Paginated events.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /events/{id}:
+    get:
+      tags: [Content]
+      summary: Event detail with every day
+      operationId: getEvent
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: One event and its days.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /gems:
+    get:
+      tags: [Content]
+      summary: List approved hidden gems
+      operationId: listGems
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [viewpoint, temple, eatery, trail, other]
+        - name: lat
+          in: query
+          required: false
+          description: Latitude for a near-me filter. Send with `lng`.
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: lng
+          in: query
+          required: false
+          description: Longitude for a near-me filter. Send with `lat`.
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+        - name: radiusKm
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 1
+            maximum: 100
+            default: 15
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Paginated gems.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GemListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Content]
+      summary: Submit a hidden gem
+      description: The gem is created with status `pending` and must be reviewed by an admin.
+      operationId: createGem
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGemRequest'
+      responses:
+        '201':
+          description: Submission created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GemResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /gems/{id}:
+    get:
+      tags: [Content]
+      summary: Gem detail
+      description: Non-approved gems are visible only to their submitter and admins.
+      operationId: getGem
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: One hidden gem.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /me/gems:
+    get:
+      tags: [Content]
+      summary: Own gem submissions and their status
+      operationId: listMyGems
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Paginated submissions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GemListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /uploads:
+    post:
+      tags: [Content]
+      summary: Get a signed photo upload URL
+      description: Returns a short-lived signed URL. Upload the image bytes with the returned method and headers.
+      operationId: createUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUploadRequest'
+      responses:
+        '201':
+          description: Signed upload details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: Photo storage is not configured.
+
+  /bookings:
+    post:
+      tags: [Booking]
+      summary: Create a pending booking and hold stock
+      description: |
+        The server prices the booking from the ticket types for the caller's
+        country and holds stock until `holdExpiresAt`. Send an `Idempotency-Key`
+        so a retry returns the original booking instead of creating another.
+      operationId: createBooking
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
+      responses:
+        '200':
+          description: Existing booking returned for a repeated idempotency key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingCreateResponse'
+        '201':
+          description: Booking created and stock held.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingCreateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /me/bookings:
+    get:
+      tags: [Booking]
+      summary: Own bookings with tickets
+      operationId: listMyBookings
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Paginated bookings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /bookings/{id}:
+    get:
+      tags: [Booking]
+      summary: One booking
+      description: The caller must own the booking.
+      operationId: getBooking
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Booking with items and payments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /bookings/{id}/cancel:
+    post:
+      tags: [Booking]
+      summary: Cancel an unpaid booking
+      description: Releases held stock. A paid booking must be refunded by an admin instead.
+      operationId: cancelBooking
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Cancelled booking.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /payments/{gateway}/initiate:
+    post:
+      tags: [Payments]
+      summary: Start an eSewa or Khalti payment
+      description: Returns checkout details for the caller's own pending booking.
+      operationId: initiatePayment
+      parameters:
+        - $ref: '#/components/parameters/GatewayPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiatePaymentRequest'
+      responses:
+        '200':
+          description: Payment initiated. Open `checkoutUrl` when present.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentInitiationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /payments/{gateway}/confirm:
+    post:
+      tags: [Payments]
+      summary: Verify a payment after checkout
+      description: The server confirms the payment with the gateway before marking the booking paid and issuing tickets.
+      operationId: confirmPayment
+      parameters:
+        - $ref: '#/components/parameters/GatewayPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPaymentRequest'
+      responses:
+        '200':
+          description: The paid booking with issued tickets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /payments/{gateway}/webhook:
+    post:
+      tags: [Payments]
+      summary: Gateway notification
+      description: |
+        Public endpoint called by the gateway. The server verifies the
+        signature and confirms the amount and status with the gateway before
+        changing anything. Repeated events are logged and ignored.
+      operationId: paymentWebhook
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/GatewayPath'
+      requestBody:
+        required: true
+        description: Gateway-specific signed payload.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Event acknowledged so the gateway does not retry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookOutcome'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /tickets/{id}:
+    get:
+      tags: [Tickets]
+      summary: Ticket with QR token
+      description: Only the ticket owner can read it.
+      operationId: getTicket
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Ticket details and QR payload.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /tickets/scan:
+    post:
+      tags: [Operator, Tickets]
+      summary: Scan a QR token
+      description: |
+        Checks that the ticket is paid, valid for today and for a site the
+        operator manages, then in one transaction marks it used, records the
+        visit and awards XP.
+      operationId: scanTicket
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanTicketRequest'
+      responses:
+        '200':
+          description: Scan outcome. Invalid scans also return 200 with `result` explaining why.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanOutcomeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /operator/sites:
+    get:
+      tags: [Operator]
+      summary: Sites this operator manages
+      operationId: listOperatorSites
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Paginated managed sites.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperatorSiteListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /operator/sites/{id}:
+    patch:
+      tags: [Operator]
+      summary: Edit listing details for a managed site
+      operationId: updateOperatorSite
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOperatorSiteRequest'
+      responses:
+        '200':
+          description: Updated site.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperatorSiteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /operator/sites/{id}/ticket-types:
+    get:
+      tags: [Operator]
+      summary: Ticket types and prices for a managed site
+      operationId: listOperatorTicketTypes
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated ticket types.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTypeListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /operator/ticket-types:
+    post:
+      tags: [Operator]
+      summary: Add a ticket type
+      operationId: createTicketType
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketTypeRequest'
+      responses:
+        '201':
+          description: Ticket type created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTypeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /operator/ticket-types/{id}:
+    put:
+      tags: [Operator]
+      summary: Change a ticket type price or capacity
+      operationId: updateTicketType
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTicketTypeRequest'
+      responses:
+        '200':
+          description: Updated ticket type.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTypeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /operator/sites/{id}/scans:
+    get:
+      tags: [Operator]
+      summary: Scan log for a managed site
+      operationId: listOperatorScans
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - name: date
+          in: query
+          required: false
+          description: Scan date (UTC). Defaults to today.
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated scan entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperatorScanListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /me/progress:
+    get:
+      tags: [Progress]
+      summary: Level, XP, stats, passport stamps and badges
+      operationId: getProgress
+      responses:
+        '200':
+          description: Progress for the signed-in user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /leaderboard:
+    get:
+      tags: [Progress]
+      summary: Opted-in users by period
+      description: Only users with leaderboard opt-in appear. Names use the nickname when set.
+      operationId: getLeaderboard
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [month, season, all]
+            default: all
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [global]
+            default: global
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Ranked leaderboard entries and the caller's rank.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /levels:
+    get:
+      tags: [Progress]
+      summary: Level names and XP thresholds
+      operationId: listLevels
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated levels ordered by level number.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LevelListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/gems:
+    get:
+      tags: [Admin]
+      summary: Gem review queue
+      operationId: listAdminGems
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, rejected, needs_changes]
+            default: pending
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated gem queue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GemListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/gems/{id}/decision:
+    post:
+      tags: [Admin]
+      summary: Approve, reject or request changes to a gem
+      operationId: decideGem
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GemDecisionRequest'
+      responses:
+        '200':
+          description: The reviewed gem and any XP awarded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GemDecisionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/sites:
+    post:
+      tags: [Admin]
+      summary: Create a heritage site
+      operationId: createAdminSite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteInput'
+      responses:
+        '201':
+          description: Site created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/sites/{id}:
+    put:
+      tags: [Admin]
+      summary: Replace a heritage site
+      operationId: updateAdminSite
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteInput'
+      responses:
+        '200':
+          description: Site updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin]
+      summary: Deactivate a heritage site
+      operationId: deleteAdminSite
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Site removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/routes:
+    post:
+      tags: [Admin]
+      summary: Create a trekking route
+      operationId: createAdminRoute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteInput'
+      responses:
+        '201':
+          description: Route created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/routes/{id}:
+    put:
+      tags: [Admin]
+      summary: Replace a trekking route
+      operationId: updateAdminRoute
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteInput'
+      responses:
+        '200':
+          description: Route updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin]
+      summary: Deactivate a trekking route
+      operationId: deleteAdminRoute
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Route removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/hotels:
+    post:
+      tags: [Admin]
+      summary: Create a hotel listing
+      operationId: createAdminHotel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HotelInput'
+      responses:
+        '201':
+          description: Hotel created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HotelResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/hotels/{id}:
+    put:
+      tags: [Admin]
+      summary: Replace a hotel listing
+      operationId: updateAdminHotel
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HotelInput'
+      responses:
+        '200':
+          description: Hotel updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HotelResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin]
+      summary: Remove a hotel listing
+      operationId: deleteAdminHotel
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Hotel removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/events:
+    post:
+      tags: [Admin]
+      summary: Create a festival or event
+      operationId: createAdminEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '201':
+          description: Event created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/events/{id}:
+    put:
+      tags: [Admin]
+      summary: Replace a festival or event
+      operationId: updateAdminEvent
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '200':
+          description: Event updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin]
+      summary: Deactivate an event
+      operationId: deleteAdminEvent
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Event removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/event-days:
+    post:
+      tags: [Admin]
+      summary: Add a day to an event
+      operationId: createAdminEventDay
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventDayInput'
+      responses:
+        '201':
+          description: Event day created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDayResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/event-days/{id}:
+    put:
+      tags: [Admin]
+      summary: Replace an event day
+      operationId: updateAdminEventDay
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventDayInput'
+      responses:
+        '200':
+          description: Event day updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDayResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Admin]
+      summary: Remove an event day
+      operationId: deleteAdminEventDay
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Event day removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/users/{id}/role:
+    post:
+      tags: [Admin]
+      summary: Change a user's role and assign operator sites
+      operationId: assignUserRole
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRoleRequest'
+      responses:
+        '200':
+          description: Updated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/bookings:
+    get:
+      tags: [Admin]
+      summary: Search bookings
+      operationId: listAdminBookings
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Booking id or user search text.
+          schema:
+            type: string
+            maxLength: 120
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, paid, cancelled, expired, refunded]
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated admin booking rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBookingListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/payments/{id}/refund:
+    post:
+      tags: [Admin]
+      summary: Refund a payment through the gateway
+      description: Marks the booking refunded and cancels its unused tickets.
+      operationId: refundPayment
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '200':
+          description: Refund result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/reconciliation:
+    get:
+      tags: [Admin]
+      summary: Compare payments with gateway records
+      operationId: getReconciliation
+      parameters:
+        - name: periodStart
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: periodEnd
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Reconciliation report with flagged mismatches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: View the audit trail
+      operationId: listAuditLogs
+      parameters:
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 60
+        - name: targetType
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 40
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated audit entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID token
+      description: |
+        Firebase ID token from the mobile app. Send
+        `Authorization: Bearer <token>` on every endpoint except `/health`
+        and payment webhooks.
+
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Response language. Nepali fields are returned when they exist.
+      schema:
+        type: string
+        enum: [en, ne]
+        default: en
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Page number, starting at 1.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Items per page (maximum 50).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    IdPath:
+      name: id
+      in: path
+      required: true
+      description: Numeric resource id.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    GatewayPath:
+      name: gateway
+      in: path
+      required: true
+      description: Payment gateway.
+      schema:
+        type: string
+        enum: [esewa, khalti]
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Client-generated unique value (for example a UUID). A repeated request
+        with the same key returns the original result instead of creating a
+        second booking or charge.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 64
+
+  responses:
+    BadRequest:
+      description: Validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing or invalid token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Signed in but not allowed (wrong role or not the owner).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Conflict, such as a ticket already used or stock gone.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: Rate limit hit.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Server error. Details are logged, not returned to the app.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    Error:
+      type: object
+      description: Machine-readable error body.
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Stable uppercase error code, for example TICKETS_UNAVAILABLE.
+          example: TICKETS_UNAVAILABLE
+        message:
+          type: string
+          description: Short message safe to show to the user.
+          example: Not enough tickets left for that date.
+        details:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Optional structured context.
+          example:
+            ticketTypeId: 7
+            remaining: 2
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/Error'
+
+    Pagination:
+      type: object
+      description: Pagination fields returned by every list endpoint.
+      required: [page, pageSize, total]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+          example: 20
+        total:
+          type: integer
+          minimum: 0
+          example: 48
+
+    User:
+      type: object
+      description: The public profile of a signed-in user.
+      required: [id, name, email, countryCode, role, leaderboardOptIn, language, totalXp, levelNo, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 42
+        name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 20
+          nullable: true
+        countryCode:
+          type: string
+          minLength: 2
+          maxLength: 2
+          description: ISO 3166-1 alpha-2 country code.
+          example: NP
+        role:
+          type: string
+          enum: [traveler, operator, admin]
+        nickname:
+          type: string
+          maxLength: 40
+          nullable: true
+        leaderboardOptIn:
+          type: boolean
+        language:
+          type: string
+          enum: [en, ne]
+        totalXp:
+          type: integer
+          minimum: 0
+        levelNo:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+
+    UserResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/User'
+
+    SyncRequest:
+      type: object
+      required: [countryCode]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        countryCode:
+          type: string
+          minLength: 2
+          maxLength: 2
+        phone:
+          type: string
+          maxLength: 20
+          nullable: true
+        language:
+          type: string
+          enum: [en, ne]
+
+    UpdateMeRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+          nullable: true
+        countryCode:
+          type: string
+          minLength: 2
+          maxLength: 2
+        language:
+          type: string
+          enum: [en, ne]
+        nickname:
+          type: string
+          minLength: 2
+          maxLength: 40
+          nullable: true
+        leaderboardOptIn:
+          type: boolean
+
+    DeviceTokenRequest:
+      type: object
+      required: [fcmToken, platform]
+      additionalProperties: false
+      properties:
+        fcmToken:
+          type: string
+          minLength: 20
+          maxLength: 255
+        platform:
+          type: string
+          enum: [android, ios]
+
+    DeviceToken:
+      type: object
+      required: [id, platform, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        platform:
+          type: string
+          enum: [android, ios]
+        createdAt:
+          type: string
+          format: date-time
+
+    DeviceTokenResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/DeviceToken'
+
+    SitePhoto:
+      type: object
+      required: [id, url, sortOrder]
+      properties:
+        id:
+          type: integer
+          format: int64
+        url:
+          type: string
+          format: uri
+        sortOrder:
+          type: integer
+          minimum: 0
+
+    SitePhotoInput:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+        sortOrder:
+          type: integer
+          minimum: 0
+          default: 0
+
+    SiteSummary:
+      type: object
+      description: Site row used in lists and home.
+      required: [id, name, description, latitude, longitude, heritageType, unescoListed]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        address:
+          type: string
+          nullable: true
+        heritageType:
+          type: string
+        unescoListed:
+          type: boolean
+        photoUrl:
+          type: string
+          format: uri
+          nullable: true
+        priceFromNpr:
+          type: number
+          format: double
+          nullable: true
+          description: Lowest active ticket price for the caller's country, in NPR.
+
+    Site:
+      type: object
+      description: Heritage site detail.
+      required: [id, name, description, latitude, longitude, heritageType, unescoListed, photos, hotels, ticketTypes]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        nameNe:
+          type: string
+          nullable: true
+        description:
+          type: string
+        descriptionNe:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        address:
+          type: string
+          nullable: true
+        heritageType:
+          type: string
+          maxLength: 40
+        unescoListed:
+          type: boolean
+        active:
+          type: boolean
+          default: true
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/SitePhoto'
+        hotels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hotel'
+        ticketTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketType'
+        priceFromNpr:
+          type: number
+          format: double
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    SiteInput:
+      type: object
+      required: [name, description, latitude, longitude, heritageType]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 160
+        nameNe:
+          type: string
+          maxLength: 160
+          nullable: true
+        description:
+          type: string
+          minLength: 20
+          maxLength: 5000
+        descriptionNe:
+          type: string
+          maxLength: 5000
+          nullable: true
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        address:
+          type: string
+          maxLength: 255
+          nullable: true
+        heritageType:
+          type: string
+          minLength: 1
+          maxLength: 40
+        unescoListed:
+          type: boolean
+          default: false
+        active:
+          type: boolean
+          default: true
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/SitePhotoInput'
+
+    SiteResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Site'
+
+    SiteListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/SiteSummary'
+
+    Hotel:
+      type: object
+      required: [id, name, hotelType, locallyOwned, sponsored, licenseVerified]
+      properties:
+        id:
+          type: integer
+          format: int64
+        siteId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        hotelType:
+          type: string
+          enum: [star, tourist_standard, resort, heritage_boutique, lodge, homestay]
+        starGrade:
+          type: integer
+          minimum: 1
+          maximum: 5
+          nullable: true
+        locallyOwned:
+          type: boolean
+        sponsored:
+          type: boolean
+        licenseVerified:
+          type: boolean
+        contact:
+          type: string
+          nullable: true
+        url:
+          type: string
+          format: uri
+          nullable: true
+
+    HotelInput:
+      type: object
+      required: [siteId, name, hotelType]
+      properties:
+        siteId:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        hotelType:
+          type: string
+          enum: [star, tourist_standard, resort, heritage_boutique, lodge, homestay]
+        starGrade:
+          type: integer
+          minimum: 1
+          maximum: 5
+          nullable: true
+        locallyOwned:
+          type: boolean
+          default: false
+        sponsored:
+          type: boolean
+          default: false
+        licenseVerified:
+          type: boolean
+          default: false
+        contact:
+          type: string
+          maxLength: 120
+          nullable: true
+        url:
+          type: string
+          format: uri
+          nullable: true
+
+    HotelResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Hotel'
+
+    HotelListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Hotel'
+
+    NearestSite:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+
+    Route:
+      type: object
+      required: [id, name, region, difficulty, durationDays, description]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        nameNe:
+          type: string
+          nullable: true
+        region:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, moderate, hard]
+        durationDays:
+          type: integer
+          minimum: 1
+        description:
+          type: string
+        nearestSite:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/NearestSite'
+          nullable: true
+
+    RouteInput:
+      type: object
+      required: [name, region, difficulty, durationDays, description]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 160
+        nameNe:
+          type: string
+          maxLength: 160
+          nullable: true
+        region:
+          type: string
+          minLength: 1
+          maxLength: 80
+        difficulty:
+          type: string
+          enum: [easy, moderate, hard]
+        durationDays:
+          type: integer
+          minimum: 1
+        description:
+          type: string
+          minLength: 20
+          maxLength: 5000
+        nearestSiteId:
+          type: integer
+          format: int64
+          nullable: true
+        active:
+          type: boolean
+          default: true
+
+    RouteResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Route'
+
+    RouteListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Route'
+
+    EventDay:
+      type: object
+      required: [id, dayNumber, date, title, place]
+      properties:
+        id:
+          type: integer
+          format: int64
+        eventId:
+          type: integer
+          format: int64
+        dayNumber:
+          type: integer
+          minimum: 1
+        date:
+          type: string
+          format: date
+        title:
+          type: string
+        place:
+          type: string
+        latitude:
+          type: number
+          format: double
+          nullable: true
+        longitude:
+          type: number
+          format: double
+          nullable: true
+        startTime:
+          type: string
+          format: time
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+          description: Crowds, road closures and etiquette.
+
+    EventDayInput:
+      type: object
+      required: [eventId, dayNumber, date, title, place]
+      properties:
+        eventId:
+          type: integer
+          format: int64
+          minimum: 1
+        dayNumber:
+          type: integer
+          minimum: 1
+        date:
+          type: string
+          format: date
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        place:
+          type: string
+          minLength: 1
+          maxLength: 160
+        latitude:
+          type: number
+          format: double
+          nullable: true
+        longitude:
+          type: number
+          format: double
+          nullable: true
+        startTime:
+          type: string
+          format: time
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    EventDayResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/EventDay'
+
+    Event:
+      type: object
+      required: [id, name, description, startDate, endDate, nepaliDateText, city, verified]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        nameNe:
+          type: string
+          nullable: true
+        description:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        nepaliDateText:
+          type: string
+          maxLength: 80
+        city:
+          type: string
+        verified:
+          type: boolean
+        verifiedBy:
+          type: string
+          nullable: true
+        verifiedAt:
+          type: string
+          format: date
+          nullable: true
+        active:
+          type: boolean
+          default: true
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventDay'
+
+    EventInput:
+      type: object
+      required: [name, description, startDate, endDate, nepaliDateText, city]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 160
+        nameNe:
+          type: string
+          maxLength: 160
+          nullable: true
+        description:
+          type: string
+          minLength: 20
+          maxLength: 5000
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        nepaliDateText:
+          type: string
+          minLength: 2
+          maxLength: 80
+        city:
+          type: string
+          minLength: 2
+          maxLength: 80
+        verifiedBy:
+          type: string
+          maxLength: 120
+          nullable: true
+        verifiedAt:
+          type: string
+          format: date
+          nullable: true
+        active:
+          type: boolean
+          default: true
+
+    EventResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Event'
+
+    EventListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Event'
+
+    GemPhoto:
+      type: object
+      required: [id, url]
+      properties:
+        id:
+          type: integer
+          format: int64
+        url:
+          type: string
+          format: uri
+
+    Gem:
+      type: object
+      required: [id, name, description, category, latitude, longitude, status, createdAt, photos]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [viewpoint, temple, eatery, trail, other]
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        status:
+          type: string
+          enum: [pending, approved, rejected, needs_changes]
+        reviewNote:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/GemPhoto'
+        submittedBy:
+          type: string
+          description: Submitter nickname or name.
+        submitterEmail:
+          type: string
+          format: email
+          description: Only returned to admins.
+        distanceKm:
+          type: number
+          format: double
+          description: Present when the list used a near-me filter.
+
+    CreateGemRequest:
+      type: object
+      required: [name, description, category, latitude, longitude]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 160
+        description:
+          type: string
+          minLength: 20
+          maxLength: 5000
+        category:
+          type: string
+          enum: [viewpoint, temple, eatery, trail, other]
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        photos:
+          type: array
+          maxItems: 5
+          default: []
+          items:
+            type: string
+            format: uri
+
+    GemResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Gem'
+
+    GemListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Gem'
+
+    TicketType:
+      type: object
+      required: [id, name, category, priceNpr, active]
+      properties:
+        id:
+          type: integer
+          format: int64
+        siteId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        category:
+          type: string
+          enum: [nepali, saarc, foreign]
+        priceNpr:
+          type: number
+          format: double
+          description: Price in NPR.
+        dailyCapacity:
+          type: integer
+          minimum: 1
+          nullable: true
+        active:
+          type: boolean
+
+    CreateTicketTypeRequest:
+      type: object
+      required: [siteId, name, category, priceNpr]
+      properties:
+        siteId:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        category:
+          type: string
+          enum: [nepali, saarc, foreign]
+        priceNpr:
+          type: number
+          format: double
+          minimum: 0.01
+          maximum: 1000000
+        dailyCapacity:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          nullable: true
+        active:
+          type: boolean
+          default: true
+
+    UpdateTicketTypeRequest:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        category:
+          type: string
+          enum: [nepali, saarc, foreign]
+        priceNpr:
+          type: number
+          format: double
+          minimum: 0.01
+          maximum: 1000000
+        dailyCapacity:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          nullable: true
+        active:
+          type: boolean
+
+    TicketTypeResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketType'
+
+    TicketTypeListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/TicketType'
+
+    BookingSite:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        nameNe:
+          type: string
+          nullable: true
+        photoUrl:
+          type: string
+          format: uri
+          nullable: true
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+
+    BookingTicket:
+      type: object
+      required: [id, status, validForDate]
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [valid, used, expired, cancelled]
+        validForDate:
+          type: string
+          format: date
+        usedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    BookingItem:
+      type: object
+      required: [id, ticketTypeId, name, category, quantity, unitPriceNpr, lineTotalNpr, tickets]
+      properties:
+        id:
+          type: integer
+          format: int64
+        ticketTypeId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        category:
+          type: string
+          enum: [nepali, saarc, foreign]
+        quantity:
+          type: integer
+          minimum: 1
+        unitPriceNpr:
+          type: number
+          format: double
+          description: Unit price in NPR, set by the server.
+        lineTotalNpr:
+          type: number
+          format: double
+          description: Unit price times quantity, in NPR.
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingTicket'
+
+    Booking:
+      type: object
+      required: [id, status, visitDate, totalNpr, holdExpiresAt, createdAt, items, payments]
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [pending, paid, cancelled, expired, refunded]
+        visitDate:
+          type: string
+          format: date
+        totalNpr:
+          type: number
+          format: double
+          description: Total in NPR, calculated by the server.
+        holdExpiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        site:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/BookingSite'
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingItem'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+
+    CreateBookingRequest:
+      type: object
+      required: [visitDate, items]
+      additionalProperties: false
+      properties:
+        visitDate:
+          type: string
+          format: date
+          description: Visit date in UTC, YYYY-MM-DD. Today or a future date, up to 90 days ahead.
+        items:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: object
+            required: [ticketTypeId, quantity]
+            additionalProperties: false
+            properties:
+              ticketTypeId:
+                type: integer
+                format: int64
+                minimum: 1
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 10
+
+    BookingResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Booking'
+
+    BookingCreateResponse:
+      type: object
+      required: [data, reused]
+      properties:
+        data:
+          $ref: '#/components/schemas/Booking'
+        reused:
+          type: boolean
+          description: True when an existing booking was returned for the same Idempotency-Key.
+
+    BookingListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Booking'
+
+    Payment:
+      type: object
+      required: [id, bookingId, gateway, status, amountNpr, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        bookingId:
+          type: integer
+          format: int64
+        gateway:
+          type: string
+          enum: [esewa, khalti]
+        status:
+          type: string
+          enum: [initiated, success, failed, refunded]
+        amountNpr:
+          type: number
+          format: double
+        gatewayTxnId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    InitiatePaymentRequest:
+      type: object
+      required: [bookingId]
+      additionalProperties: false
+      properties:
+        bookingId:
+          type: integer
+          format: int64
+          minimum: 1
+
+    PaymentInitiation:
+      type: object
+      required: [payment, mock, reused]
+      properties:
+        payment:
+          $ref: '#/components/schemas/Payment'
+        checkoutUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: Hosted checkout URL to open in the app. Null for an idempotent replay.
+        mock:
+          type: boolean
+          description: True when the server is using mock gateways.
+        reused:
+          type: boolean
+
+    PaymentInitiationResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/PaymentInitiation'
+
+    ConfirmPaymentRequest:
+      type: object
+      required: [paymentId]
+      additionalProperties: false
+      properties:
+        paymentId:
+          type: integer
+          format: int64
+          minimum: 1
+
+    WebhookOutcome:
+      type: object
+      required: [received, processed]
+      properties:
+        received:
+          type: boolean
+        processed:
+          type: boolean
+        state:
+          type: string
+          enum: [success, failed, pending, duplicate]
+        reason:
+          type: string
+
+    TicketSite:
+      type: object
+      required: [id, name, latitude, longitude]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        nameNe:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        photoUrl:
+          type: string
+          format: uri
+          nullable: true
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+
+    Ticket:
+      type: object
+      required: [id, qrToken, status, validForDate, ticketTypeName, bookingId, bookingStatus, visitDate, site]
+      properties:
+        id:
+          type: integer
+          format: int64
+        qrToken:
+          type: string
+          minLength: 64
+          maxLength: 64
+          description: 64 random hex characters. The QR contains only this token or its signed wrapper.
+        qrPayload:
+          type: string
+          nullable: true
+          description: Signed value to render in the QR code, when QR signing is enabled.
+        status:
+          type: string
+          enum: [valid, used, expired, cancelled]
+        validForDate:
+          type: string
+          format: date
+        usedAt:
+          type: string
+          format: date-time
+          nullable: true
+        ticketTypeName:
+          type: string
+        bookingId:
+          type: integer
+          format: int64
+        bookingStatus:
+          type: string
+          enum: [pending, paid, cancelled, expired, refunded]
+        visitDate:
+          type: string
+          format: date
+        site:
+          $ref: '#/components/schemas/TicketSite'
+
+    TicketResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Ticket'
+
+    ScanTicketRequest:
+      type: object
+      required: [qrToken]
+      properties:
+        qrToken:
+          type: string
+          minLength: 8
+          maxLength: 512
+          description: Raw QR contents, which may be the signed wrapper.
+
+    ScanTicket:
+      type: object
+      required: [id, status, validForDate, visitorName, site, ticketTypeName, bookingId]
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [valid, used, expired, cancelled]
+        validForDate:
+          type: string
+          format: date
+        usedAt:
+          type: string
+          format: date-time
+          nullable: true
+        visitorName:
+          type: string
+        site:
+          $ref: '#/components/schemas/NearestSite'
+        ticketTypeName:
+          type: string
+        bookingId:
+          type: integer
+          format: int64
+
+    XpAward:
+      type: object
+      required: [awarded, capped, points, totalXp, levelNo, badges]
+      properties:
+        awarded:
+          type: boolean
+        capped:
+          type: boolean
+        points:
+          type: integer
+          minimum: 0
+        totalXp:
+          type: integer
+          minimum: 0
+        levelNo:
+          type: integer
+          minimum: 1
+        levelUp:
+          type: object
+          nullable: true
+          required: [levelNo, name]
+          properties:
+            levelNo:
+              type: integer
+            name:
+              type: string
+        badges:
+          type: array
+          items:
+            type: object
+            required: [code, name]
+            properties:
+              code:
+                type: string
+              name:
+                type: string
+
+    ScanOutcome:
+      type: object
+      required: [result, message, ticket, xp]
+      properties:
+        result:
+          type: string
+          enum:
+            - valid
+            - invalid
+            - already_used
+            - wrong_site
+            - expired
+            - not_yet_valid
+            - cancelled
+            - not_paid
+        message:
+          type: string
+        ticket:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/ScanTicket'
+          nullable: true
+        xp:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/XpAward'
+          nullable: true
+
+    ScanOutcomeResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/ScanOutcome'
+
+    SearchResult:
+      type: object
+      required: [type, id, title]
+      properties:
+        type:
+          type: string
+          enum: [site, route, event]
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        meta:
+          type: object
+          additionalProperties: true
+        photoUrl:
+          type: string
+          format: uri
+          nullable: true
+
+    SearchResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/SearchResult'
+
+    CreateUploadRequest:
+      type: object
+      required: [fileName, contentType, sizeBytes]
+      additionalProperties: false
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        sizeBytes:
+          type: integer
+          minimum: 1
+          description: Checked against the server's maximum upload size.
+
+    Upload:
+      type: object
+      required: [uploadUrl, method, key, publicUrl, expiresIn, headers]
+      properties:
+        uploadUrl:
+          type: string
+          format: uri
+        method:
+          type: string
+          enum: [PUT]
+        key:
+          type: string
+        publicUrl:
+          type: string
+          format: uri
+        expiresIn:
+          type: integer
+          description: Signed URL lifetime in seconds.
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+
+    UploadResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Upload'
+
+    OperatorSite:
+      type: object
+      required: [id, name, description, heritageType, unescoListed, active, visitsToday, visitsTotal, ticketTypes]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        nameNe:
+          type: string
+          nullable: true
+        description:
+          type: string
+        descriptionNe:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        heritageType:
+          type: string
+        unescoListed:
+          type: boolean
+        active:
+          type: boolean
+        photoUrl:
+          type: string
+          format: uri
+          nullable: true
+        visitsToday:
+          type: integer
+          minimum: 0
+        visitsTotal:
+          type: integer
+          minimum: 0
+        ticketTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketType'
+
+    UpdateOperatorSiteRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 160
+        nameNe:
+          type: string
+          maxLength: 160
+          nullable: true
+        description:
+          type: string
+          minLength: 20
+          maxLength: 5000
+        descriptionNe:
+          type: string
+          maxLength: 5000
+          nullable: true
+        address:
+          type: string
+          maxLength: 255
+          nullable: true
+        active:
+          type: boolean
+
+    OperatorSiteResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/OperatorSite'
+
+    OperatorSiteListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/OperatorSite'
+
+    OperatorScanEntry:
+      type: object
+      required: [ticketId, usedAt, visitorName, siteId, siteName, ticketTypeName]
+      properties:
+        ticketId:
+          type: integer
+          format: int64
+        usedAt:
+          type: string
+          format: date-time
+          nullable: true
+        visitorName:
+          type: string
+        siteId:
+          type: integer
+          format: int64
+        siteName:
+          type: string
+        siteNameNe:
+          type: string
+          nullable: true
+        ticketTypeName:
+          type: string
+        scannedByName:
+          type: string
+          nullable: true
+
+    OperatorScanListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/OperatorScanEntry'
+
+    ProgressUser:
+      type: object
+      required: [id, name, totalXp, levelNo, leaderboardOptIn]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        nickname:
+          type: string
+          nullable: true
+        totalXp:
+          type: integer
+        levelNo:
+          type: integer
+        leaderboardOptIn:
+          type: boolean
+
+    ProgressLevel:
+      type: object
+      required: [levelNo, name, xpRequired, achieved, current]
+      properties:
+        levelNo:
+          type: integer
+        name:
+          type: string
+        xpRequired:
+          type: integer
+        achieved:
+          type: boolean
+        current:
+          type: boolean
+
+    ProgressNextLevel:
+      type: object
+      required: [levelNo, name, xpRequired]
+      properties:
+        levelNo:
+          type: integer
+        name:
+          type: string
+        xpRequired:
+          type: integer
+
+    ProgressStats:
+      type: object
+      required: [siteVisits, sitesVisited, eventCheckins, treksCompleted, badges]
+      properties:
+        siteVisits:
+          type: integer
+          minimum: 0
+        sitesVisited:
+          type: integer
+          minimum: 0
+        eventCheckins:
+          type: integer
+          minimum: 0
+        treksCompleted:
+          type: integer
+          minimum: 0
+        badges:
+          type: integer
+          minimum: 0
+
+    PassportStamp:
+      type: object
+      required: [siteId, name, visitedAt]
+      properties:
+        siteId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        nameNe:
+          type: string
+          nullable: true
+        visitedAt:
+          type: string
+          format: date-time
+
+    RecentXp:
+      type: object
+      required: [id, type, points, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum: [site_visit, event_checkin, trek_complete, gem_approved, package_complete, review]
+        points:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    Progress:
+      type: object
+      required: [user, level, levels, stats, stamps, badges, recentXp]
+      properties:
+        user:
+          $ref: '#/components/schemas/ProgressUser'
+        level:
+          type: object
+          required: [levelNo, name, xpRequired, xpIntoLevel]
+          properties:
+            levelNo:
+              type: integer
+            name:
+              type: string
+            xpRequired:
+              type: integer
+            next:
+              type: object
+              allOf:
+                - $ref: '#/components/schemas/ProgressNextLevel'
+              nullable: true
+            xpIntoLevel:
+              type: integer
+              minimum: 0
+            xpForNext:
+              type: integer
+              nullable: true
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgressLevel'
+        stats:
+          $ref: '#/components/schemas/ProgressStats'
+        stamps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PassportStamp'
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/Badge'
+        recentXp:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentXp'
+
+    ProgressResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Progress'
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, userId, name, totalXp, levelNo, isMe]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        userId:
+          type: integer
+          format: int64
+        name:
+          type: string
+          description: Nickname when set, otherwise the user's name.
+        totalXp:
+          type: integer
+          minimum: 0
+        levelNo:
+          type: integer
+          minimum: 1
+        isMe:
+          type: boolean
+
+    LeaderboardMe:
+      type: object
+      required: [rank, totalXp, optedIn]
+      properties:
+        rank:
+          type: integer
+          nullable: true
+        totalXp:
+          type: integer
+          minimum: 0
+        optedIn:
+          type: boolean
+
+    LeaderboardResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [period, scope, data, me]
+          properties:
+            period:
+              type: string
+              enum: [month, season, all]
+            scope:
+              type: string
+              enum: [global]
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/LeaderboardEntry'
+            me:
+              $ref: '#/components/schemas/LeaderboardMe'
+
+    Level:
+      type: object
+      required: [levelNo, name, xpRequired]
+      properties:
+        levelNo:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        xpRequired:
+          type: integer
+          minimum: 0
+
+    LevelListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Level'
+
+    Badge:
+      type: object
+      required: [code, name, description]
+      properties:
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+        description:
+          type: string
+        rule:
+          type: string
+          nullable: true
+          description: Seeded rule text for the badge.
+        earnedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Present on badges the user has earned.
+
+    AuditLog:
+      type: object
+      required: [id, action, targetType, targetId, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        actorId:
+          type: integer
+          format: int64
+          nullable: true
+        action:
+          type: string
+          maxLength: 60
+        targetType:
+          type: string
+          maxLength: 40
+        targetId:
+          type: integer
+          format: int64
+        details:
+          type: object
+          additionalProperties: true
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    AuditLogListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/AuditLog'
+
+    Home:
+      type: object
+      required: [user, progress, festivals, sites, routes, gems, leaderboard]
+      properties:
+        user:
+          type: object
+          required: [id, name, countryCode]
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+            nickname:
+              type: string
+              nullable: true
+            countryCode:
+              type: string
+        progress:
+          type: object
+          required: [totalXp, levelNo, levelName, xpIntoLevel, sitesVisited, badges]
+          properties:
+            totalXp:
+              type: integer
+            levelNo:
+              type: integer
+            levelName:
+              type: string
+            xpIntoLevel:
+              type: integer
+            xpForNext:
+              type: integer
+              nullable: true
+            nextLevel:
+              type: object
+              allOf:
+                - $ref: '#/components/schemas/ProgressNextLevel'
+              nullable: true
+            sitesVisited:
+              type: integer
+            badges:
+              type: integer
+        upcomingEvent:
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/Event'
+          nullable: true
+        festivals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        sites:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiteSummary'
+        routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Route'
+        gems:
+          type: array
+          items:
+            $ref: '#/components/schemas/Gem'
+        leaderboard:
+          type: object
+          required: [top, me]
+          properties:
+            top:
+              type: array
+              items:
+                $ref: '#/components/schemas/LeaderboardEntry'
+            me:
+              $ref: '#/components/schemas/LeaderboardMe'
+
+    HomeResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Home'
+
+    GemDecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approved, rejected, needs_changes]
+        reviewNote:
+          type: string
+          maxLength: 500
+
+    GemDecisionResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [gem, xp]
+          properties:
+            gem:
+              $ref: '#/components/schemas/Gem'
+            xp:
+              type: object
+              allOf:
+                - $ref: '#/components/schemas/XpAward'
+              nullable: true
+
+    AssignRoleRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [traveler, operator, admin]
+        siteIds:
+          type: array
+          description: Sites to assign when the role is operator.
+          items:
+            type: integer
+            format: int64
+
+    RefundRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 300
+
+    RefundResult:
+      type: object
+      required: [paymentId, bookingId, status, amountNpr]
+      properties:
+        paymentId:
+          type: integer
+          format: int64
+        bookingId:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [refunded]
+        amountNpr:
+          type: number
+          format: double
+        refundedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    RefundResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/RefundResult'
+
+    AdminBooking:
+      type: object
+      required: [id, status, visitDate, totalNpr, createdAt, holdExpiresAt, user, sites, ticketCount, usedTickets, payments]
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [pending, paid, cancelled, expired, refunded]
+        visitDate:
+          type: string
+          format: date
+        totalNpr:
+          type: number
+          format: double
+        createdAt:
+          type: string
+          format: date-time
+        holdExpiresAt:
+          type: string
+          format: date-time
+        idempotencyKey:
+          type: string
+          nullable: true
+        user:
+          type: object
+          required: [id, name, email]
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+            email:
+              type: string
+              format: email
+            nickname:
+              type: string
+              nullable: true
+        sites:
+          type: array
+          items:
+            type: string
+        ticketCount:
+          type: integer
+          minimum: 0
+        usedTickets:
+          type: integer
+          minimum: 0
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+
+    AdminBookingListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminBooking'
+
+    ReconciliationMismatch:
+      type: object
+      required: [paymentId, bookingId, gateway, reason]
+      properties:
+        paymentId:
+          type: integer
+          format: int64
+        bookingId:
+          type: integer
+          format: int64
+        gateway:
+          type: string
+          enum: [esewa, khalti]
+        gatewayStatus:
+          type: string
+          nullable: true
+        localStatus:
+          type: string
+          nullable: true
+        amountNpr:
+          type: number
+          format: double
+          nullable: true
+        reason:
+          type: string
+
+    ReconciliationReport:
+      type: object
+      required: [checkedAt, paymentsChecked, totalMismatches, mismatches]
+      properties:
+        periodStart:
+          type: string
+          format: date
+          nullable: true
+        periodEnd:
+          type: string
+          format: date
+          nullable: true
+        checkedAt:
+          type: string
+          format: date-time
+        paymentsChecked:
+          type: integer
+          minimum: 0
+        totalMismatches:
+          type: integer
+          minimum: 0
+        mismatches:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReconciliationMismatch'
+
+    ReconciliationResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: '#/components/schemas/ReconciliationReport'
+
+
+
+
