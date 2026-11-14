@@ -22,11 +22,12 @@ MySQL API in `server/` and uses Firebase Authentication.
    FLUSH PRIVILEGES;
    ```
 
-2. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL`,
-   `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY`.
-   Set the `STORAGE_*` values if photo uploads should work. Payments default to
-   `PAYMENTS_MODE=mock`, which runs the complete booking/payment/ticket flow
-   without gateway credentials.
+2. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL`.
+   Add either `FIREBASE_SERVICE_ACCOUNT` (the service-account JSON on one line)
+   or `FIREBASE_SERVICE_ACCOUNT_PATH`. Set the `STORAGE_*` values if photo
+   uploads should work. Payments default to `PAYMENTS_MODE=mock`, which runs the
+   complete booking/payment/ticket flow without gateway credentials. See
+   `server/src/config/envSchema.ts` for the production-only requirements.
 
 3. Install, migrate, and run:
 
@@ -195,6 +196,8 @@ lib/
 server/
   prisma/      schema, migrations, seed
   src/         config, middleware, modules, jobs, utilities
+  test/        unit, security and k6 load tests
+docs/          security, incident, backup, release and policy runbooks
 ```
 
 The five main tabs are Home, Gems, Festivals, Tickets, and Profile. The Tickets
@@ -216,6 +219,60 @@ cd server
 npx tsc --noEmit
 npm test
 ```
+
+## Hardening and release
+
+Phase 7 adds the checks below. The full sign-off list is in
+`docs/SECURITY.md`; release steps are in `docs/RELEASE_CHECKLIST.md`.
+
+- Public payment webhooks and hosted checkout pages are rate-limited per IP
+  (`PUBLIC_RATE_LIMIT_PER_MIN`, default 60/min). Authenticated routes keep the
+  per-user limit (`RATE_LIMIT_PER_MIN`), so browse traffic never consumes the
+  webhook budget.
+- Production refuses to start without a 32+ character `QR_HMAC_SECRET`, an HTTPS
+  `PUBLIC_API_URL`/`CORS_ORIGINS`, and live gateway credentials when
+  `PAYMENTS_MODE=live`. Validation lives in `server/src/config/envSchema.ts` and
+  is covered by tests.
+- `server/test/security.test.ts` covers role checks, idempotency keys, QR signing,
+  eSewa signatures and production env guards; `server/test/booking.rules.test.ts`
+  covers ticket category from country, pagination caps and upload presign limits;
+  `server/test/headers.test.ts` asserts the CSP and header behaviour over HTTP.
+- The canonical sign-in sync path is `POST /api/v1/auth/sync`, matching the app.
+- Accessibility: text scaling is supported to 200%, primary actions meet the
+  48 dp touch target, and the gold/blue/purple accent text colours now meet WCAG
+  AA contrast.
+
+Load test (staging only; it does not capture payments and releases each hold):
+
+```powershell
+k6 run `
+  -e BASE_URL=https://staging-api.example.com/api/v1 `
+  -e TRAVELER_TOKEN="<firebase id token>" `
+  -e OPERATOR_TOKEN="<operator id token>" `
+  server/test/load/booking-scan.k6.js
+```
+
+Release builds read signing material from `android/key.properties` (gitignored).
+Copy `android/key.properties.example`, create the upload keystore once, then:
+
+```powershell
+flutter build appbundle --release `
+  --obfuscate `
+  --split-debug-info=build/symbols/android
+```
+
+Without `key.properties` Gradle falls back to debug signing with a warning so
+`flutter run --release` still works locally; a debug-signed bundle cannot be
+published to Play.
+
+Runbooks:
+
+- `docs/SECURITY.md` — control checklist and sign-off
+- `docs/INCIDENT_RESPONSE.md` — severities, secret rotation, breach steps
+- `docs/BACKUP_RESTORE.md` — backup, restore drill, invariant queries
+- `docs/RELEASE_CHECKLIST.md` — API, Android, iOS, web and rollout steps
+- `docs/STORE_LISTING.md` — Play listing and data-safety draft
+- `docs/legal/` — draft Terms, Privacy and Refund policies
 
 ## Localization
 

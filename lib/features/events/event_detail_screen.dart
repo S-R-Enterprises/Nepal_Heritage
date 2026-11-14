@@ -39,6 +39,7 @@ class EventDetailScreen extends ConsumerWidget {
                 backgroundColor: AppColors.purple,
                 foregroundColor: AppColors.creamLight,
                 leading: IconButton(
+                  tooltip: l10n.back,
                   onPressed: () {
                     if (context.canPop()) {
                       context.pop();

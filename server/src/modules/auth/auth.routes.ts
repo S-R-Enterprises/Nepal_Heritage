@@ -7,4 +7,4 @@ import { syncSchema } from './auth.schemas';
 
 export const authRoutes = Router();
 
-authRoutes.post('/sync', authRateLimit, verifyFirebaseToken, validate(syncSchema), sync);
+authRoutes.post('/auth/sync', authRateLimit, verifyFirebaseToken, validate(syncSchema), sync);

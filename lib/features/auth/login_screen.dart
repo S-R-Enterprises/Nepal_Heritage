@@ -242,6 +242,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   labelText: l10n.password,
                                   prefixIcon: const Icon(Icons.lock_outline),
                                   suffixIcon: IconButton(
+                                    tooltip: _obscure
+                                        ? l10n.showPassword
+                                        : l10n.hidePassword,
                                     onPressed: () =>
                                         setState(() => _obscure = !_obscure),
                                     icon: Icon(

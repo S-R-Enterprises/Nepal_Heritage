@@ -1,7 +1,31 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing lives in android/key.properties, which is gitignored. Without
+// it, release builds fall back to debug signing so local `flutter run --release`
+// still works. A debug-signed bundle cannot be uploaded to Play, so a missing
+// key.properties fails at the store rather than shipping with the wrong key.
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        FileInputStream(keystorePropertiesFile).use { load(it) }
+    }
+}
+val requiredKeystoreKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val hasReleaseKeystore = keystorePropertiesFile.exists() &&
+    requiredKeystoreKeys.all { !keystoreProperties.getProperty(it).isNullOrBlank() }
+
+if (keystorePropertiesFile.exists() && !hasReleaseKeystore) {
+    logger.warn(
+        "android/key.properties exists but is missing one of $requiredKeystoreKeys: " +
+            "release build uses debug signing and cannot be published."
+    )
 }
 
 android {
@@ -29,11 +53,27 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn(
+                    "android/key.properties not found: release build uses debug signing and cannot be published."
+                )
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

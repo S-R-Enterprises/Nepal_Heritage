@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import pinoHttp from 'pino-http';
-import { corsOrigins, isProduction } from './config/env';
+import { corsOrigins, env, isProduction } from './config/env';
 import { makeJsonSafe } from './common/types/auth';
 import { authenticate } from './common/middleware/authenticate';
 import { apiRateLimit } from './common/middleware/rateLimit';
@@ -32,7 +32,28 @@ export const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
-app.use(helmet());
+// The hosted eSewa checkout page POSTs a signed form to the gateway, so its
+// origin must be allowed by form-action. Everything else keeps Helmet's defaults.
+const esewaFormOrigin = new URL(env.ESEWA_FORM_URL).origin;
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        fontSrc: ["'self'", 'https:', 'data:'],
+        formAction: ["'self'", esewaFormOrigin],
+        frameAncestors: ["'self'"],
+        imgSrc: ["'self'", 'data:'],
+        objectSrc: ["'none'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
+        upgradeInsecureRequests: isProduction ? [] : null,
+      },
+    },
+  }),
+);
 app.use(
   cors({
     origin(origin, callback) {
@@ -73,6 +94,8 @@ app.get('/api/v1/health', (_req, res) => {
 });
 
 // Public: gateway webhooks and hosted payment pages carry their own signature.
+// Their routes apply publicRateLimit themselves so normal API traffic does not
+// consume the per-IP webhook budget.
 app.use('/api/v1', paymentsPublicRoutes);
 
 app.use('/api/v1', authRoutes);

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { readIdempotencyKey } from '../../common/middleware/idempotency';
+import { publicRateLimit } from '../../common/middleware/rateLimit';
 import { validate } from '../../common/middleware/validate';
 import {
   checkout,
@@ -20,16 +21,19 @@ export const paymentsPublicRoutes = Router();
 
 paymentsPublicRoutes.post(
   '/payments/:gateway/webhook',
+  publicRateLimit,
   validate(gatewayParams, 'params'),
   webhook,
 );
 paymentsPublicRoutes.get(
   '/payments/:gateway/checkout/:paymentId',
+  publicRateLimit,
   validate(checkoutParams, 'params'),
   checkout,
 );
 paymentsPublicRoutes.get(
   '/payments/:gateway/return',
+  publicRateLimit,
   validate(gatewayParams, 'params'),
   gatewayReturn,
 );

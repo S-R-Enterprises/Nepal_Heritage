@@ -22,6 +22,8 @@
   "joinUs": "Join Nepal Heritage",
   "email": "Email",
   "password": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
   "confirmPassword": "Confirm password",
   "passwordsDoNotMatch": "Passwords do not match",
   "fullName": "Full name",
