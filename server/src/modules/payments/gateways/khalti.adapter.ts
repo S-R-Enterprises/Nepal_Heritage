@@ -7,6 +7,9 @@ import type {
   GatewayAdapter,
   InitiatePaymentInput,
   InitiatePaymentResult,
+  LookupPaymentInput,
+  LookupPaymentResult,
+  RefundPaymentResult,
 } from './gateway.interface';
 
 interface KhaltiInitiateResponse {
@@ -82,45 +85,25 @@ export function createKhaltiAdapter(): GatewayAdapter {
       };
     },
     async confirm(input: ConfirmPaymentInput): Promise<ConfirmPaymentResult> {
-      if (!input.providerRef) {
-        return { state: 'pending', providerRef: '', raw: { message: 'Missing pidx' } };
+      const result = await lookupKhalti(input.providerRef, input.amountNpr);
+      if (result.state === 'paid') {
+        return { state: 'paid', providerRef: result.providerRef, raw: result.raw };
       }
-
-      let raw: KhaltiLookupResponse;
-      try {
-        raw = await khaltiCall<KhaltiLookupResponse>('/epayment/lookup/', {
-          pidx: input.providerRef,
-        });
-      } catch (error) {
-        return {
-          state: 'pending',
-          providerRef: input.providerRef,
-          raw: { error: (error as Error).message },
-        };
+      if (result.state === 'failed') {
+        return { state: 'failed', providerRef: result.providerRef, raw: result.raw };
       }
-
-      const status = (raw.status ?? '').toLowerCase();
-      if (status === 'completed') {
-        const paidAmount = Number(raw.total_amount) / 100;
-        if (!Number.isFinite(paidAmount) || Math.abs(paidAmount - input.amountNpr) > 0.01) {
-          return {
-            state: 'failed',
-            providerRef: input.providerRef,
-            raw: { message: 'Paid amount does not match the booking total.', raw },
-          };
-        }
-        return {
-          state: 'paid',
-          providerRef: raw.transaction_id ?? input.providerRef,
-          raw,
-        };
-      }
-
-      if (['expired', 'user canceled', 'canceled'].includes(status)) {
-        return { state: 'failed', providerRef: input.providerRef, raw };
-      }
-
-      return { state: 'pending', providerRef: input.providerRef, raw };
+      return { state: 'pending', providerRef: result.providerRef, raw: result.raw };
+    },
+    async lookup(input: LookupPaymentInput): Promise<LookupPaymentResult> {
+      return lookupKhalti(input.providerRef, input.amountNpr);
+    },
+    async refund(): Promise<RefundPaymentResult> {
+      // Merchant refunds are issued from the Khalti merchant dashboard until a
+      // merchant account with refund permissions is provisioned.
+      throw serviceUnavailable(
+        'KHALTI_REFUND_UNSUPPORTED',
+        'Khalti refunds must be issued from the Khalti merchant panel.',
+      );
     },
     // Khalti webhooks are trusted only after an authenticated lookup call, which
     // confirm() performs, so a payload signature is not required here.
@@ -128,4 +111,59 @@ export function createKhaltiAdapter(): GatewayAdapter {
       return true;
     },
   };
+}
+
+async function lookupKhalti(
+  providerRef: string | null,
+  amountNpr: number,
+): Promise<LookupPaymentResult> {
+  if (!providerRef) {
+    return {
+      state: 'pending',
+      providerRef: '',
+      amountNpr: null,
+      raw: { message: 'Missing pidx' },
+    };
+  }
+
+  let raw: KhaltiLookupResponse;
+  try {
+    raw = await khaltiCall<KhaltiLookupResponse>('/epayment/lookup/', {
+      pidx: providerRef,
+    });
+  } catch (error) {
+    return {
+      state: 'pending',
+      providerRef,
+      amountNpr: null,
+      raw: { error: (error as Error).message },
+    };
+  }
+
+  const status = (raw.status ?? '').toLowerCase();
+  const reported = Number(raw.total_amount) / 100;
+  const paidAmount = Number.isFinite(reported) ? reported : null;
+
+  if (status === 'completed') {
+    if (paidAmount === null || Math.abs(paidAmount - amountNpr) > 0.01) {
+      return {
+        state: 'failed',
+        providerRef,
+        amountNpr: paidAmount,
+        raw: { message: 'Paid amount does not match the booking total.', raw },
+      };
+    }
+    return {
+      state: 'paid',
+      providerRef: raw.transaction_id ?? providerRef,
+      amountNpr: paidAmount,
+      raw,
+    };
+  }
+
+  if (['expired', 'user canceled', 'canceled'].includes(status)) {
+    return { state: 'failed', providerRef, amountNpr: paidAmount, raw };
+  }
+
+  return { state: 'pending', providerRef, amountNpr: paidAmount, raw };
 }

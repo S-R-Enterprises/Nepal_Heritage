@@ -1,0 +1,19 @@
+{
+  "name": "@nepal-heritage/api-spec",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenAPI contract for the Nepal Heritage API and mobile app",
+  "license": "UNLICENSED",
+  "scripts": {
+    "lint": "npx @redocly/cli lint openapi.yaml",
+    "bundle": "npx @redocly/cli bundle openapi.yaml -o dist/openapi.bundle.yaml",
+    "mock": "prism mock openapi.yaml -p 4010",
+    "types": "openapi-typescript openapi.yaml -o generated/api-types.ts",
+    "dart": "openapi-generator-cli generate -i openapi.yaml -g dart-dio -o ../mobile/lib/generated/api"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^1.34.0",
+    "@stoplight/prism-cli": "^5.12.0",
+    "openapi-typescript": "^7.4.0"
+  }
+}
