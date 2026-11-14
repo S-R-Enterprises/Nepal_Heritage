@@ -15,10 +15,10 @@ export async function search(lang: AppLanguage, input: SearchInput) {
       where: {
         active: true,
         OR: [
-          { name: { contains: q } },
-          { nameNe: { contains: q } },
-          { description: { contains: q } },
-          { address: { contains: q } },
+          { name: { contains: q, mode: 'insensitive' } },
+          { nameNe: { contains: q, mode: 'insensitive' } },
+          { description: { contains: q, mode: 'insensitive' } },
+          { address: { contains: q, mode: 'insensitive' } },
         ],
       },
       include: { photos: { orderBy: { sortOrder: 'asc' }, take: 1 } },
@@ -42,10 +42,10 @@ export async function search(lang: AppLanguage, input: SearchInput) {
       where: {
         active: true,
         OR: [
-          { name: { contains: q } },
-          { nameNe: { contains: q } },
-          { region: { contains: q } },
-          { description: { contains: q } },
+          { name: { contains: q, mode: 'insensitive' } },
+          { nameNe: { contains: q, mode: 'insensitive' } },
+          { region: { contains: q, mode: 'insensitive' } },
+          { description: { contains: q, mode: 'insensitive' } },
         ],
       },
       orderBy: { name: 'asc' },
@@ -68,10 +68,10 @@ export async function search(lang: AppLanguage, input: SearchInput) {
       where: {
         active: true,
         OR: [
-          { name: { contains: q } },
-          { nameNe: { contains: q } },
-          { description: { contains: q } },
-          { city: { contains: q } },
+          { name: { contains: q, mode: 'insensitive' } },
+          { nameNe: { contains: q, mode: 'insensitive' } },
+          { description: { contains: q, mode: 'insensitive' } },
+          { city: { contains: q, mode: 'insensitive' } },
         ],
       },
       orderBy: { startDate: 'asc' },

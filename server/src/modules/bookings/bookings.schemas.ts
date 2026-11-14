@@ -9,9 +9,7 @@ const bookingItem = z
 
 export const createBookingSchema = z
   .object({
-    visitDate: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD for the visit date.'),
+    visitDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD for the visit date.'),
     items: z.array(bookingItem).min(1).max(4),
   })
   .strict()

@@ -7,8 +7,5 @@ export function canManageSite(
   ownedSiteIds: readonly bigint[],
   siteId: bigint,
 ): boolean {
-  return (
-    role === 'admin' ||
-    (role === 'operator' && ownedSiteIds.some((id) => id === siteId))
-  );
+  return role === 'admin' || (role === 'operator' && ownedSiteIds.some((id) => id === siteId));
 }

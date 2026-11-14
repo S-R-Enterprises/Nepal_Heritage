@@ -1,12 +1,12 @@
-// Nepal Heritage: Prisma schema for MySQL 8 (23 tables)
+// Nepal Heritage: Prisma schema for PostgreSQL 15+ (23 tables)
 //
 // Target: Prisma 6 (npm i -D prisma@6 && npm i @prisma/client@6)
 // Place this file at apps/api/prisma/schema.prisma and set DATABASE_URL, for example:
-//   DATABASE_URL="mysql://app_user:password@localhost:3306/nepal_heritage"
+//   DATABASE_URL="postgresql://app_user:password@localhost:5432/nepal_heritage?schema=public"
 //
 // Conventions
-// - Tables and columns are snake_case in MySQL (@@map and @map); fields are camelCase in TypeScript.
-// - Ids are BIGINT UNSIGNED. Prisma returns them as BigInt, which JSON.stringify cannot print.
+// - Tables and columns are snake_case in PostgreSQL (@@map and @map); fields are camelCase in TypeScript.
+// - Ids are BIGINT identity columns. Prisma returns them as BigInt, which JSON.stringify cannot print.
 //   Add this once in app.ts: (BigInt.prototype as any).toJSON = function () { return Number(this); };
 // - Money is DECIMAL(10,2) in NPR. Times are stored in UTC.
 // - xp_events.source_id points at a visit, gem or other record depending on type, so it has no foreign key.
@@ -16,12 +16,12 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 // ---------------------------------------------------------------------------
-// Enums (stored as MySQL ENUM columns)
+// Enums (stored as PostgreSQL enum types)
 // ---------------------------------------------------------------------------
 
 enum UserRole {
@@ -117,7 +117,7 @@ enum XpType {
 // ---------------------------------------------------------------------------
 
 model User {
-  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  id               BigInt    @id @default(autoincrement())
   firebaseUid      String    @unique @map("firebase_uid") @db.VarChar(128)
   name             String    @db.VarChar(120)
   email            String    @unique @db.VarChar(255)
@@ -148,8 +148,8 @@ model User {
 }
 
 model DeviceToken {
-  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  userId    BigInt   @map("user_id") @db.UnsignedBigInt
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt   @map("user_id")
   fcmToken  String   @unique @map("fcm_token") @db.VarChar(255)
   platform  Platform
   createdAt DateTime @default(now()) @map("created_at")
@@ -161,8 +161,8 @@ model DeviceToken {
 }
 
 model OperatorSite {
-  userId    BigInt   @map("user_id") @db.UnsignedBigInt
-  siteId    BigInt   @map("site_id") @db.UnsignedBigInt
+  userId    BigInt   @map("user_id")
+  siteId    BigInt   @map("site_id")
   createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -178,7 +178,7 @@ model OperatorSite {
 // ---------------------------------------------------------------------------
 
 model Site {
-  id            BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  id            BigInt   @id @default(autoincrement())
   name          String   @db.VarChar(160)
   nameNe        String?  @map("name_ne") @db.VarChar(160)
   description   String   @db.Text
@@ -199,13 +199,13 @@ model Site {
   operatorSites OperatorSite[]
 
   @@index([active])
-  @@fulltext([name, description])
+  @@index([name])
   @@map("sites")
 }
 
 model SitePhoto {
-  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  siteId    BigInt   @map("site_id") @db.UnsignedBigInt
+  id        BigInt   @id @default(autoincrement())
+  siteId    BigInt   @map("site_id")
   url       String   @db.VarChar(500)
   sortOrder Int      @default(0) @map("sort_order")
   createdAt DateTime @default(now()) @map("created_at")
@@ -217,11 +217,11 @@ model SitePhoto {
 }
 
 model Hotel {
-  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
-  siteId          BigInt    @map("site_id") @db.UnsignedBigInt
+  id              BigInt    @id @default(autoincrement())
+  siteId          BigInt    @map("site_id")
   name            String    @db.VarChar(160)
   hotelType       HotelType @map("hotel_type")
-  starGrade       Int?      @map("star_grade") @db.TinyInt
+  starGrade       Int?      @map("star_grade") @db.SmallInt
   locallyOwned    Boolean   @default(false) @map("locally_owned")
   sponsored       Boolean   @default(false)
   licenseVerified Boolean   @default(false) @map("license_verified")
@@ -236,14 +236,14 @@ model Hotel {
 }
 
 model Route {
-  id            BigInt     @id @default(autoincrement()) @db.UnsignedBigInt
+  id            BigInt     @id @default(autoincrement())
   name          String     @db.VarChar(160)
   nameNe        String?    @map("name_ne") @db.VarChar(160)
   region        String     @db.VarChar(80)
   difficulty    Difficulty
   durationDays  Int        @map("duration_days")
   description   String     @db.Text
-  nearestSiteId BigInt?    @map("nearest_site_id") @db.UnsignedBigInt
+  nearestSiteId BigInt?    @map("nearest_site_id")
   active        Boolean    @default(true)
   createdAt     DateTime   @default(now()) @map("created_at")
 
@@ -255,7 +255,7 @@ model Route {
 }
 
 model Event {
-  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  id             BigInt    @id @default(autoincrement())
   name           String    @db.VarChar(160)
   nameNe         String?   @map("name_ne") @db.VarChar(160)
   description    String    @db.Text
@@ -275,8 +275,8 @@ model Event {
 }
 
 model EventDay {
-  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  eventId   BigInt   @map("event_id") @db.UnsignedBigInt
+  id        BigInt   @id @default(autoincrement())
+  eventId   BigInt   @map("event_id")
   dayNumber Int      @map("day_number")
   date      DateTime @db.Date
   title     String   @db.VarChar(160)
@@ -294,8 +294,8 @@ model EventDay {
 }
 
 model Gem {
-  id          BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
-  submittedBy BigInt      @map("submitted_by") @db.UnsignedBigInt
+  id          BigInt      @id @default(autoincrement())
+  submittedBy BigInt      @map("submitted_by")
   name        String      @db.VarChar(160)
   description String      @db.Text
   category    GemCategory
@@ -303,7 +303,7 @@ model Gem {
   longitude   Decimal     @db.Decimal(9, 6)
   status      GemStatus   @default(pending)
   reviewNote  String?     @map("review_note") @db.VarChar(500)
-  reviewedBy  BigInt?     @map("reviewed_by") @db.UnsignedBigInt
+  reviewedBy  BigInt?     @map("reviewed_by")
   reviewedAt  DateTime?   @map("reviewed_at")
   createdAt   DateTime    @default(now()) @map("created_at")
 
@@ -318,8 +318,8 @@ model Gem {
 }
 
 model GemPhoto {
-  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  gemId     BigInt   @map("gem_id") @db.UnsignedBigInt
+  id        BigInt   @id @default(autoincrement())
+  gemId     BigInt   @map("gem_id")
   url       String   @db.VarChar(500)
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -334,8 +334,8 @@ model GemPhoto {
 // ---------------------------------------------------------------------------
 
 model TicketType {
-  id            BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
-  siteId        BigInt         @map("site_id") @db.UnsignedBigInt
+  id            BigInt         @id @default(autoincrement())
+  siteId        BigInt         @map("site_id")
   name          String         @db.VarChar(120)
   category      TicketCategory
   priceNpr      Decimal        @map("price_npr") @db.Decimal(10, 2)
@@ -351,8 +351,8 @@ model TicketType {
 }
 
 model Booking {
-  id            BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
-  userId        BigInt        @map("user_id") @db.UnsignedBigInt
+  id            BigInt        @id @default(autoincrement())
+  userId        BigInt        @map("user_id")
   status        BookingStatus @default(pending)
   visitDate     DateTime      @map("visit_date") @db.Date
   totalNpr      Decimal       @map("total_npr") @db.Decimal(10, 2)
@@ -371,9 +371,9 @@ model Booking {
 }
 
 model BookingItem {
-  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  bookingId    BigInt   @map("booking_id") @db.UnsignedBigInt
-  ticketTypeId BigInt   @map("ticket_type_id") @db.UnsignedBigInt
+  id           BigInt   @id @default(autoincrement())
+  bookingId    BigInt   @map("booking_id")
+  ticketTypeId BigInt   @map("ticket_type_id")
   quantity     Int
   unitPriceNpr Decimal  @map("unit_price_npr") @db.Decimal(10, 2)
   createdAt    DateTime @default(now()) @map("created_at")
@@ -388,8 +388,8 @@ model BookingItem {
 }
 
 model Payment {
-  id             BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
-  bookingId      BigInt        @map("booking_id") @db.UnsignedBigInt
+  id             BigInt        @id @default(autoincrement())
+  bookingId      BigInt        @map("booking_id")
   gateway        Gateway
   gatewayTxnId   String?       @unique @map("gateway_txn_id") @db.VarChar(100)
   idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(64)
@@ -406,8 +406,8 @@ model Payment {
 }
 
 model PaymentEvent {
-  id             BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  paymentId      BigInt   @map("payment_id") @db.UnsignedBigInt
+  id             BigInt   @id @default(autoincrement())
+  paymentId      BigInt   @map("payment_id")
   eventType      String   @map("event_type") @db.VarChar(60)
   payloadHash    String   @map("payload_hash") @db.VarChar(64)
   rawPayload     Json     @map("raw_payload") // restrict access; set a retention period
@@ -421,13 +421,13 @@ model PaymentEvent {
 }
 
 model Ticket {
-  id            BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
-  bookingItemId BigInt       @map("booking_item_id") @db.UnsignedBigInt
+  id            BigInt       @id @default(autoincrement())
+  bookingItemId BigInt       @map("booking_item_id")
   qrToken       String       @unique @map("qr_token") @db.Char(64)
   status        TicketStatus @default(valid)
   validForDate  DateTime     @map("valid_for_date") @db.Date
   usedAt        DateTime?    @map("used_at")
-  scannedBy     BigInt?      @map("scanned_by") @db.UnsignedBigInt
+  scannedBy     BigInt?      @map("scanned_by")
   createdAt     DateTime     @default(now()) @map("created_at")
 
   bookingItem BookingItem @relation(fields: [bookingItemId], references: [id], onDelete: Restrict)
@@ -444,10 +444,10 @@ model Ticket {
 // ---------------------------------------------------------------------------
 
 model Visit {
-  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  userId    BigInt   @map("user_id") @db.UnsignedBigInt
-  siteId    BigInt   @map("site_id") @db.UnsignedBigInt
-  ticketId  BigInt   @unique @map("ticket_id") @db.UnsignedBigInt
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt   @map("user_id")
+  siteId    BigInt   @map("site_id")
+  ticketId  BigInt   @unique @map("ticket_id")
   visitedAt DateTime @default(now()) @map("visited_at")
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -460,10 +460,10 @@ model Visit {
 }
 
 model XpEvent {
-  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  userId    BigInt   @map("user_id") @db.UnsignedBigInt
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt   @map("user_id")
   type      XpType
-  sourceId  BigInt   @map("source_id") @db.UnsignedBigInt
+  sourceId  BigInt   @map("source_id")
   points    Int
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -486,7 +486,7 @@ model Level {
 }
 
 model Badge {
-  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  id          BigInt   @id @default(autoincrement())
   code        String   @unique @db.VarChar(40)
   name        String   @db.VarChar(80)
   description String   @db.VarChar(255)
@@ -499,8 +499,8 @@ model Badge {
 }
 
 model UserBadge {
-  userId   BigInt   @map("user_id") @db.UnsignedBigInt
-  badgeId  BigInt   @map("badge_id") @db.UnsignedBigInt
+  userId   BigInt   @map("user_id")
+  badgeId  BigInt   @map("badge_id")
   earnedAt DateTime @default(now()) @map("earned_at")
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -512,11 +512,11 @@ model UserBadge {
 }
 
 model AuditLog {
-  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  actorId    BigInt?  @map("actor_id") @db.UnsignedBigInt
+  id         BigInt   @id @default(autoincrement())
+  actorId    BigInt?  @map("actor_id")
   action     String   @db.VarChar(60)
   targetType String   @map("target_type") @db.VarChar(40)
-  targetId   BigInt   @map("target_id") @db.UnsignedBigInt
+  targetId   BigInt   @map("target_id")
   details    Json?
   createdAt  DateTime @default(now()) @map("created_at")
 

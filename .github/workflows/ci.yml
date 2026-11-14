@@ -39,8 +39,6 @@ jobs:
           node-version: 22
       - name: Lint the API contract
         run: npx --yes @redocly/cli@latest lint packages/api-spec/openapi.yaml
-      - name: Check the contract is valid JSON/YAML
-        run: node -e "const fs=require('fs');const yaml=require('yaml');yaml.parse(fs.readFileSync('packages/api-spec/openapi.yaml','utf8'));console.log('openapi.yaml parsed')"
 
   flutter:
     name: Flutter analyze and tests

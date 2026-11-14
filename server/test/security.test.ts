@@ -11,7 +11,7 @@ import { newQrToken, signQrToken, verifyQrToken } from '../src/common/utils/qr';
 import { verifyEsewaSignature } from '../src/modules/payments/gateways/esewa.adapter';
 
 const validBase = {
-  DATABASE_URL: 'mysql://user:pass@localhost:3306/nepal_heritage',
+  DATABASE_URL: 'postgresql://user:pass@localhost:5432/nepal_heritage',
 };
 
 function parseEnv(overrides: Record<string, unknown>) {
@@ -21,9 +21,13 @@ function parseEnv(overrides: Record<string, unknown>) {
 function roleError(role: UserRole | undefined, required: UserRole[]) {
   let captured: unknown;
   const req = { user: role ? { role } : undefined } as Request;
-  requireRole(...required)(req, {} as Response, ((error?: unknown) => {
-    captured = error;
-  }) as NextFunction);
+  requireRole(...required)(
+    req,
+    {} as Response,
+    ((error?: unknown) => {
+      captured = error;
+    }) as NextFunction,
+  );
   return captured;
 }
 
@@ -32,9 +36,13 @@ function idempotencyError(header?: string) {
   const req = {
     header: (name: string) => (name === 'idempotency-key' ? header : undefined),
   } as unknown as Request;
-  readIdempotencyKey(req, {} as Response, ((error?: unknown) => {
-    captured = error;
-  }) as NextFunction);
+  readIdempotencyKey(
+    req,
+    {} as Response,
+    ((error?: unknown) => {
+      captured = error;
+    }) as NextFunction,
+  );
   return captured;
 }
 
@@ -149,9 +157,9 @@ describe('production environment guards', () => {
   });
 
   it('requires HTTPS API and CORS origins', () => {
-    expect(parseEnv({ ...production, PUBLIC_API_URL: 'http://localhost:8080/api/v1' }).success).toBe(
-      false,
-    );
+    expect(
+      parseEnv({ ...production, PUBLIC_API_URL: 'http://localhost:8080/api/v1' }).success,
+    ).toBe(false);
     expect(parseEnv({ ...production, CORS_ORIGINS: 'http://localhost:5173' }).success).toBe(false);
   });
 

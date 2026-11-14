@@ -112,8 +112,7 @@ export async function initiatePayment(
     );
   }
 
-  const key =
-    idempotencyKey ?? `pay_${booking.id.toString()}_${randomBytes(8).toString('hex')}`;
+  const key = idempotencyKey ?? `pay_${booking.id.toString()}_${randomBytes(8).toString('hex')}`;
   const amountNpr = Number(booking.totalNpr);
 
   const payment = await prisma.payment.create({
@@ -162,10 +161,7 @@ export async function initiatePayment(
 }
 
 /** Runs in one transaction: payment success, booking paid and QR tickets. */
-async function finalizePayment(
-  paymentId: bigint,
-  providerRef: string,
-): Promise<bigint> {
+async function finalizePayment(paymentId: bigint, providerRef: string): Promise<bigint> {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM payments WHERE id = ${paymentId} FOR UPDATE`;
 
@@ -222,11 +218,7 @@ async function finalizePayment(
   });
 }
 
-export async function confirmPayment(
-  user: AuthenticatedUser,
-  gateway: Gateway,
-  paymentId: bigint,
-) {
+export async function confirmPayment(user: AuthenticatedUser, gateway: Gateway, paymentId: bigint) {
   const payment = await prisma.payment.findFirst({
     where: { id: paymentId, gateway, booking: { userId: user.id } },
     include: { booking: true },
@@ -329,13 +321,7 @@ export async function handlePaymentWebhook(
 
   const adapter = gatewayAdapter(gateway);
   const signatureValid = adapter.verifyWebhook ? adapter.verifyWebhook(payload) : true;
-  await logPaymentEvent(
-    payment.id,
-    'webhook',
-    payload,
-    signatureValid,
-    rawBody,
-  );
+  await logPaymentEvent(payment.id, 'webhook', payload, signatureValid, rawBody);
 
   if (!signatureValid) {
     return { received: true, processed: false, reason: 'invalid_signature' };

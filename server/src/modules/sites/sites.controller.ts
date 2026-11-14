@@ -18,12 +18,16 @@ export const sites = asyncHandler(async (req: Request, res: Response) => {
 
 export const siteDetail = asyncHandler(async (req: Request, res: Response) => {
   const user = requireUser(req);
-  res.json({ data: await getSite(req.params.id as unknown as bigint, user.countryCode, languageFrom(req)) });
+  res.json({
+    data: await getSite(req.params.id as unknown as bigint, user.countryCode, languageFrom(req)),
+  });
 });
 
 export const ticketTypes = asyncHandler(async (req: Request, res: Response) => {
   const user = requireUser(req);
-  res.json({ data: await getSiteTicketTypes(req.params.id as unknown as bigint, user.countryCode) });
+  res.json({
+    data: await getSiteTicketTypes(req.params.id as unknown as bigint, user.countryCode),
+  });
 });
 
 export const hotels = asyncHandler(async (req: Request, res: Response) => {

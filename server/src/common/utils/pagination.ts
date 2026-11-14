@@ -20,9 +20,8 @@ export function parsePagination(req: Request): Pagination {
   const rawSize = Number.parseInt(String(req.query.pageSize ?? DEFAULT_PAGE_SIZE), 10);
 
   const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
-  const pageSize = Number.isFinite(rawSize) && rawSize > 0
-    ? Math.min(rawSize, MAX_PAGE_SIZE)
-    : DEFAULT_PAGE_SIZE;
+  const pageSize =
+    Number.isFinite(rawSize) && rawSize > 0 ? Math.min(rawSize, MAX_PAGE_SIZE) : DEFAULT_PAGE_SIZE;
 
   return { page, pageSize, skip: (page - 1) * pageSize, take: pageSize };
 }

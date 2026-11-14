@@ -1,0 +1,42 @@
+# Render Blueprint for the Nepal Heritage API (native Node runtime).
+# Deploy from the repository root: https://render.com/docs/blueprint-spec
+#
+# Docker is NOT required on your machine. Render installs Node and builds in the
+# cloud. This blueprint uses an existing Render PostgreSQL database; paste its
+# internal connection string into DATABASE_URL when Render prompts for it.
+#
+# After the first deploy, replace the placeholder PUBLIC_API_URL/CORS_ORIGINS
+# values if Render assigns a different service URL. FIREBASE_SERVICE_ACCOUNT is
+# the service-account JSON on a single line and must be supplied in the dashboard.
+services:
+  - type: web
+    name: nepal-heritage-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npm run start:prod
+    plan: free
+    region: singapore
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        value: mind-sathi-71fee
+      - key: PUBLIC_API_URL
+        value: https://nepal-heritage-api.onrender.com/api/v1
+      - key: CORS_ORIGINS
+        value: https://nepal-heritage-api.onrender.com
+      - key: QR_HMAC_SECRET
+        generateValue: true
+      - key: PAYMENTS_MODE
+        value: mock
+      - key: SENTRY_DSN
+        sync: false
