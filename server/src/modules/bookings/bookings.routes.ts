@@ -6,16 +6,7 @@ import { bookingIdParams, bookingListQuery, createBookingSchema } from './bookin
 
 export const bookingsRoutes = Router();
 
-bookingsRoutes.post(
-  '/bookings',
-  readIdempotencyKey,
-  validate(createBookingSchema),
-  create,
-);
+bookingsRoutes.post('/bookings', readIdempotencyKey, validate(createBookingSchema), create);
 bookingsRoutes.get('/me/bookings', validate(bookingListQuery, 'query'), mine);
 bookingsRoutes.get('/bookings/:id', validate(bookingIdParams, 'params'), detail);
-bookingsRoutes.post(
-  '/bookings/:id/cancel',
-  validate(bookingIdParams, 'params'),
-  cancel,
-);
+bookingsRoutes.post('/bookings/:id/cancel', validate(bookingIdParams, 'params'), cancel);

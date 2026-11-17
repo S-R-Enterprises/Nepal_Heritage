@@ -98,10 +98,7 @@ function parseVisitDate(value: string): Date {
   const latest = new Date(today);
   latest.setUTCDate(latest.getUTCDate() + MAX_ADVANCE_DAYS);
   if (date > latest) {
-    throw badRequest(
-      'VISIT_DATE_TOO_FAR',
-      `Bookings open ${MAX_ADVANCE_DAYS} days in advance.`,
-    );
+    throw badRequest('VISIT_DATE_TOO_FAR', `Bookings open ${MAX_ADVANCE_DAYS} days in advance.`);
   }
 
   return date;
@@ -171,10 +168,7 @@ export async function createBooking(
     input.items.map((item) => byId.get(item.ticketTypeId.toString())!.siteId.toString()),
   );
   if (siteIds.size !== 1) {
-    throw badRequest(
-      'MULTIPLE_SITES',
-      'Book tickets for one heritage site at a time.',
-    );
+    throw badRequest('MULTIPLE_SITES', 'Book tickets for one heritage site at a time.');
   }
 
   const totalNpr = input.items.reduce((sum, item) => {
@@ -266,7 +260,11 @@ export async function listMyBookings(
     prisma.booking.count({ where: { userId } }),
   ]);
 
-  return paginated(rows.map((row) => mapBooking(row, lang)), pagination, total);
+  return paginated(
+    rows.map((row) => mapBooking(row, lang)),
+    pagination,
+    total,
+  );
 }
 
 export async function getBooking(

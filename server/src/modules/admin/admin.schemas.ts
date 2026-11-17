@@ -6,6 +6,7 @@ const idParams = z.object({
 });
 
 export const adminGemIdParams = idParams;
+export const adminBookingIdParams = idParams;
 export const adminPaymentIdParams = idParams;
 export const adminUserIdParams = idParams;
 export const adminHotelIdParams = idParams;
@@ -30,14 +31,14 @@ export const adminBookingQuery = z.object({
   page: z.coerce.number().int().positive().optional(),
   pageSize: z.coerce.number().int().positive().max(50).optional(),
   q: z.string().trim().max(120).optional(),
-  status: z
-    .enum(['pending', 'paid', 'cancelled', 'expired', 'refunded'])
-    .optional(),
+  status: z.enum(['pending', 'paid', 'cancelled', 'expired', 'refunded']).optional(),
 });
 
 export const refundPaymentSchema = z.object({
   reason: z.string().trim().min(3).max(300),
 });
+
+export const refundBookingSchema = refundPaymentSchema;
 
 export const adminUserQuery = z.object({
   page: z.coerce.number().int().positive().optional(),
@@ -219,7 +220,7 @@ export const updateEventDaySchema = z
 export const createEventSchema = z
   .object({
     ...eventFields,
-    days: z.array(eventDayFields).max(60).optional(),
+    days: z.array(z.object(eventDayFields)).max(60).optional(),
   })
   .refine((value) => value.startDate <= value.endDate, {
     message: 'endDate must be on or after startDate.',

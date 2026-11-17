@@ -23,10 +23,7 @@ interface EsewaStatusResponse {
 
 function productCode(): string {
   if (!env.ESEWA_MERCHANT_ID || !env.ESEWA_SECRET) {
-    throw serviceUnavailable(
-      'ESEWA_NOT_CONFIGURED',
-      'eSewa is not configured on this server yet.',
-    );
+    throw serviceUnavailable('ESEWA_NOT_CONFIGURED', 'eSewa is not configured on this server yet.');
   }
   return env.ESEWA_MERCHANT_ID;
 }
@@ -39,11 +36,7 @@ function signatureMessage(amount: string, transactionUuid: string, code: string)
   return `total_amount=${amount},transaction_uuid=${transactionUuid},product_code=${code}`;
 }
 
-export function signEsewaPayload(
-  amount: string,
-  transactionUuid: string,
-  code: string,
-): string {
+export function signEsewaPayload(amount: string, transactionUuid: string, code: string): string {
   return createHmac('sha256', env.ESEWA_SECRET ?? '')
     .update(signatureMessage(amount, transactionUuid, code))
     .digest('base64');
@@ -52,10 +45,7 @@ export function signEsewaPayload(
 export function checkoutToken(paymentId: bigint): string {
   const secret = env.ESEWA_SECRET ?? env.QR_HMAC_SECRET;
   if (!secret) {
-    throw serviceUnavailable(
-      'ESEWA_NOT_CONFIGURED',
-      'eSewa is not configured on this server yet.',
-    );
+    throw serviceUnavailable('ESEWA_NOT_CONFIGURED', 'eSewa is not configured on this server yet.');
   }
   return createHmac('sha256', secret).update(`checkout:${paymentId}`).digest('hex');
 }

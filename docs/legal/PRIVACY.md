@@ -43,7 +43,7 @@ We do not sell personal data. We do not use your data for third-party advertisin
   support you.
 - **Payment gateways** (eSewa, Khalti): booking reference and amount, so the
   payment can be completed and verified.
-- **Infrastructure providers**: hosting, MySQL, object storage, crash reporting
+- **Infrastructure providers**: hosting, PostgreSQL, object storage, crash reporting
   and email/push delivery, under contract and only as needed.
 - **Authorities**: when required by law or to investigate fraud or a threat to
   safety.

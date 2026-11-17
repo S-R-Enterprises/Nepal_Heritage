@@ -60,10 +60,7 @@ export async function listGems(query: GemQuery, pagination: Pagination) {
     ...(query.category ? { category: query.category } : {}),
     ...(query.q
       ? {
-          OR: [
-            { name: { contains: query.q } },
-            { description: { contains: query.q } },
-          ],
+          OR: [{ name: { contains: query.q } }, { description: { contains: query.q } }],
         }
       : {}),
   };

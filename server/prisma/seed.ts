@@ -1,5 +1,5 @@
 /**
- * Nepal Heritage: development seed (Prisma 6, MySQL)
+ * Nepal Heritage: development seed (Prisma 6, PostgreSQL)
  *
  * Put this file at apps/api/prisma/seed.ts and add to apps/api/package.json:
  *   "prisma": { "seed": "tsx prisma/seed.ts" }
@@ -86,7 +86,8 @@ function levelFor(totalXp: number): number {
 const DAY_MS = 86_400_000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY_MS);
 const addMinutes = (d: Date, n: number) => new Date(d.getTime() + n * 60_000);
-const dateOnly = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+const dateOnly = (d: Date) =>
+  new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 const parseDay = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const timeOfDay = (hhmm: string) => new Date(`1970-01-01T${hhmm}:00.000Z`);
 const daysAgo = (n: number, hour = 10) => {
@@ -132,7 +133,13 @@ const SITES: SiteSeed[] = [
     address: 'Patan, Lalitpur',
     heritageType: 'durbar_square',
     hotels: [
-      { name: '[Sample] Patan Heritage Boutique', hotelType: 'heritage_boutique', locallyOwned: true, sponsored: true, licenseVerified: true },
+      {
+        name: '[Sample] Patan Heritage Boutique',
+        hotelType: 'heritage_boutique',
+        locallyOwned: true,
+        sponsored: true,
+        licenseVerified: true,
+      },
       { name: '[Sample] Durbar Lodge', hotelType: 'lodge', locallyOwned: true },
     ],
   },
@@ -147,7 +154,12 @@ const SITES: SiteSeed[] = [
     address: 'Basantapur, Kathmandu',
     heritageType: 'durbar_square',
     hotels: [
-      { name: '[Sample] Valley View Hotel', hotelType: 'star', starGrade: 5, licenseVerified: true },
+      {
+        name: '[Sample] Valley View Hotel',
+        hotelType: 'star',
+        starGrade: 5,
+        licenseVerified: true,
+      },
       { name: '[Sample] Basantapur Guest Inn', hotelType: 'tourist_standard', locallyOwned: true },
     ],
   },
@@ -161,7 +173,14 @@ const SITES: SiteSeed[] = [
     longitude: 85.428,
     address: 'Bhaktapur',
     heritageType: 'durbar_square',
-    hotels: [{ name: '[Sample] Newar Homestay Bhaktapur', hotelType: 'homestay', locallyOwned: true, licenseVerified: true }],
+    hotels: [
+      {
+        name: '[Sample] Newar Homestay Bhaktapur',
+        hotelType: 'homestay',
+        locallyOwned: true,
+        licenseVerified: true,
+      },
+    ],
   },
   {
     key: 'swayambhunath',
@@ -173,7 +192,9 @@ const SITES: SiteSeed[] = [
     longitude: 85.2904,
     address: 'Swayambhu, Kathmandu',
     heritageType: 'stupa',
-    hotels: [{ name: '[Sample] Stupa Guest House', hotelType: 'tourist_standard', locallyOwned: true }],
+    hotels: [
+      { name: '[Sample] Stupa Guest House', hotelType: 'tourist_standard', locallyOwned: true },
+    ],
   },
   {
     key: 'boudhanath',
@@ -218,18 +239,59 @@ const SITES: SiteSeed[] = [
 // ---------------------------------------------------------------------------
 
 const ROUTES = [
-  { name: 'Shivapuri Day Hike', region: 'Kathmandu Valley', difficulty: 'easy', durationDays: 1, nearestSiteKey: null as string | null,
-    description: 'A forest day hike on the northern rim of the valley, with views over Kathmandu on clear days.' },
-  { name: 'Nagarkot to Changu Narayan Hike', region: 'Kathmandu Valley', difficulty: 'easy', durationDays: 1, nearestSiteKey: 'changu',
-    description: 'A half-day downhill walk from the Nagarkot ridge through villages to the Changu Narayan temple.' },
-  { name: 'Ghorepani Poon Hill Trek', region: 'Annapurna', difficulty: 'moderate', durationDays: 5, nearestSiteKey: null,
-    description: 'A short Annapurna trek through rhododendron forest, finishing with a sunrise viewpoint over the Himalaya.' },
-  { name: 'Langtang Valley Trek', region: 'Langtang', difficulty: 'moderate', durationDays: 8, nearestSiteKey: null,
-    description: 'A valley trek north of Kathmandu through Tamang villages and high pastures.' },
-  { name: 'Annapurna Base Camp Trek', region: 'Annapurna', difficulty: 'moderate', durationDays: 10, nearestSiteKey: null,
-    description: 'A trek into the Annapurna sanctuary with steady altitude gain and mountain views on all sides.' },
-  { name: 'Everest Base Camp Trek', region: 'Everest (Khumbu)', difficulty: 'hard', durationDays: 14, nearestSiteKey: null,
-    description: 'A long high-altitude trek through Sherpa villages to the foot of Everest. Needs good fitness and time to acclimatize.' },
+  {
+    name: 'Shivapuri Day Hike',
+    region: 'Kathmandu Valley',
+    difficulty: 'easy',
+    durationDays: 1,
+    nearestSiteKey: null as string | null,
+    description:
+      'A forest day hike on the northern rim of the valley, with views over Kathmandu on clear days.',
+  },
+  {
+    name: 'Nagarkot to Changu Narayan Hike',
+    region: 'Kathmandu Valley',
+    difficulty: 'easy',
+    durationDays: 1,
+    nearestSiteKey: 'changu',
+    description:
+      'A half-day downhill walk from the Nagarkot ridge through villages to the Changu Narayan temple.',
+  },
+  {
+    name: 'Ghorepani Poon Hill Trek',
+    region: 'Annapurna',
+    difficulty: 'moderate',
+    durationDays: 5,
+    nearestSiteKey: null,
+    description:
+      'A short Annapurna trek through rhododendron forest, finishing with a sunrise viewpoint over the Himalaya.',
+  },
+  {
+    name: 'Langtang Valley Trek',
+    region: 'Langtang',
+    difficulty: 'moderate',
+    durationDays: 8,
+    nearestSiteKey: null,
+    description: 'A valley trek north of Kathmandu through Tamang villages and high pastures.',
+  },
+  {
+    name: 'Annapurna Base Camp Trek',
+    region: 'Annapurna',
+    difficulty: 'moderate',
+    durationDays: 10,
+    nearestSiteKey: null,
+    description:
+      'A trek into the Annapurna sanctuary with steady altitude gain and mountain views on all sides.',
+  },
+  {
+    name: 'Everest Base Camp Trek',
+    region: 'Everest (Khumbu)',
+    difficulty: 'hard',
+    durationDays: 14,
+    nearestSiteKey: null,
+    description:
+      'A long high-altitude trek through Sherpa villages to the foot of Everest. Needs good fitness and time to acclimatize.',
+  },
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -277,24 +339,44 @@ const EVENTS: EventSeed[] = [
     devStartInDays: 3,
     days: [
       {
-        dayNumber: 1, date: '2026-09-23', title: 'Yosin Thanegu: pole raising', place: 'Hanuman Dhoka, Basantapur',
-        lat: BASANTAPUR.lat, lng: BASANTAPUR.lng,
-        notes: "The festival opens when the ceremonial Yosin pole with Indra's banner is raised in front of Hanuman Dhoka. Expect crowds around Basantapur.",
+        dayNumber: 1,
+        date: '2026-09-23',
+        title: 'Yosin Thanegu: pole raising',
+        place: 'Hanuman Dhoka, Basantapur',
+        lat: BASANTAPUR.lat,
+        lng: BASANTAPUR.lng,
+        notes:
+          "The festival opens when the ceremonial Yosin pole with Indra's banner is raised in front of Hanuman Dhoka. Expect crowds around Basantapur.",
       },
       {
-        dayNumber: 3, date: '2026-09-25', title: 'Kwaneya: first chariot procession', place: 'Basantapur, Maru, Jaisidewal, Lagan',
-        lat: BASANTAPUR.lat, lng: BASANTAPUR.lng,
-        notes: 'The chariots of Kumari, Ganesh and Bhairav are pulled through the lower (downtown) part of the old city. Expect large crowds and closed streets along the route.',
+        dayNumber: 3,
+        date: '2026-09-25',
+        title: 'Kwaneya: first chariot procession',
+        place: 'Basantapur, Maru, Jaisidewal, Lagan',
+        lat: BASANTAPUR.lat,
+        lng: BASANTAPUR.lng,
+        notes:
+          'The chariots of Kumari, Ganesh and Bhairav are pulled through the lower (downtown) part of the old city. Expect large crowds and closed streets along the route.',
       },
       {
-        dayNumber: 4, date: '2026-09-26', title: 'Thaneya: second chariot procession', place: 'Basantapur, Asan, Kel Tol, Indra Chowk',
-        lat: BASANTAPUR.lat, lng: BASANTAPUR.lng,
-        notes: 'The uptown route runs through Asan and Indra Chowk and returns to Basantapur. Expect large crowds and closed streets along the route.',
+        dayNumber: 4,
+        date: '2026-09-26',
+        title: 'Thaneya: second chariot procession',
+        place: 'Basantapur, Asan, Kel Tol, Indra Chowk',
+        lat: BASANTAPUR.lat,
+        lng: BASANTAPUR.lng,
+        notes:
+          'The uptown route runs through Asan and Indra Chowk and returns to Basantapur. Expect large crowds and closed streets along the route.',
       },
       {
-        dayNumber: 7, date: '2026-09-29', title: 'Nanichaya: final chariot procession', place: 'Basantapur, Kilagal, Bhedasing, Indra Chowk',
-        lat: BASANTAPUR.lat, lng: BASANTAPUR.lng,
-        notes: 'The midtown route, with the chariots pulled by women. After the chariots return to Basantapur the Yosin pole is lowered to close the festival. Some calendars list the lowering on Sept 30; news reports put it on Sept 29.',
+        dayNumber: 7,
+        date: '2026-09-29',
+        title: 'Nanichaya: final chariot procession',
+        place: 'Basantapur, Kilagal, Bhedasing, Indra Chowk',
+        lat: BASANTAPUR.lat,
+        lng: BASANTAPUR.lng,
+        notes:
+          'The midtown route, with the chariots pulled by women. After the chariots return to Basantapur the Yosin pole is lowered to close the festival. Some calendars list the lowering on Sept 30; news reports put it on Sept 29.',
       },
     ],
   },
@@ -310,29 +392,55 @@ const EVENTS: EventSeed[] = [
     devStartInDays: 10,
     days: [
       {
-        dayNumber: 1, date: '2026-10-11', title: 'Ghatasthapana', place: 'Homes and Durga temples across the valley',
-        notes: 'The festival begins. Jamara (barley seeds) is sown in a sacred vessel at home and tended through the festival.',
+        dayNumber: 1,
+        date: '2026-10-11',
+        title: 'Ghatasthapana',
+        place: 'Homes and Durga temples across the valley',
+        notes:
+          'The festival begins. Jamara (barley seeds) is sown in a sacred vessel at home and tended through the festival.',
       },
       {
-        dayNumber: 7, date: '2026-10-17', title: 'Fulpati', place: 'Hanuman Dhoka, Kathmandu Durbar Square',
-        lat: BASANTAPUR.lat, lng: BASANTAPUR.lng,
-        notes: 'A procession of sacred flowers and plants arrives at Hanuman Dhoka. The public holiday period starts on this day. Expect crowds and traffic changes near the Durbar Square.',
+        dayNumber: 7,
+        date: '2026-10-17',
+        title: 'Fulpati',
+        place: 'Hanuman Dhoka, Kathmandu Durbar Square',
+        lat: BASANTAPUR.lat,
+        lng: BASANTAPUR.lng,
+        notes:
+          'A procession of sacred flowers and plants arrives at Hanuman Dhoka. The public holiday period starts on this day. Expect crowds and traffic changes near the Durbar Square.',
       },
       {
-        dayNumber: 8, date: '2026-10-18', title: 'Maha Ashtami', place: 'Hanuman Dhoka and Durga temples',
-        lat: BASANTAPUR.lat, lng: BASANTAPUR.lng,
-        notes: 'Special worship of Goddess Durga. Traditional rituals at the Durbar temples include animal sacrifice, and many families now use symbolic offerings instead. Visitors should be respectful and ask before photographing.',
+        dayNumber: 8,
+        date: '2026-10-18',
+        title: 'Maha Ashtami',
+        place: 'Hanuman Dhoka and Durga temples',
+        lat: BASANTAPUR.lat,
+        lng: BASANTAPUR.lng,
+        notes:
+          'Special worship of Goddess Durga. Traditional rituals at the Durbar temples include animal sacrifice, and many families now use symbolic offerings instead. Visitors should be respectful and ask before photographing.',
       },
       {
-        dayNumber: 10, date: '2026-10-20', title: 'Maha Navami', place: 'Durbar temples and homes',
-        notes: 'The ninth day of worship. Families also honour vehicles, tools and machines. Many shops and offices close.',
+        dayNumber: 10,
+        date: '2026-10-20',
+        title: 'Maha Navami',
+        place: 'Durbar temples and homes',
+        notes:
+          'The ninth day of worship. Families also honour vehicles, tools and machines. Many shops and offices close.',
       },
       {
-        dayNumber: 11, date: '2026-10-21', title: 'Vijaya Dashami: tika', place: 'Family homes', time: '10:26',
-        notes: 'The main day of Dashain, when elders give tika and jamara. The auspicious time (sait) was reported as 10:26 AM; check the latest announcement.',
+        dayNumber: 11,
+        date: '2026-10-21',
+        title: 'Vijaya Dashami: tika',
+        place: 'Family homes',
+        time: '10:26',
+        notes:
+          'The main day of Dashain, when elders give tika and jamara. The auspicious time (sait) was reported as 10:26 AM; check the latest announcement.',
       },
       {
-        dayNumber: 15, date: '2026-10-25', title: 'Kojagrat Purnima', place: 'Homes',
+        dayNumber: 15,
+        date: '2026-10-25',
+        title: 'Kojagrat Purnima',
+        place: 'Homes',
         notes: 'The full-moon night that closes the festival.',
       },
     ],
@@ -355,23 +463,105 @@ interface UserSeed {
 }
 
 const USERS: UserSeed[] = [
-  { key: 'admin', name: 'Admin Test', email: 'admin@example.com', countryCode: 'NP', role: 'admin' },
-  { key: 'opPatan', name: 'Patan Operator Test', email: 'operator.patan@example.com', countryCode: 'NP', role: 'operator' },
-  { key: 'opBhaktapur', name: 'Bhaktapur Operator Test', email: 'operator.bhaktapur@example.com', countryCode: 'NP', role: 'operator' },
-  { key: 'travelerNp', name: 'Test Traveler Nepal', email: 'traveler.np@example.com', countryCode: 'NP', language: 'ne' },
-  { key: 'travelerIn', name: 'Test Traveler India', email: 'traveler.in@example.com', countryCode: 'IN' },
-  { key: 'maya', name: 'Test Traveler Foreign', email: 'traveler.foreign@example.com', countryCode: 'US', nickname: 'Maya', leaderboardOptIn: true },
-  { key: 'contributor', name: 'Test Contributor', email: 'contributor@example.com', countryCode: 'NP' },
-  { key: 'sagar', name: 'Sagar (test)', email: 'sagar.test@example.com', countryCode: 'NP', nickname: 'Sagar', leaderboardOptIn: true },
-  { key: 'anna', name: 'Anna (test)', email: 'anna.test@example.com', countryCode: 'DE', nickname: 'Anna', leaderboardOptIn: true },
-  { key: 'dilmaya', name: 'Dil Maya (test)', email: 'dilmaya.test@example.com', countryCode: 'NP', nickname: 'Dil Maya', leaderboardOptIn: true },
+  {
+    key: 'admin',
+    name: 'Admin Test',
+    email: 'admin@example.com',
+    countryCode: 'NP',
+    role: 'admin',
+  },
+  {
+    key: 'opPatan',
+    name: 'Patan Operator Test',
+    email: 'operator.patan@example.com',
+    countryCode: 'NP',
+    role: 'operator',
+  },
+  {
+    key: 'opBhaktapur',
+    name: 'Bhaktapur Operator Test',
+    email: 'operator.bhaktapur@example.com',
+    countryCode: 'NP',
+    role: 'operator',
+  },
+  {
+    key: 'travelerNp',
+    name: 'Test Traveler Nepal',
+    email: 'traveler.np@example.com',
+    countryCode: 'NP',
+    language: 'ne',
+  },
+  {
+    key: 'travelerIn',
+    name: 'Test Traveler India',
+    email: 'traveler.in@example.com',
+    countryCode: 'IN',
+  },
+  {
+    key: 'maya',
+    name: 'Test Traveler Foreign',
+    email: 'traveler.foreign@example.com',
+    countryCode: 'US',
+    nickname: 'Maya',
+    leaderboardOptIn: true,
+  },
+  {
+    key: 'contributor',
+    name: 'Test Contributor',
+    email: 'contributor@example.com',
+    countryCode: 'NP',
+  },
+  {
+    key: 'sagar',
+    name: 'Sagar (test)',
+    email: 'sagar.test@example.com',
+    countryCode: 'NP',
+    nickname: 'Sagar',
+    leaderboardOptIn: true,
+  },
+  {
+    key: 'anna',
+    name: 'Anna (test)',
+    email: 'anna.test@example.com',
+    countryCode: 'DE',
+    nickname: 'Anna',
+    leaderboardOptIn: true,
+  },
+  {
+    key: 'dilmaya',
+    name: 'Dil Maya (test)',
+    email: 'dilmaya.test@example.com',
+    countryCode: 'NP',
+    nickname: 'Dil Maya',
+    leaderboardOptIn: true,
+  },
 ];
 
 const BADGES = [
-  { code: 'valley_explorer', name: 'Valley Explorer', description: 'Visited all seven Kathmandu Valley monument zones', rule: 'Visit all 7 Kathmandu Valley monument zones' },
-  { code: 'patan_circuit', name: 'Patan circuit', description: 'Completed the Patan heritage circuit', rule: 'Visit 3 sites in Patan' },
-  { code: 'indra_jatra_2026', name: 'Indra Jatra 2026', description: 'Joined Indra Jatra 2026', rule: 'Check in at Indra Jatra 2026 events' },
-  { code: 'respectful_traveler', name: 'Respectful traveler', description: 'Learned site etiquette', rule: 'Complete the etiquette quiz' },
+  {
+    code: 'valley_explorer',
+    name: 'Valley Explorer',
+    description: 'Visited all seven Kathmandu Valley monument zones',
+    rule: 'Visit all 7 Kathmandu Valley monument zones',
+  },
+  {
+    code: 'patan_circuit',
+    name: 'Patan circuit',
+    description: 'Completed the Patan heritage circuit',
+    rule: 'Visit 3 sites in Patan',
+  },
+  {
+    code: 'indra_jatra_2026',
+    name: 'Indra Jatra 2026',
+    description: 'Joined Indra Jatra 2026',
+    rule: 'Check in at Indra Jatra 2026 events',
+  },
+  {
+    code: 'respectful_traveler',
+    name: 'Respectful traveler',
+    description: 'Learned site etiquette',
+    rule: 'Complete the etiquette quiz',
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -410,11 +600,30 @@ async function wipe() {
 
   // Start ids from 1 again so site 1 is always Patan Durbar Square, and so on.
   const tables = [
-    'users', 'device_tokens', 'sites', 'site_photos', 'hotels', 'routes', 'events', 'event_days',
-    'gems', 'gem_photos', 'ticket_types', 'bookings', 'booking_items', 'payments', 'payment_events',
-    'tickets', 'visits', 'xp_events', 'badges', 'audit_logs',
+    'users',
+    'device_tokens',
+    'sites',
+    'site_photos',
+    'hotels',
+    'routes',
+    'events',
+    'event_days',
+    'gems',
+    'gem_photos',
+    'ticket_types',
+    'bookings',
+    'booking_items',
+    'payments',
+    'payment_events',
+    'tickets',
+    'visits',
+    'xp_events',
+    'badges',
+    'audit_logs',
   ];
-  for (const t of tables) await prisma.$executeRawUnsafe(`ALTER TABLE \`${t}\` AUTO_INCREMENT = 1`);
+  for (const t of tables) {
+    await prisma.$queryRawUnsafe(`SELECT setval(pg_get_serial_sequence('"${t}"', 'id'), 1, false)`);
+  }
 }
 
 async function main() {
@@ -453,7 +662,11 @@ async function main() {
           : undefined,
         ticketTypes: {
           create: [
-            ...categories.map((category) => ({ name: 'General', category, priceNpr: SAMPLE_PRICE[category] })),
+            ...categories.map((category) => ({
+              name: 'General',
+              category,
+              priceNpr: SAMPLE_PRICE[category],
+            })),
             // A tiny daily capacity on one site, so you can test "sold out" and stock holds.
             ...(s.key === 'patan'
               ? categories.map((category) => ({
@@ -500,7 +713,9 @@ async function main() {
   const eventDays: Record<string, { id: bigint; dayNumber: number }[]> = {};
   for (const e of EVENTS) {
     const shiftDays = EVENTS_FROM_TODAY
-      ? Math.round((addDays(today, e.devStartInDays).getTime() - parseDay(e.startDate).getTime()) / DAY_MS)
+      ? Math.round(
+          (addDays(today, e.devStartInDays).getTime() - parseDay(e.startDate).getTime()) / DAY_MS,
+        )
       : 0;
     const shift = (d: string) => addDays(parseDay(d), shiftDays);
     const event = await prisma.event.create({
@@ -510,7 +725,9 @@ async function main() {
         description: e.description,
         startDate: shift(e.startDate),
         endDate: shift(e.endDate),
-        nepaliDateText: EVENTS_FROM_TODAY ? `${e.nepaliDateText} (sample dates shifted)` : e.nepaliDateText,
+        nepaliDateText: EVENTS_FROM_TODAY
+          ? `${e.nepaliDateText} (sample dates shifted)`
+          : e.nepaliDateText,
         city: e.city,
         verifiedBy: null,
         verifiedAt: null,
@@ -557,11 +774,51 @@ async function main() {
 
   // Hidden gems in different review states (coordinates are near real places, but the gems are samples)
   const gemSeeds = [
-    { by: 'dilmaya', name: '[Sample] Rooftop tea house near Patan Durbar Square', category: 'eatery', lat: 27.6735, lng: 85.3258, status: 'approved', note: null },
-    { by: 'dilmaya', name: '[Sample] Quiet courtyard shrine in Bhaktapur', category: 'temple', lat: 27.6709, lng: 85.4291, status: 'approved', note: null },
-    { by: 'contributor', name: '[Sample] Sunrise viewpoint above Nagarkot', category: 'viewpoint', lat: 27.7172, lng: 85.52, status: 'pending', note: null },
-    { by: 'contributor', name: '[Sample] Old stone water spout and shrine', category: 'other', lat: 27.7051, lng: 85.3112, status: 'needs_changes', note: 'Please add a clearer photo and the exact location.' },
-    { by: 'contributor', name: '[Sample] Private garden', category: 'other', lat: 27.69, lng: 85.33, status: 'rejected', note: 'This is private property, so it is not suitable for a public listing.' },
+    {
+      by: 'dilmaya',
+      name: '[Sample] Rooftop tea house near Patan Durbar Square',
+      category: 'eatery',
+      lat: 27.6735,
+      lng: 85.3258,
+      status: 'approved',
+      note: null,
+    },
+    {
+      by: 'dilmaya',
+      name: '[Sample] Quiet courtyard shrine in Bhaktapur',
+      category: 'temple',
+      lat: 27.6709,
+      lng: 85.4291,
+      status: 'approved',
+      note: null,
+    },
+    {
+      by: 'contributor',
+      name: '[Sample] Sunrise viewpoint above Nagarkot',
+      category: 'viewpoint',
+      lat: 27.7172,
+      lng: 85.52,
+      status: 'pending',
+      note: null,
+    },
+    {
+      by: 'contributor',
+      name: '[Sample] Old stone water spout and shrine',
+      category: 'other',
+      lat: 27.7051,
+      lng: 85.3112,
+      status: 'needs_changes',
+      note: 'Please add a clearer photo and the exact location.',
+    },
+    {
+      by: 'contributor',
+      name: '[Sample] Private garden',
+      category: 'other',
+      lat: 27.69,
+      lng: 85.33,
+      status: 'rejected',
+      note: 'This is private property, so it is not suitable for a public listing.',
+    },
   ] as const;
   const gems = [];
   for (const g of gemSeeds) {
@@ -590,7 +847,12 @@ async function main() {
     await prisma.auditLog.create({
       data: {
         actorId: users.admin.id,
-        action: g.status === 'approved' ? 'gem.approve' : g.status === 'rejected' ? 'gem.reject' : 'gem.request_changes',
+        action:
+          g.status === 'approved'
+            ? 'gem.approve'
+            : g.status === 'rejected'
+              ? 'gem.reject'
+              : 'gem.request_changes',
         targetType: 'gem',
         targetId: g.id,
         details: { note: g.reviewNote },
@@ -605,7 +867,10 @@ async function main() {
   const totals = await prisma.xpEvent.groupBy({ by: ['userId'], _sum: { points: true } });
   for (const t of totals) {
     const totalXp = t._sum.points ?? 0;
-    await prisma.user.update({ where: { id: t.userId }, data: { totalXp, levelNo: levelFor(totalXp) } });
+    await prisma.user.update({
+      where: { id: t.userId },
+      data: { totalXp, levelNo: levelFor(totalXp) },
+    });
   }
 
   await printSummary();
@@ -630,7 +895,9 @@ async function seedActivity(
   async function recordVisit(userKey: string, siteKey: string, ago: number) {
     const user = users[userKey];
     const site = sites[siteKey];
-    const type = site.ticketTypes.find((t: any) => t.name === 'General' && t.category === categoryFor(user.countryCode));
+    const type = site.ticketTypes.find(
+      (t: any) => t.name === 'General' && t.category === categoryFor(user.countryCode),
+    );
     const visitedAt = daysAgo(ago);
     const createdAt = addDays(visitedAt, -1);
     const n = ++counter;
@@ -648,7 +915,15 @@ async function seedActivity(
             quantity: 1,
             unitPriceNpr: type.priceNpr,
             tickets: {
-              create: [{ qrToken: qrToken(), status: 'used', validForDate: dateOnly(visitedAt), usedAt: visitedAt, scannedBy: operatorId }],
+              create: [
+                {
+                  qrToken: qrToken(),
+                  status: 'used',
+                  validForDate: dateOnly(visitedAt),
+                  usedAt: visitedAt,
+                  scannedBy: operatorId,
+                },
+              ],
             },
           },
         },
@@ -665,22 +940,46 @@ async function seedActivity(
       include: { items: { include: { tickets: true } } },
     });
     const visit = await prisma.visit.create({
-      data: { userId: user.id, siteId: site.id, ticketId: booking.items[0].tickets[0].id, visitedAt },
+      data: {
+        userId: user.id,
+        siteId: site.id,
+        ticketId: booking.items[0].tickets[0].id,
+        visitedAt,
+      },
     });
     await prisma.xpEvent.create({
-      data: { userId: user.id, type: 'site_visit', sourceId: visit.id, points: XP.site_visit, createdAt: visitedAt },
+      data: {
+        userId: user.id,
+        type: 'site_visit',
+        sourceId: visit.id,
+        points: XP.site_visit,
+        createdAt: visitedAt,
+      },
     });
   }
 
   async function checkIn(userKey: string, eventName: string, dayNumber: number, ago: number) {
     const day = eventDays[eventName].find((d) => d.dayNumber === dayNumber)!;
     await prisma.xpEvent.create({
-      data: { userId: users[userKey].id, type: 'event_checkin', sourceId: day.id, points: XP.event_checkin, createdAt: daysAgo(ago) },
+      data: {
+        userId: users[userKey].id,
+        type: 'event_checkin',
+        sourceId: day.id,
+        points: XP.event_checkin,
+        createdAt: daysAgo(ago),
+      },
     });
   }
 
   // Maya: 6 visits and one check-in = 680 XP (level 3), 6 of 7 passport stamps
-  const mayaSites = ['patan', 'kathmandu', 'swayambhunath', 'boudhanath', 'pashupatinath', 'bhaktapur'];
+  const mayaSites = [
+    'patan',
+    'kathmandu',
+    'swayambhunath',
+    'boudhanath',
+    'pashupatinath',
+    'bhaktapur',
+  ];
   for (const [i, s] of mayaSites.entries()) await recordVisit('maya', s, 30 - i * 3);
   await checkIn('maya', 'Indra Jatra 2026', 3, 20);
 
@@ -688,24 +987,41 @@ async function seedActivity(
   for (const [i, s] of Object.keys(sites).entries()) await recordVisit('sagar', s, 40 - i * 4);
   for (const d of [1, 3, 4, 7]) await checkIn('sagar', 'Indra Jatra 2026', d, 15);
   await prisma.xpEvent.create({
-    data: { userId: users.sagar.id, type: 'trek_complete', sourceId: routes.find((r) => r.name.startsWith('Ghorepani'))!.id, points: XP.trek_complete, createdAt: daysAgo(10) },
+    data: {
+      userId: users.sagar.id,
+      type: 'trek_complete',
+      sourceId: routes.find((r) => r.name.startsWith('Ghorepani'))!.id,
+      points: XP.trek_complete,
+      createdAt: daysAgo(10),
+    },
   });
 
   // Anna: 5 visits and 2 check-ins = 660 XP (level 3)
-  for (const [i, s] of ['patan', 'kathmandu', 'boudhanath', 'swayambhunath', 'changu'].entries()) await recordVisit('anna', s, 25 - i * 3);
+  for (const [i, s] of ['patan', 'kathmandu', 'boudhanath', 'swayambhunath', 'changu'].entries())
+    await recordVisit('anna', s, 25 - i * 3);
   await checkIn('anna', 'Indra Jatra 2026', 3, 14);
   await checkIn('anna', 'Indra Jatra 2026', 4, 13);
 
   // Dil Maya: 3 visits and 2 approved gems = 600 XP (level 3)
-  for (const [i, s] of ['patan', 'bhaktapur', 'changu'].entries()) await recordVisit('dilmaya', s, 18 - i * 4);
-  for (const g of gems.filter((x) => x.status === 'approved' && x.submittedBy === users.dilmaya.id)) {
+  for (const [i, s] of ['patan', 'bhaktapur', 'changu'].entries())
+    await recordVisit('dilmaya', s, 18 - i * 4);
+  for (const g of gems.filter(
+    (x) => x.status === 'approved' && x.submittedBy === users.dilmaya.id,
+  )) {
     await prisma.xpEvent.create({
-      data: { userId: users.dilmaya.id, type: 'gem_approved', sourceId: g.id, points: XP.gem_approved, createdAt: daysAgo(2) },
+      data: {
+        userId: users.dilmaya.id,
+        type: 'gem_approved',
+        sourceId: g.id,
+        points: XP.gem_approved,
+        createdAt: daysAgo(2),
+      },
     });
   }
 
   // Badges
-  const badge = async (code: string) => (await prisma.badge.findUniqueOrThrow({ where: { code } })).id;
+  const badge = async (code: string) =>
+    (await prisma.badge.findUniqueOrThrow({ where: { code } })).id;
   await prisma.userBadge.createMany({
     data: [
       { userId: users.maya.id, badgeId: await badge('indra_jatra_2026') },
@@ -719,7 +1035,9 @@ async function seedActivity(
   // --- Tickets for testing the gate scanner and the booking rules ---------------------------------
 
   // 1) Two valid Patan tickets for today. Operator Patan can scan them; they should work once each.
-  const patanGeneral = sites.patan.ticketTypes.find((t: any) => t.name === 'General' && t.category === 'nepali');
+  const patanGeneral = sites.patan.ticketTypes.find(
+    (t: any) => t.name === 'General' && t.category === 'nepali',
+  );
   const nepalBooking = await prisma.booking.create({
     data: {
       userId: users.travelerNp.id,
@@ -732,16 +1050,32 @@ async function seedActivity(
           ticketTypeId: patanGeneral.id,
           quantity: 2,
           unitPriceNpr: patanGeneral.priceNpr,
-          tickets: { create: [0, 1].map(() => ({ qrToken: qrToken(), status: 'valid' as const, validForDate: today })) },
+          tickets: {
+            create: [0, 1].map(() => ({
+              qrToken: qrToken(),
+              status: 'valid' as const,
+              validForDate: today,
+            })),
+          },
         },
       },
-      payments: { create: { gateway: 'esewa', gatewayTxnId: `SEED-TXN-${++counter}`, idempotencyKey: `seed-idem-${counter}`, amountNpr: Number(patanGeneral.priceNpr) * 2, status: 'success' } },
+      payments: {
+        create: {
+          gateway: 'esewa',
+          gatewayTxnId: `SEED-TXN-${++counter}`,
+          idempotencyKey: `seed-idem-${counter}`,
+          amountNpr: Number(patanGeneral.priceNpr) * 2,
+          status: 'success',
+        },
+      },
     },
     include: { items: { include: { tickets: true } } },
   });
 
   // 2) A valid Bhaktapur ticket for today. Operator Patan scanning it should get "Wrong site".
-  const bhaktapurGeneral = sites.bhaktapur.ticketTypes.find((t: any) => t.name === 'General' && t.category === 'saarc');
+  const bhaktapurGeneral = sites.bhaktapur.ticketTypes.find(
+    (t: any) => t.name === 'General' && t.category === 'saarc',
+  );
   const indiaBooking = await prisma.booking.create({
     data: {
       userId: users.travelerIn.id,
@@ -757,13 +1091,23 @@ async function seedActivity(
           tickets: { create: [{ qrToken: qrToken(), status: 'valid', validForDate: today }] },
         },
       },
-      payments: { create: { gateway: 'khalti', gatewayTxnId: `SEED-TXN-${++counter}`, idempotencyKey: `seed-idem-${counter}`, amountNpr: bhaktapurGeneral.priceNpr, status: 'success' } },
+      payments: {
+        create: {
+          gateway: 'khalti',
+          gatewayTxnId: `SEED-TXN-${++counter}`,
+          idempotencyKey: `seed-idem-${counter}`,
+          amountNpr: bhaktapurGeneral.priceNpr,
+          status: 'success',
+        },
+      },
     },
     include: { items: { include: { tickets: true } } },
   });
 
   // 3) A pending booking whose hold expires in 10 minutes, for testing the hold-expiry job.
-  const kathmanduGeneral = sites.kathmandu.ticketTypes.find((t: any) => t.name === 'General' && t.category === 'foreign');
+  const kathmanduGeneral = sites.kathmandu.ticketTypes.find(
+    (t: any) => t.name === 'General' && t.category === 'foreign',
+  );
   await prisma.booking.create({
     data: {
       userId: users.maya.id,
@@ -771,15 +1115,29 @@ async function seedActivity(
       visitDate: addDays(today, 1),
       totalNpr: Number(kathmanduGeneral.priceNpr) * 2,
       holdExpiresAt: addMinutes(new Date(), 10),
-      items: { create: { ticketTypeId: kathmanduGeneral.id, quantity: 2, unitPriceNpr: kathmanduGeneral.priceNpr } },
-      payments: { create: { gateway: 'khalti', idempotencyKey: `seed-idem-${++counter}`, amountNpr: Number(kathmanduGeneral.priceNpr) * 2, status: 'initiated' } },
+      items: {
+        create: {
+          ticketTypeId: kathmanduGeneral.id,
+          quantity: 2,
+          unitPriceNpr: kathmanduGeneral.priceNpr,
+        },
+      },
+      payments: {
+        create: {
+          gateway: 'khalti',
+          idempotencyKey: `seed-idem-${++counter}`,
+          amountNpr: Number(kathmanduGeneral.priceNpr) * 2,
+          status: 'initiated',
+        },
+      },
     },
   });
 
   scanTokens = {
     'Valid Patan ticket (scan as operator.patan)': nepalBooking.items[0].tickets[0].qrToken,
     'Second valid Patan ticket': nepalBooking.items[0].tickets[1].qrToken,
-    'Bhaktapur ticket (expect "Wrong site" for operator.patan)': indiaBooking.items[0].tickets[0].qrToken,
+    'Bhaktapur ticket (expect "Wrong site" for operator.patan)':
+      indiaBooking.items[0].tickets[0].qrToken,
   };
 }
 
@@ -790,7 +1148,8 @@ let scanTokens: Record<string, string> = {};
 // ---------------------------------------------------------------------------
 
 async function printSummary() {
-  const count = async (label: string, n: Promise<number>) => console.log(`  ${label.padEnd(22)} ${await n}`);
+  const count = async (label: string, n: Promise<number>) =>
+    console.log(`  ${label.padEnd(22)} ${await n}`);
   console.log('\nSeed finished. Rows created:');
   await count('sites', prisma.site.count());
   await count('ticket types', prisma.ticketType.count());
@@ -805,15 +1164,25 @@ async function printSummary() {
   await count('xp events', prisma.xpEvent.count());
 
   console.log('\nTest users (fake Firebase UIDs unless you passed SEED_FIREBASE_UIDS):');
-  for (const u of USERS) console.log(`  ${u.email.padEnd(34)} ${(u.role ?? 'traveler').padEnd(9)} ${u.countryCode}  ${u.nickname ? `nickname "${u.nickname}"` : ''}`);
+  for (const u of USERS)
+    console.log(
+      `  ${u.email.padEnd(34)} ${(u.role ?? 'traveler').padEnd(9)} ${u.countryCode}  ${u.nickname ? `nickname "${u.nickname}"` : ''}`,
+    );
 
-  const lead = await prisma.user.findMany({ where: { leaderboardOptIn: true }, orderBy: { totalXp: 'desc' } });
+  const lead = await prisma.user.findMany({
+    where: { leaderboardOptIn: true },
+    orderBy: { totalXp: 'desc' },
+  });
   console.log('\nLeaderboard (opted in):');
-  for (const u of lead) console.log(`  ${(u.nickname ?? u.name).padEnd(10)} ${String(u.totalXp).padStart(5)} XP  level ${u.levelNo}`);
+  for (const u of lead)
+    console.log(
+      `  ${(u.nickname ?? u.name).padEnd(10)} ${String(u.totalXp).padStart(5)} XP  level ${u.levelNo}`,
+    );
 
   if (Object.keys(scanTokens).length) {
     console.log('\nQR tokens for testing the scanner:');
-    for (const [label, token] of Object.entries(scanTokens)) console.log(`  ${label}\n    ${token}`);
+    for (const [label, token] of Object.entries(scanTokens))
+      console.log(`  ${label}\n    ${token}`);
   }
 }
 

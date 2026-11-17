@@ -1,9 +1,4 @@
-import {
-  Prisma,
-  type BookingStatus,
-  type GemStatus,
-  type UserRole,
-} from '@prisma/client';
+import { Prisma, type BookingStatus, type GemStatus, type UserRole } from '@prisma/client';
 import { conflict, notFound, serviceUnavailable } from '../../common/errors/AppError';
 import type { AuthenticatedUser } from '../../common/types/auth';
 import type { Pagination } from '../../common/utils/pagination';
@@ -20,17 +15,8 @@ import type {
   AdminHotelQueryInput,
   AdminUserQueryInput,
   AssignRoleInput,
-  CreateEventDayInput,
-  CreateEventInput,
-  CreateHotelInput,
-  CreateRouteInput,
-  CreateSiteInput,
   ReviewGemInput,
-  UpdateEventDayInput,
   UpdateEventInput,
-  UpdateHotelInput,
-  UpdateRouteInput,
-  UpdateSiteInput,
 } from './admin.schemas';
 
 function startOfUtcDay(now = new Date()): Date {
@@ -93,18 +79,12 @@ export async function adminSummary() {
   };
 }
 
-export async function listGemQueue(
-  query: { status: string; q?: string },
-  pagination: Pagination,
-) {
+export async function listGemQueue(query: { status: string; q?: string }, pagination: Pagination) {
   const where: Prisma.GemWhereInput = {
     status: query.status as GemStatus,
     ...(query.q
       ? {
-          OR: [
-            { name: { contains: query.q } },
-            { description: { contains: query.q } },
-          ],
+          OR: [{ name: { contains: query.q } }, { description: { contains: query.q } }],
         }
       : {}),
   };
@@ -221,10 +201,7 @@ export function mapAdminBooking(booking: AdminBookingRow) {
   };
 }
 
-export async function listAdminBookings(
-  query: AdminBookingQueryInput,
-  pagination: Pagination,
-) {
+export async function listAdminBookings(query: AdminBookingQueryInput, pagination: Pagination) {
   const id = query.q ? bigintOrNull(query.q) : null;
   const where: Prisma.BookingWhereInput = {
     ...(query.status ? { status: query.status as BookingStatus } : {}),
@@ -270,10 +247,7 @@ async function applyRefund(
 
     if (booking.status === 'refunded') return mapAdminBooking(booking);
     if (!canRefundBooking(booking.status)) {
-      throw conflict(
-        'BOOKING_NOT_REFUNDABLE',
-        'Only a paid booking can be refunded.',
-      );
+      throw conflict('BOOKING_NOT_REFUNDABLE', 'Only a paid booking can be refunded.');
     }
 
     await tx.booking.update({
@@ -312,11 +286,7 @@ async function applyRefund(
 }
 
 /** Refunds the payment with this id through its gateway, then cancels tickets. */
-export async function refundPayment(
-  admin: AuthenticatedUser,
-  paymentId: bigint,
-  reason: string,
-) {
+export async function refundPayment(admin: AuthenticatedUser, paymentId: bigint, reason: string) {
   const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
   if (!payment) throw notFound('PAYMENT_NOT_FOUND', 'That payment was not found.');
 
@@ -330,10 +300,7 @@ export async function refundPayment(
   }
 
   if (payment.status !== 'success') {
-    throw conflict(
-      'PAYMENT_NOT_REFUNDABLE',
-      'Only a successful payment can be refunded.',
-    );
+    throw conflict('PAYMENT_NOT_REFUNDABLE', 'Only a successful payment can be refunded.');
   }
 
   const adapter = gatewayAdapter(payment.gateway);
@@ -354,11 +321,7 @@ export async function refundPayment(
 }
 
 /** Backwards-compatible helper for callers that only know the booking id. */
-export async function refundBooking(
-  admin: AuthenticatedUser,
-  bookingId: bigint,
-  reason: string,
-) {
+export async function refundBooking(admin: AuthenticatedUser, bookingId: bigint, reason: string) {
   const payment = await prisma.payment.findFirst({
     where: { bookingId, status: 'success' },
     orderBy: { createdAt: 'desc' },
@@ -415,10 +378,7 @@ export function mapAdminUser(user: {
   };
 }
 
-export async function listAdminUsers(
-  query: AdminUserQueryInput,
-  pagination: Pagination,
-) {
+export async function listAdminUsers(query: AdminUserQueryInput, pagination: Pagination) {
   const where: Prisma.UserWhereInput = {
     ...(query.role ? { role: query.role as UserRole } : {}),
     ...(query.q
@@ -446,11 +406,7 @@ export async function listAdminUsers(
   return paginated(rows.map(mapAdminUser), pagination, total);
 }
 
-export async function assignRole(
-  admin: AuthenticatedUser,
-  userId: bigint,
-  input: AssignRoleInput,
-) {
+export async function assignRole(admin: AuthenticatedUser, userId: bigint, input: AssignRoleInput) {
   if (admin.id === userId) {
     throw conflict('CANNOT_CHANGE_OWN_ROLE', 'You cannot change your own role.');
   }
@@ -539,18 +495,12 @@ export function mapAdminHotel(hotel: AdminHotelRow) {
   };
 }
 
-export async function listAdminHotels(
-  query: AdminHotelQueryInput,
-  pagination: Pagination,
-) {
+export async function listAdminHotels(query: AdminHotelQueryInput, pagination: Pagination) {
   const where: Prisma.HotelWhereInput = {
     ...(query.verified === undefined ? {} : { licenseVerified: query.verified }),
     ...(query.q
       ? {
-          OR: [
-            { name: { contains: query.q } },
-            { site: { is: { name: { contains: query.q } } } },
-          ],
+          OR: [{ name: { contains: query.q } }, { site: { is: { name: { contains: query.q } } } }],
         }
       : {}),
   };
@@ -569,11 +519,7 @@ export async function listAdminHotels(
   return paginated(rows.map(mapAdminHotel), pagination, total);
 }
 
-export async function verifyHotel(
-  admin: AuthenticatedUser,
-  hotelId: bigint,
-  verified: boolean,
-) {
+export async function verifyHotel(admin: AuthenticatedUser, hotelId: bigint, verified: boolean) {
   const existing = await prisma.hotel.findUnique({ where: { id: hotelId } });
   if (!existing) throw notFound('HOTEL_NOT_FOUND', 'That hotel was not found.');
 
@@ -646,10 +592,7 @@ export function mapAdminEvent(event: {
   };
 }
 
-export async function listAdminEvents(
-  query: AdminEventQueryInput,
-  pagination: Pagination,
-) {
+export async function listAdminEvents(query: AdminEventQueryInput, pagination: Pagination) {
   const where: Prisma.EventWhereInput = query.q
     ? {
         OR: [
@@ -684,11 +627,7 @@ export async function updateAdminEvent(
   });
   if (!existing) throw notFound('EVENT_NOT_FOUND', 'That festival was not found.');
 
-  if (
-    input.startDate &&
-    input.endDate &&
-    input.startDate.getTime() > input.endDate.getTime()
-  ) {
+  if (input.startDate && input.endDate && input.startDate.getTime() > input.endDate.getTime()) {
     throw conflict('INVALID_EVENT_DATES', 'endDate must be on or after startDate.');
   }
 
@@ -744,9 +683,7 @@ export async function listAuditLogs(
       targetId: row.targetId,
       details: row.details,
       createdAt: row.createdAt,
-      actor: row.actor
-        ? { id: row.actor.id, name: row.actor.name, email: row.actor.email }
-        : null,
+      actor: row.actor ? { id: row.actor.id, name: row.actor.name, email: row.actor.email } : null,
     })),
     pagination,
     total,

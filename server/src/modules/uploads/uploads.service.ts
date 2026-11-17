@@ -11,10 +11,7 @@ type UploadInput = z.infer<typeof uploadSchema>;
 
 function storageConfigured(): boolean {
   return Boolean(
-    env.STORAGE_ENDPOINT &&
-      env.STORAGE_BUCKET &&
-      env.STORAGE_ACCESS_KEY &&
-      env.STORAGE_SECRET_KEY,
+    env.STORAGE_ENDPOINT && env.STORAGE_BUCKET && env.STORAGE_ACCESS_KEY && env.STORAGE_SECRET_KEY,
   );
 }
 
