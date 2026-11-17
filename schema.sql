@@ -1,8 +1,9 @@
--- Nepal Heritage: MySQL 8.0.16+ schema (23 tables)
+-- Nepal Heritage: LEGACY MySQL 8.0.16+ schema (23 tables)
 --
--- Use EITHER this file OR Prisma Migrate to create the tables, not both.
--- Prisma Migrate with schema.prisma is the recommended source of truth for the app.
--- This file is for review, manual setup, or a database administrator.
+-- The active schema is PostgreSQL. Use server/prisma/schema.prisma with Prisma
+-- Migrate, or the generated SQL in server/prisma/migrations/20261114000000_init.
+-- This file is kept only as a historical MySQL reference and must not be used
+-- for the Render PostgreSQL database.
 --
 -- Notes
 -- - InnoDB and utf8mb4 so Nepali text and foreign keys work.

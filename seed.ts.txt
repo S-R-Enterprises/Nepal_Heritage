@@ -1,5 +1,6 @@
 /**
- * Nepal Heritage: development seed (Prisma 6, MySQL)
+ * Nepal Heritage: LEGACY development seed (Prisma 6, MySQL)
+ * The active PostgreSQL seed is server/prisma/seed.ts.
  *
  * Put this file at apps/api/prisma/seed.ts and add to apps/api/package.json:
  *   "prisma": { "seed": "tsx prisma/seed.ts" }
@@ -412,6 +413,7 @@ async function wipe() {
     'tickets', 'visits', 'xp_events', 'badges', 'audit_logs',
   ];
   for (const t of tables) await prisma.$executeRawUnsafe(`ALTER TABLE \`${t}\` AUTO_INCREMENT = 1`);
+  // Legacy MySQL helper; use server/prisma/seed.ts for PostgreSQL sequence resets.
 }
 
 async function main() {

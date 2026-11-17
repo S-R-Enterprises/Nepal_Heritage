@@ -62,7 +62,7 @@ export async function exportMe(userId: bigint) {
       },
       visits: { include: { site: true } },
       xpEvents: true,
-      gems: { include: { photos: true } },
+      submittedGems: { include: { photos: true } },
       userBadges: { include: { badge: true } },
     },
   });

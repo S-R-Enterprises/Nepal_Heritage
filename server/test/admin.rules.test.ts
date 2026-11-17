@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  awardsGemXp,
-  blocksLastAdmin,
-  canRefundBooking,
-} from '../src/modules/admin/admin.rules';
+import { awardsGemXp, blocksLastAdmin, canRefundBooking } from '../src/modules/admin/admin.rules';
 import { canManageSite } from '../src/modules/operator/operator.rules';
 
 describe('canManageSite', () => {

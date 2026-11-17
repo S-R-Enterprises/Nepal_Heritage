@@ -2,13 +2,7 @@ import { Router } from 'express';
 import { readIdempotencyKey } from '../../common/middleware/idempotency';
 import { publicRateLimit } from '../../common/middleware/rateLimit';
 import { validate } from '../../common/middleware/validate';
-import {
-  checkout,
-  confirm,
-  gatewayReturn,
-  initiate,
-  webhook,
-} from './payments.controller';
+import { checkout, confirm, gatewayReturn, initiate, webhook } from './payments.controller';
 import {
   checkoutParams,
   gatewayParams,

@@ -132,7 +132,10 @@ export async function scanTicket(
     return no('invalid', 'This is not a Nepal Heritage ticket.');
   }
 
-  const ticket = await prisma.ticket.findUnique({ where: { qrToken: token }, include: scanInclude });
+  const ticket = await prisma.ticket.findUnique({
+    where: { qrToken: token },
+    include: scanInclude,
+  });
   if (!ticket) {
     return no('invalid', 'This is not a Nepal Heritage ticket.');
   }

@@ -38,29 +38,32 @@ function eventWhere(query: EventQuery): Prisma.EventWhereInput {
   };
 }
 
-export function mapEvent(event: {
-  id: bigint;
-  name: string;
-  nameNe: string | null;
-  description: string;
-  startDate: Date;
-  endDate: Date;
-  nepaliDateText: string;
-  city: string;
-  verifiedBy: string | null;
-  verifiedAt: Date | null;
-  days?: {
+export function mapEvent(
+  event: {
     id: bigint;
-    dayNumber: number;
-    date: Date;
-    title: string;
-    place: string;
-    latitude: unknown;
-    longitude: unknown;
-    startTime: Date | null;
-    notes: string | null;
-  }[];
-}, lang: AppLanguage) {
+    name: string;
+    nameNe: string | null;
+    description: string;
+    startDate: Date;
+    endDate: Date;
+    nepaliDateText: string;
+    city: string;
+    verifiedBy: string | null;
+    verifiedAt: Date | null;
+    days?: {
+      id: bigint;
+      dayNumber: number;
+      date: Date;
+      title: string;
+      place: string;
+      latitude: unknown;
+      longitude: unknown;
+      startTime: Date | null;
+      notes: string | null;
+    }[];
+  },
+  lang: AppLanguage,
+) {
   return {
     id: event.id,
     name: localized(lang, event.name, event.nameNe),
@@ -98,7 +101,11 @@ export async function listEvents(lang: AppLanguage, query: EventQuery, paginatio
     prisma.event.count({ where }),
   ]);
 
-  return paginated(rows.map((event) => mapEvent(event, lang)), pagination, total);
+  return paginated(
+    rows.map((event) => mapEvent(event, lang)),
+    pagination,
+    total,
+  );
 }
 
 export async function getEvent(id: bigint, lang: AppLanguage) {

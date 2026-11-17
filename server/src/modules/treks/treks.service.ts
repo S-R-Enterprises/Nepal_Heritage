@@ -9,17 +9,20 @@ import type { routeListQuery } from './treks.schemas';
 
 type RouteQuery = z.infer<typeof routeListQuery>;
 
-function mapRoute(route: {
-  id: bigint;
-  name: string;
-  nameNe: string | null;
-  region: string;
-  difficulty: 'easy' | 'moderate' | 'hard';
-  durationDays: number;
-  description: string;
-  nearestSiteId: bigint | null;
-  nearestSite?: { id: bigint; name: string; nameNe: string | null } | null;
-}, lang: AppLanguage) {
+function mapRoute(
+  route: {
+    id: bigint;
+    name: string;
+    nameNe: string | null;
+    region: string;
+    difficulty: 'easy' | 'moderate' | 'hard';
+    durationDays: number;
+    description: string;
+    nearestSiteId: bigint | null;
+    nearestSite?: { id: bigint; name: string; nameNe: string | null } | null;
+  },
+  lang: AppLanguage,
+) {
   return {
     id: route.id,
     name: localized(lang, route.name, route.nameNe),
@@ -28,7 +31,10 @@ function mapRoute(route: {
     durationDays: route.durationDays,
     description: route.description,
     nearestSite: route.nearestSite
-      ? { id: route.nearestSite.id, name: localized(lang, route.nearestSite.name, route.nearestSite.nameNe) }
+      ? {
+          id: route.nearestSite.id,
+          name: localized(lang, route.nearestSite.name, route.nearestSite.nameNe),
+        }
       : null,
   };
 }
@@ -61,7 +67,11 @@ export async function listRoutes(lang: AppLanguage, query: RouteQuery, paginatio
     prisma.route.count({ where }),
   ]);
 
-  return paginated(rows.map((route) => mapRoute(route, lang)), pagination, total);
+  return paginated(
+    rows.map((route) => mapRoute(route, lang)),
+    pagination,
+    total,
+  );
 }
 
 export async function getRoute(id: bigint, lang: AppLanguage) {

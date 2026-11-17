@@ -78,7 +78,7 @@ webhook path, then refund it in the gateway dashboard and reconcile.
 | Data export supported (`GET /me/export`) | `users.controller.ts` | Done |
 | Card data never touches the server | hosted gateway checkout only | Done |
 | Raw webhook body kept for signature verification | `app.ts` `verify` hook | Done |
-| MySQL backups encrypted at rest | hosting provider | Open / hosting |
+| PostgreSQL backups encrypted at rest | hosting provider | Open / hosting |
 | Crash reporting and alerting (Sentry) | `SENTRY_DSN` placeholder, not wired | Open |
 
 ## 5. Dependency and build security
@@ -102,8 +102,8 @@ webhook path, then refund it in the gateway dashboard and reconcile.
 3. Sentry is configured as an environment placeholder only.
 4. App Check / Play Integrity is documented but not enabled; the API still
    requires a valid Firebase token, which is the primary control.
-5. MySQL backup and restore drill has not run because no MySQL instance is
-   available here. Procedure is in `docs/BACKUP_RESTORE.md`.
+5. PostgreSQL backup and restore drill has not run against production. The
+   procedure is in `docs/BACKUP_RESTORE.md`.
 6. Rate limiting is in-memory; a multi-instance deployment needs a shared store
    (Redis) before public launch.
 

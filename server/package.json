@@ -2,12 +2,13 @@
   "name": "nepal-heritage-api",
   "version": "1.0.0",
   "private": true,
-  "description": "Nepal Heritage API (Express + TypeScript + Prisma + MySQL)",
+  "description": "Nepal Heritage API (Express + TypeScript + Prisma + PostgreSQL)",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
+    "start:prod": "prisma migrate deploy && node dist/server.js",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
@@ -21,6 +22,9 @@
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.0"
   },
   "engines": {
     "node": ">=20.0.0"

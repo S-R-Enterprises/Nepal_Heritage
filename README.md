@@ -2,25 +2,35 @@
 
 A Flutter app for discovering Nepal's heritage sites, festivals, treks, and
 locally submitted hidden gems. The app is backed by a Node/Express + Prisma +
-MySQL API in `server/` and uses Firebase Authentication.
+PostgreSQL API in `server/` and uses Firebase Authentication.
 
 ## Requirements
 
 - Flutter 3.47+ / Dart 3.13+
 - Node.js 20+
-- MySQL 8+
+- PostgreSQL 15+ (Render provides this in production)
 - A Firebase project with Email/Password and Google sign-in enabled
 
 ## Backend setup
 
-1. Create the database and a MySQL user:
+1. Create the database and a PostgreSQL user:
 
    ```sql
-   CREATE DATABASE nepal_heritage CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   CREATE USER 'nepal'@'localhost' IDENTIFIED BY 'change-me';
-   GRANT ALL PRIVILEGES ON nepal_heritage.* TO 'nepal'@'localhost';
-   FLUSH PRIVILEGES;
+   CREATE DATABASE nepal_heritage;
+   CREATE USER nepal WITH PASSWORD 'change-me';
+   GRANT ALL PRIVILEGES ON DATABASE nepal_heritage TO nepal;
+   \c nepal_heritage
+   GRANT ALL ON SCHEMA public TO nepal;
    ```
+
+   Or run the bundled development database with Docker:
+
+   ```powershell
+   docker compose up -d postgres
+   ```
+
+   That exposes PostgreSQL on `localhost:5433` with database `nepal_heritage`
+   and user `nepal_heritage_app` (password `local-app-password` by default).
 
 2. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL`.
    Add either `FIREBASE_SERVICE_ACCOUNT` (the service-account JSON on one line)
@@ -44,6 +54,31 @@ MySQL API in `server/` and uses Firebase Authentication.
 
 4. Seed data is for development/staging only. `SAMPLE_PHOTOS=true` can attach
    sample image URLs; production seed runs are blocked.
+
+## Render deployment
+
+`render.yaml` defines the API as a native Node web service. Docker is **not**
+required locally; Render installs Node and builds in the cloud. From the Render
+dashboard, create a new **Blueprint** from this repository (or create a Node web
+service with root directory `server`). Render runs the build command, then
+`npm run start:prod`, which applies `prisma migrate deploy` before starting the
+API.
+
+Set these values in the dashboard:
+
+- `DATABASE_URL`: the **internal** connection string of the Render PostgreSQL
+  database (the external URL is for local tools only). The schema and seed have
+  already been applied to the current Render database.
+- `FIREBASE_SERVICE_ACCOUNT`: the service-account JSON on a single line (the
+  `FIREBASE_SERVICE_ACCOUNT_PATH` file is for local development only).
+- `PUBLIC_API_URL` and `CORS_ORIGINS`: use the final Render HTTPS URL. The
+  blueprint contains a placeholder based on the service name.
+- `SENTRY_DSN` (optional), storage credentials (optional), and payment gateway
+  credentials if `PAYMENTS_MODE=live`.
+
+Do not seed production; `npm run db:seed` refuses to run when
+`NODE_ENV=production`. The API health check is `/api/v1/health`, and
+checkouts/webhooks must be able to reach `PUBLIC_API_URL` over HTTPS.
 
 ## Booking and payments
 
@@ -151,19 +186,22 @@ from `server/prisma/seed.ts` when testing locally.
 
 ## Firebase setup
 
-1. Create a Firebase project and register the Android app
-   `com.example.nepal_heritage` plus a web app if needed.
-2. Place `google-services.json` in `android/app/`.
-3. Add the Firebase service account credentials to `server/.env`.
-4. Google sign-in needs a web/server client ID:
+Firebase is configured for Android (project `mind-sathi-71fee`) through
+`lib/firebase_options.dart` and `android/app/google-services.json`. Email/password
+and Google sign-in are enabled.
 
-   ```powershell
-   flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=... --dart-define=GOOGLE_WEB_CLIENT_ID=...
-   ```
+The API loads Admin credentials from `server/firebase-service-account.json` via
+`server/.env` (`FIREBASE_SERVICE_ACCOUNT_PATH`). That key is gitignored.
 
-   For Android Google sign-in also add the app's SHA-1/SHA-256 fingerprints in
-   Firebase. Until Firebase is configured, the app shows a developer setup
-   screen instead of crashing.
+The Google web client ID is built into `Env` as a fallback; override it with:
+
+```powershell
+flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=...
+```
+
+The debug SHA-1 is registered in Firebase. Add the release SHA-1/SHA-256
+fingerprints before publishing. If Firebase initialization fails, the app shows
+a developer setup screen instead of crashing.
 
 ## Running the app
 

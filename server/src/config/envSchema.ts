@@ -27,10 +27,7 @@ export const envSchema = z
     PUBLIC_API_URL: z.string().url().default('http://localhost:8080/api/v1'),
     ESEWA_MERCHANT_ID: z.string().optional(),
     ESEWA_SECRET: z.string().optional(),
-    ESEWA_FORM_URL: z
-      .string()
-      .url()
-      .default('https://rc-epay.esewa.com.np/api/epay/main/v2/form'),
+    ESEWA_FORM_URL: z.string().url().default('https://rc-epay.esewa.com.np/api/epay/main/v2/form'),
     ESEWA_STATUS_URL: z
       .string()
       .url()
@@ -93,7 +90,5 @@ export type Env = z.infer<typeof envSchema>;
 
 /** Formats Zod issues for the startup error message. */
 export function formatEnvIssues(error: z.ZodError): string {
-  return error.issues
-    .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
-    .join('\n  ');
+  return error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('\n  ');
 }

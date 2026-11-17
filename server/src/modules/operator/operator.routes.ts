@@ -46,8 +46,4 @@ operatorRoutes.patch(
   validate(updateTicketTypeSchema),
   editTicketType,
 );
-operatorRoutes.get(
-  '/operator/scans',
-  validate(operatorScanQuery, 'query'),
-  scanLog,
-);
+operatorRoutes.get('/operator/scans', validate(operatorScanQuery, 'query'), scanLog);

@@ -46,10 +46,7 @@ export function mapOperatorTicketType(ticket: {
   };
 }
 
-function mapOperatorSite(
-  site: SiteRow,
-  counts: { visitsToday: number; visitsTotal: number },
-) {
+function mapOperatorSite(site: SiteRow, counts: { visitsToday: number; visitsTotal: number }) {
   return {
     id: site.id,
     name: site.name,
@@ -93,10 +90,7 @@ async function visitCounts(siteIds: bigint[]) {
 
 export async function listManagedSites(user: AuthenticatedUser) {
   const sites = await prisma.site.findMany({
-    where:
-      user.role === 'admin'
-        ? {}
-        : { operatorSites: { some: { userId: user.id } } },
+    where: user.role === 'admin' ? {} : { operatorSites: { some: { userId: user.id } } },
     include: operatorSiteInclude,
     orderBy: { name: 'asc' },
   });

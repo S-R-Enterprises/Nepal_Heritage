@@ -5,15 +5,13 @@ const message = {
   error: { code: 'RATE_LIMITED', message: 'Too many requests. Please wait a moment.' },
 };
 
-const ipKey = (ip: string | undefined) => ipKeyGenerator(ip ?? 'unknown');
-
 /** Default per-user limit applied after authentication. */
 export const apiRateLimit = rateLimit({
   windowMs: 60_000,
   limit: env.RATE_LIMIT_PER_MIN,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  keyGenerator: (req) => req.user?.id.toString() ?? ipKey(req.ip),
+  keyGenerator: (req) => req.user?.id.toString() ?? ipKeyGenerator(req.ip ?? 'unknown'),
   message,
 });
 
@@ -35,6 +33,6 @@ export const publicRateLimit = rateLimit({
   limit: env.PUBLIC_RATE_LIMIT_PER_MIN,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  keyGenerator: (req) => ipKey(req.ip),
+  keyGenerator: (req) => ipKeyGenerator(req.ip ?? 'unknown'),
   message,
 });

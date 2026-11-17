@@ -1,33 +1,29 @@
-# Local MySQL for the Nepal Heritage API.
+# Local PostgreSQL for the Nepal Heritage API.
 # The API itself runs on the host with `npm run dev` so it can use tsx watch.
+# Port 5433 avoids clashing with a PostgreSQL service already running on 5432.
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: nepal-heritage-mysql
+  postgres:
+    image: postgres:17-alpine
+    container_name: nepal-heritage-postgres
     restart: unless-stopped
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-      - --default-time-zone=+00:00
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local-root-password}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-nepal_heritage}
-      MYSQL_USER: ${MYSQL_USER:-nepal_heritage_app}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-local-app-password}
+      POSTGRES_DB: ${POSTGRES_DB:-nepal_heritage}
+      POSTGRES_USER: ${POSTGRES_USER:-nepal_heritage_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-app-password}
     ports:
-      - "${MYSQL_PORT:-3306}:3306"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
-      - nepal-heritage-mysql:/var/lib/mysql
+      - nepal-heritage-postgres:/var/lib/postgresql/data
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent",
+          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
         ]
       interval: 5s
       timeout: 5s
       retries: 20
-      start_period: 20s
+      start_period: 10s
 
 volumes:
-  nepal-heritage-mysql:
+  nepal-heritage-postgres:

@@ -4,12 +4,7 @@ import { asyncHandler } from '../../common/utils/asyncHandler';
 import { languageFrom } from '../../common/utils/i18n';
 import { parsePagination } from '../../common/utils/pagination';
 import { unauthorized } from '../../common/errors/AppError';
-import {
-  cancelBooking,
-  createBooking,
-  getBooking,
-  listMyBookings,
-} from './bookings.service';
+import { cancelBooking, createBooking, getBooking, listMyBookings } from './bookings.service';
 import type { bookingListQuery, createBookingSchema } from './bookings.schemas';
 
 function requireUser(req: Request) {
