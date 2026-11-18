@@ -10,8 +10,22 @@ import {
 import { getAuth } from 'firebase-admin/auth';
 import { env, isProduction } from './env';
 
-export const isFirebaseConfigured = Boolean(
+const hasServiceAccount = Boolean(
   env.FIREBASE_SERVICE_ACCOUNT || env.FIREBASE_SERVICE_ACCOUNT_PATH,
+);
+const hasGoogleCredentials = Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS);
+
+/**
+ * True when a real Admin credential is available. Revocation checks and user
+ * management calls need this; plain ID-token verification does not.
+ */
+export const hasFirebaseAdminCredentials = hasServiceAccount || hasGoogleCredentials;
+
+// Verifying an ID token only needs the project ID and Google's public keys, so
+// local development can run without a service-account file. Production still
+// requires real credentials (see the guard below) for account management.
+export const isFirebaseConfigured = Boolean(
+  hasServiceAccount || hasGoogleCredentials || env.FIREBASE_PROJECT_ID,
 );
 
 function loadCredential(): Credential {
@@ -32,7 +46,7 @@ function loadCredential(): Credential {
   return applicationDefault();
 }
 
-if (isProduction && !isFirebaseConfigured && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+if (isProduction && !hasServiceAccount && !hasGoogleCredentials) {
   throw new Error(
     'Firebase Admin credentials are required in production. Set FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_PATH.',
   );
@@ -40,7 +54,9 @@ if (isProduction && !isFirebaseConfigured && !process.env.GOOGLE_APPLICATION_CRE
 
 if (!getApps().length) {
   initializeApp({
-    credential: loadCredential(),
+    ...(hasServiceAccount || hasGoogleCredentials
+      ? { credential: loadCredential() }
+      : {}),
     projectId: env.FIREBASE_PROJECT_ID || undefined,
   });
 }

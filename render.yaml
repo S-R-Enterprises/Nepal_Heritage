@@ -34,6 +34,8 @@ services:
         value: https://nepal-heritage-api.onrender.com/api/v1
       - key: CORS_ORIGINS
         value: https://nepal-heritage-api.onrender.com
+      - key: ADMIN_EMAILS
+        value: rohan0maske@gmail.com
       - key: QR_HMAC_SECRET
         generateValue: true
       - key: PAYMENTS_MODE

@@ -183,6 +183,24 @@ The seed data includes an operator account such as
 `operator.patan@example.com` and an admin account; use the seeded credentials
 from `server/prisma/seed.ts` when testing locally.
 
+### Admin access
+
+Set `ADMIN_EMAILS` to a comma-separated list of accounts that should become
+admin on their next `POST /auth/sync`. The Render blueprint already lists
+`rohan0maske@gmail.com`. A brand-new account is created as admin; an existing
+account is promoted in place. Both paths write an audit row.
+
+To promote an existing account without signing in, run this against the same
+database:
+
+```powershell
+cd server
+npm run admin:promote -- rohan0maske@gmail.com
+```
+
+The role comes from the API, so after sign-in the app's admin console appears
+once `/me` returns `role: "admin"`.
+
 
 ## Firebase setup
 
