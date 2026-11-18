@@ -23,6 +23,7 @@ declare global {
         email?: string;
         name?: string;
         picture?: string;
+        emailVerified?: boolean;
       };
       /** Raw request body, available on webhook routes for signature checks. */
       rawBody?: Buffer;
