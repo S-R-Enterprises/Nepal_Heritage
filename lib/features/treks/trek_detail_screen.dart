@@ -35,7 +35,7 @@ class TrekDetailScreen extends ConsumerWidget {
               pinned: true,
               expandedHeight: 240,
               backgroundColor: AppColors.forest,
-              foregroundColor: AppColors.creamLight,
+              foregroundColor: AppColors.onGold,
               leading: IconButton(
                 tooltip: l10n.back,
                 onPressed: () {
@@ -142,7 +142,7 @@ class TrekDetailScreen extends ConsumerWidget {
                   if (data.nearestSite != null) ...[
                     const SizedBox(height: 22),
                     Material(
-                      color: AppColors.creamLight,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(16),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
@@ -225,7 +225,7 @@ class _StatBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       decoration: BoxDecoration(
-        color: AppColors.creamLight,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.outline),
       ),

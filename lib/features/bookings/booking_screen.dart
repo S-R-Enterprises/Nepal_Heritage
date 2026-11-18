@@ -178,7 +178,7 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
           SectionHeader(title: l10n.visitDate),
           const SizedBox(height: 8),
           Material(
-            color: AppColors.creamLight,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(18),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
@@ -249,7 +249,7 @@ class _BookingFormState extends ConsumerState<_BookingForm> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.creamLight,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: AppColors.outline),
               ),
@@ -367,7 +367,7 @@ class _SiteCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.creamLight,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.outline),
       ),
@@ -435,7 +435,7 @@ class _TicketSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.creamLight,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.outline),
       ),
@@ -450,7 +450,7 @@ class _TicketSelector extends StatelessWidget {
             ),
             child: const Icon(
               Icons.confirmation_number_outlined,
-              color: AppColors.forest,
+              color: AppColors.onGold,
               size: 21,
             ),
           ),

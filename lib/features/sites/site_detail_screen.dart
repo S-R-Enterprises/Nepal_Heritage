@@ -39,7 +39,7 @@ class SiteDetailScreen extends ConsumerWidget {
                 pinned: true,
                 expandedHeight: 300,
                 backgroundColor: AppColors.forest,
-                foregroundColor: AppColors.creamLight,
+                foregroundColor: AppColors.onGold,
                 leading: IconButton(
                   tooltip: l10n.back,
                   onPressed: () {
@@ -273,7 +273,7 @@ class _TicketTypeTile extends StatelessWidget {
             ),
             child: const Icon(
               Icons.confirmation_number_outlined,
-              color: AppColors.forest,
+              color: AppColors.onGold,
               size: 20,
             ),
           ),
