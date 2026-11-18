@@ -16,3 +16,10 @@ export const isProduction = env.NODE_ENV === 'production';
 export const corsOrigins = env.CORS_ORIGINS.split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+
+/** Emails that are allowed to become an admin on their next /auth/sync. */
+export const adminEmails = new Set(
+  env.ADMIN_EMAILS.split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
+);
