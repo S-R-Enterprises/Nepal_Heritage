@@ -44,7 +44,7 @@ class SetupScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: AppColors.creamLight,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColors.outline),
               ),
@@ -116,7 +116,7 @@ class _Step extends StatelessWidget {
             child: Text(
               number,
               style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: AppColors.creamLight),
+                  ?.copyWith(color: AppColors.onGold),
             ),
           ),
           const SizedBox(width: 10),
