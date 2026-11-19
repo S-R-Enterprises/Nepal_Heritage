@@ -121,7 +121,7 @@ class WelcomeScreen extends ConsumerWidget {
                           FilledButton(
                             style: FilledButton.styleFrom(
                               backgroundColor: AppColors.gold,
-                              foregroundColor: AppColors.forest,
+                              foregroundColor: AppColors.onGold,
                             ),
                             onPressed: () => context.push('/onboarding'),
                             child: Text(l10n.getStarted),

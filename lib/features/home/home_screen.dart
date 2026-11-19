@@ -241,7 +241,7 @@ class _SearchPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -295,7 +295,7 @@ class _ProgressCard extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [AppColors.forest, Color(0xFF2E5730)],
+              colors: [AppColors.cyanDeep, AppColors.cyanDark],
             ),
             borderRadius: BorderRadius.circular(24),
           ),
@@ -330,7 +330,7 @@ class _ProgressCard extends StatelessWidget {
                     child: Text(
                       l10n.xpLabel(progress.totalXp),
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.forest,
+                        color: AppColors.onGold,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -343,7 +343,7 @@ class _ProgressCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: progress.ratio,
                   minHeight: 9,
-                  backgroundColor: AppColors.creamLight.withValues(alpha: 0.2),
+                  backgroundColor: AppColors.surface.withValues(alpha: 0.75),
                   valueColor: const AlwaysStoppedAnimation<Color>(
                     AppColors.gold,
                   ),
@@ -411,7 +411,7 @@ class _ProgressCard extends StatelessWidget {
                                 initialsOf(entry.name),
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: entry.isMe
-                                      ? AppColors.forest
+                                      ? AppColors.onGold
                                       : AppColors.creamLight,
                                   fontSize: 10,
                                 ),
@@ -487,7 +487,7 @@ class _UpcomingCard extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [AppColors.purple, Color(0xFF6A3C86)],
+              colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
             ),
             borderRadius: BorderRadius.circular(24),
           ),
@@ -568,7 +568,7 @@ class _UpcomingCard extends StatelessWidget {
                     FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.gold,
-                        foregroundColor: AppColors.forest,
+                        foregroundColor: AppColors.onGold,
                         minimumSize: const Size(0, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                       ),
@@ -598,9 +598,9 @@ class _FestivalCard extends StatelessWidget {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final gradients = [
-      const LinearGradient(colors: [Color(0xFF5B3A6E), AppColors.purple]),
+      const LinearGradient(colors: [Color(0xFF4C1D95), Color(0xFF8B5CF6)]),
       const LinearGradient(colors: [AppColors.forest, AppColors.forestLight]),
-      const LinearGradient(colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)]),
+      const LinearGradient(colors: [AppColors.goldDark, AppColors.gold]),
     ];
 
     return SizedBox(
@@ -678,7 +678,7 @@ class _SiteCard extends StatelessWidget {
     return SizedBox(
       width: 240,
       child: Material(
-        color: AppColors.creamLight,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
@@ -715,7 +715,7 @@ class _SiteCard extends StatelessWidget {
                           child: Text(
                             'UNESCO',
                             style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.forest,
+                              color: AppColors.onGold,
                               fontSize: 9,
                               letterSpacing: 0.6,
                             ),
@@ -789,7 +789,7 @@ class _GemCard extends StatelessWidget {
     final color = AppColors.forCategory(gem.category);
 
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -876,7 +876,7 @@ class _TrekTile extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -896,7 +896,7 @@ class _TrekTile extends StatelessWidget {
                   gradient: AppColors.sunriseGradient,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.hiking, color: AppColors.forest),
+                child: const Icon(Icons.hiking, color: AppColors.onGold),
               ),
               const SizedBox(width: 12),
               Expanded(

@@ -42,7 +42,7 @@ class GemsScreen extends ConsumerWidget {
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => context.push('/gems/submit'),
           backgroundColor: AppColors.purple,
-          foregroundColor: AppColors.creamLight,
+          foregroundColor: AppColors.onGold,
           icon: const Icon(Icons.diamond_outlined),
           label: Text(l10n.submitGem),
         ),
@@ -247,7 +247,7 @@ class _GemFilterChip extends StatelessWidget {
       selectedColor: AppColors.forest,
       checkmarkColor: AppColors.gold,
       labelStyle: TextStyle(
-        color: selected ? AppColors.creamLight : AppColors.ink,
+        color: selected ? AppColors.onGold : AppColors.muted,
       ),
       onSelected: busy ? null : (_) => onTap(),
     );
@@ -267,7 +267,7 @@ class _GemGridCard extends StatelessWidget {
     final color = AppColors.forCategory(gem.category);
 
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -417,7 +417,7 @@ class _GemTile extends StatelessWidget {
     final categoryColor = AppColors.forCategory(gem.category);
 
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
