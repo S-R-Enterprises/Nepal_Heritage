@@ -97,7 +97,7 @@ class _LevelCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.forest, Color(0xFF2E5730)],
+          colors: [AppColors.cyanDeep, AppColors.cyanDark],
         ),
         borderRadius: BorderRadius.circular(24),
       ),
@@ -117,7 +117,7 @@ class _LevelCard extends StatelessWidget {
                 child: Text(
                   '${level.levelNo}',
                   style: theme.textTheme.headlineSmall?.copyWith(
-                    color: AppColors.forest,
+                    color: AppColors.onGold,
                   ),
                 ),
               ),
@@ -156,7 +156,7 @@ class _LevelCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: level.progress,
               minHeight: 9,
-              backgroundColor: AppColors.creamLight.withValues(alpha: 0.2),
+              backgroundColor: AppColors.surface.withValues(alpha: 0.75),
               valueColor: const AlwaysStoppedAnimation<Color>(AppColors.gold),
             ),
           ),
@@ -239,7 +239,7 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
       decoration: BoxDecoration(
-        color: AppColors.creamLight,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.outline),
       ),
@@ -272,7 +272,7 @@ class _EmptyCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.creamLight,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.outline),
       ),
@@ -305,7 +305,7 @@ class _StampTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: AppColors.creamLight,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -367,14 +367,14 @@ class _BadgeTile extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.gold, Color(0xFFF3D98C)],
+          colors: [AppColors.gold, AppColors.goldPale],
         ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.workspace_premium, color: AppColors.forest),
+          const Icon(Icons.workspace_premium, color: AppColors.onGold),
           const SizedBox(height: 8),
           Text(
             badge.name,
