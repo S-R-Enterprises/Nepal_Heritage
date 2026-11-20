@@ -39,6 +39,13 @@ class AdminGem {
     required this.photoUrls,
     required this.submittedBy,
     required this.submitterEmail,
+    required this.flags,
+    this.accuracyM,
+    this.capturedAt,
+    this.isMocked = false,
+    this.isSacred = false,
+    this.source,
+    this.pinMovedM,
   });
 
   final int id;
@@ -51,6 +58,15 @@ class AdminGem {
   final List<String> photoUrls;
   final String submittedBy;
   final String submitterEmail;
+
+  /// Capture evidence for the editor queue (suspicion flags from the API).
+  final List<String> flags;
+  final double? accuracyM;
+  final DateTime? capturedAt;
+  final bool isMocked;
+  final bool isSacred;
+  final String? source;
+  final double? pinMovedM;
 
   String? get coverUrl => photoUrls.isEmpty ? null : photoUrls.first;
 
@@ -68,6 +84,17 @@ class AdminGem {
         .toList(),
     submittedBy: asString(json['submittedBy']),
     submitterEmail: asString(json['submitterEmail']),
+    flags: (json['flags'] as List?)
+            ?.whereType<Object>()
+            .map((flag) => flag.toString())
+            .toList() ??
+        const <String>[],
+    accuracyM: asDoubleOrNull(json['accuracyM']),
+    capturedAt: asDate(json['capturedAt']),
+    isMocked: asBool(json['isMocked']),
+    isSacred: asBool(json['isSacred']),
+    source: json['source']?.toString(),
+    pinMovedM: asDoubleOrNull(json['pinMovedM']),
   );
 }
 

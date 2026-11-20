@@ -20,6 +20,11 @@ export const envSchema = z
     RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(100),
     AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
     PUBLIC_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(60),
+    // Camera-first gem limits (per signed-in user, not per IP).
+    GEM_DAILY_LIMIT: z.coerce.number().int().positive().default(20),
+    UPLOAD_HOURLY_LIMIT: z.coerce.number().int().positive().default(30),
+    GEM_PHOTO_MAX_BYTES: z.coerce.number().int().positive().default(6 * 1024 * 1024),
+    GEM_PROCESS_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
     STORAGE_ENDPOINT: z.string().optional(),
     STORAGE_REGION: z.string().default('auto'),
     STORAGE_BUCKET: z.string().optional(),
