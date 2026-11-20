@@ -136,6 +136,7 @@ model User {
   operatorSites  OperatorSite[]
   submittedGems  Gem[]          @relation("GemSubmitter")
   reviewedGems   Gem[]          @relation("GemReviewer")
+  gemStatusEvents GemStatusEvent[]
   bookings       Booking[]
   scannedTickets Ticket[]       @relation("TicketScanner")
   visits         Visit[]
@@ -294,39 +295,89 @@ model EventDay {
 }
 
 model Gem {
-  id          BigInt      @id @default(autoincrement())
-  submittedBy BigInt      @map("submitted_by")
-  name        String      @db.VarChar(160)
-  description String      @db.Text
-  category    GemCategory
-  latitude    Decimal     @db.Decimal(9, 6)
-  longitude   Decimal     @db.Decimal(9, 6)
-  status      GemStatus   @default(pending)
-  reviewNote  String?     @map("review_note") @db.VarChar(500)
-  reviewedBy  BigInt?     @map("reviewed_by")
-  reviewedAt  DateTime?   @map("reviewed_at")
-  createdAt   DateTime    @default(now()) @map("created_at")
+  id               BigInt      @id @default(autoincrement())
+  submittedBy      BigInt      @map("submitted_by")
+  // Set by the camera-first flow. Together with submittedBy it is the
+  // client_uuid idempotency key; older rows keep NULL and remain valid.
+  clientUuid       String?     @map("client_uuid") @db.Uuid
+  name             String      @db.VarChar(160)
+  description      String      @db.Text
+  category         GemCategory
+  latitude         Decimal     @db.Decimal(9, 6)
+  longitude        Decimal     @db.Decimal(9, 6)
+  status           GemStatus   @default(pending)
+  reviewNote       String?     @map("review_note") @db.VarChar(500)
+  reviewedBy       BigInt?     @map("reviewed_by")
+  reviewedAt       DateTime?   @map("reviewed_at")
+  createdAt        DateTime    @default(now()) @map("created_at")
 
-  submitter User       @relation("GemSubmitter", fields: [submittedBy], references: [id], onDelete: Restrict)
-  reviewer  User?      @relation("GemReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
-  photos    GemPhoto[]
+  // Capture evidence (all additive so existing rows stay valid).
+  originalLatitude  Decimal?  @map("original_latitude") @db.Decimal(9, 6)
+  originalLongitude Decimal?  @map("original_longitude") @db.Decimal(9, 6)
+  accuracyM         Float?    @map("accuracy_m")
+  capturedAt        DateTime? @map("captured_at")
+  receivedAt        DateTime  @default(now()) @map("received_at")
+  isMocked          Boolean   @default(false) @map("is_mocked")
+  isSacred          Boolean   @default(false) @map("is_sacred")
+  source            String    @default("manual") @db.VarChar(20)
+  flags             String[]  @default([])
+  duplicateOf       BigInt?   @map("duplicate_of")
+  municipality      String?   @db.VarChar(120)
+  addressText       String?   @map("address_text") @db.VarChar(300)
+  publishedAt       DateTime? @map("published_at")
 
+  submitter     User             @relation("GemSubmitter", fields: [submittedBy], references: [id], onDelete: Restrict)
+  reviewer      User?            @relation("GemReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  photos        GemPhoto[]
+  statusEvents  GemStatusEvent[]
+
+  @@unique([submittedBy, clientUuid], name: "gems_submitted_by_client_uuid_uq")
   @@index([status, createdAt])
   @@index([submittedBy])
   @@index([reviewedBy])
+  @@index([status, receivedAt], name: "gems_status_received_idx")
+  @@index([latitude, longitude], name: "gems_lat_lng_idx")
   @@map("gems")
 }
 
 model GemPhoto {
-  id        BigInt   @id @default(autoincrement())
-  gemId     BigInt   @map("gem_id")
-  url       String   @db.VarChar(500)
-  createdAt DateTime @default(now()) @map("created_at")
+  id           BigInt   @id @default(autoincrement())
+  gemId        BigInt   @map("gem_id")
+  url          String   @db.VarChar(500)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // The incoming key is kept for the audit trail; the processing job writes a
+  // public copy and points url/processedKey at it.
+  storageKey   String?  @map("storage_key") @db.VarChar(500)
+  processedKey String?  @map("processed_key") @db.VarChar(500)
+  status       String   @default("incoming") @db.VarChar(20)
+  width        Int?
+  height       Int?
+  bytes        Int?
+  sha256       String?  @db.Char(64)
 
   gem Gem @relation(fields: [gemId], references: [id], onDelete: Cascade)
 
   @@index([gemId])
+  @@index([status], name: "gem_photos_status_idx")
   @@map("gem_photos")
+}
+
+/// Audit trail of every gem status transition, including editor decisions.
+model GemStatusEvent {
+  id          BigInt    @id @default(autoincrement())
+  gemId       BigInt    @map("gem_id")
+  fromStatus  GemStatus? @map("from_status")
+  toStatus    GemStatus  @map("to_status")
+  actorId     BigInt?    @map("actor_user_id")
+  reason      String?    @db.VarChar(500)
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  gem   Gem  @relation(fields: [gemId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([gemId, createdAt])
+  @@map("gem_status_events")
 }
 
 // ---------------------------------------------------------------------------

@@ -51,9 +51,10 @@ final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(
     BaseOptions(
       baseUrl: Env.apiBaseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 25),
-      sendTimeout: const Duration(seconds: 20),
+      // Render's free tier sleeps when idle; a wake-up can take ~30-60s.
+      connectTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 60),
+      sendTimeout: const Duration(seconds: 30),
       headers: const {'Accept': 'application/json'},
     ),
   );
