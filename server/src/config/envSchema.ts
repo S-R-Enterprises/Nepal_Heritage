@@ -13,6 +13,9 @@ export const envSchema = z
     FIREBASE_SERVICE_ACCOUNT_PATH: z.string().optional(),
     FIREBASE_PROJECT_ID: z.string().optional(),
     CORS_ORIGINS: z.string().default('http://localhost:8081'),
+    // Comma-separated emails that are promoted to admin when they sign in.
+    // This is the only role change that happens outside the admin endpoint.
+    ADMIN_EMAILS: z.string().default(''),
     HOLD_MINUTES: z.coerce.number().int().positive().default(15),
     RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(100),
     AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
