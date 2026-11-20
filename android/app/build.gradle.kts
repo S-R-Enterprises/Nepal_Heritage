@@ -33,7 +33,9 @@ if (keystorePropertiesFile.exists() && !hasReleaseKeystore) {
 
 android {
     namespace = "com.example.nepal_heritage"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android 13 requires API 37 at compile time. This only
+    // affects compilation; targetSdk below stays on Flutter's default.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -46,7 +48,8 @@ android {
         applicationId = "com.example.nepal_heritage"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Camera / GPS / Workmanager all need at least API 21.
+        minSdk = flutter.minSdkVersion.coerceAtLeast(21)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -64,17 +67,6 @@ android {
                 storeFile = file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
             }
-        }
-    }
-
-    flavorDimensions += "environment"
-    productFlavors {
-        create("dev") {
-            dimension = "environment"
-            versionNameSuffix = "-dev"
-        }
-        create("prod") {
-            dimension = "environment"
         }
     }
 

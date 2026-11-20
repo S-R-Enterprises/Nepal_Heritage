@@ -66,7 +66,7 @@ class _SitesScreenState extends ConsumerState<SitesScreen> {
                 label: Text(l10n.unesco),
                 avatar: const Icon(Icons.verified_outlined, size: 16),
                 selectedColor: AppColors.gold.withValues(alpha: 0.35),
-                checkmarkColor: AppColors.onGold,
+                checkmarkColor: AppColors.forest,
                 onSelected: (value) => setState(() => _unescoOnly = value),
               ),
             ),
@@ -129,7 +129,7 @@ class _SiteListCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Material(
-      color: AppColors.surface,
+      color: AppColors.creamLight,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -167,7 +167,7 @@ class _SiteListCard extends StatelessWidget {
                         child: Text(
                           'UNESCO',
                           style: theme.textTheme.labelMedium?.copyWith(
-                            color: AppColors.onGold,
+                            color: AppColors.forest,
                             fontSize: 9,
                             letterSpacing: 0.6,
                           ),

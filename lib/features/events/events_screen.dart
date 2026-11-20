@@ -75,7 +75,7 @@ class _EventCard extends StatelessWidget {
       const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+        colors: [AppColors.purple, Color(0xFF6A3C86)],
       ),
       const LinearGradient(
         begin: Alignment.topLeft,
@@ -85,7 +85,7 @@ class _EventCard extends StatelessWidget {
       const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColors.goldDark, AppColors.gold],
+        colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)],
       ),
     ];
 

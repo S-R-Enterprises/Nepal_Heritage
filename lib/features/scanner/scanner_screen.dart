@@ -310,7 +310,7 @@ class _ErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.creamLight,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(

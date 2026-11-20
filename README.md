@@ -207,17 +207,31 @@ a developer setup screen instead of crashing.
 
 The app automatically uses:
 
-- Android: `http://10.0.2.2:8080/api/v1` (emulator loopback)
+- Android: `https://nepal-heritage.onrender.com/api/v1` (hosted Render API)
 - Web/desktop: `http://localhost:8080/api/v1`
 
-Override the URL when using a physical device or a hosted API:
+A previous default of `http://10.0.2.2:8080/api/v1` only worked inside the
+emulator; on a physical device it is unreachable, so every API call failed and
+the app wrongly reported that the device was offline. Override the URL when
+testing against a local backend:
 
 ```powershell
+# Physical device on the same Wi-Fi as your backend
 flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080/api/v1
+
+# Hosted API (Render)
+flutter run --dart-define=API_BASE_URL=https://nepal-heritage.onrender.com/api/v1
+```
+
+Build an APK with the same define:
+
+```powershell
+flutter build apk --debug --dart-define=API_BASE_URL=http://192.168.1.10:8080/api/v1
 ```
 
 Debug builds allow cleartext HTTP for local development. Release builds must
-use HTTPS.
+use HTTPS. A network failure is reported as "Could not reach the server", not
+as "offline", because a failed request does not prove the device lost internet.
 
 If Google Fonts cannot be downloaded at runtime, bundle the font assets or
 pre-cache them; the app otherwise falls back to the platform font.

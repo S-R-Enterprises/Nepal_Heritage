@@ -8,7 +8,8 @@ import { prisma } from '../../db/prisma';
 import { reconciliationReport } from '../../jobs/reconcile.job';
 import { gatewayAdapter, isMockPayments } from '../payments/gateways';
 import { awardXp, type AwardOutcome } from '../progress/xp.service';
-import { awardsGemXp, blocksLastAdmin, canRefundBooking } from './admin.rules';
+import { distanceMeters } from '../gems/gems.service';
+import { awardsGemXp, blocksLastAdmin, canRefundBooking, unclearedFlags } from './admin.rules';
 import type {
   AdminBookingQueryInput,
   AdminEventQueryInput,
@@ -33,13 +34,34 @@ function bigintOrNull(value: string): bigint | null {
 }
 
 const adminGemInclude = {
-  photos: { select: { id: true, url: true } },
+  photos: {
+    select: {
+      id: true,
+      url: true,
+      storageKey: true,
+      processedKey: true,
+      status: true,
+    },
+  },
   submitter: { select: { id: true, name: true, nickname: true, email: true } },
 } satisfies Prisma.GemInclude;
 
 type AdminGemRow = Prisma.GemGetPayload<{ include: typeof adminGemInclude }>;
 
 export function mapAdminGem(gem: AdminGemRow) {
+  const hasOriginal =
+    gem.originalLatitude !== null && gem.originalLongitude !== null;
+  const pinMovedM = hasOriginal
+    ? Math.round(
+        distanceMeters(
+          Number(gem.originalLatitude),
+          Number(gem.originalLongitude),
+          Number(gem.latitude),
+          Number(gem.longitude),
+        ),
+      )
+    : null;
+
   return {
     id: gem.id,
     name: gem.name,
@@ -54,6 +76,19 @@ export function mapAdminGem(gem: AdminGemRow) {
     photos: gem.photos,
     submittedBy: gem.submitter.nickname ?? gem.submitter.name,
     submitterEmail: gem.submitter.email,
+    // Capture evidence for the editor queue.
+    localUuid: gem.clientUuid,
+    source: gem.source,
+    accuracyM: gem.accuracyM,
+    capturedAt: gem.capturedAt,
+    receivedAt: gem.receivedAt,
+    isMocked: gem.isMocked,
+    isSacred: gem.isSacred,
+    flags: gem.flags,
+    originalLatitude: hasOriginal ? Number(gem.originalLatitude) : null,
+    originalLongitude: hasOriginal ? Number(gem.originalLongitude) : null,
+    pinMovedM,
+    publishedAt: gem.publishedAt,
   };
 }
 
@@ -93,23 +128,45 @@ export async function listGemQueue(query: { status: string; q?: string }, pagina
     prisma.gem.findMany({
       where,
       include: adminGemInclude,
-      orderBy: { createdAt: 'asc' },
-      skip: pagination.skip,
-      take: pagination.take,
+      orderBy: { receivedAt: 'asc' },
     }),
     prisma.gem.count({ where }),
   ]);
 
-  return paginated(rows.map(mapAdminGem), pagination, total);
+  // Careful-review items (sacred/private) go first, then oldest first. Sorting
+  // here avoids a database-specific array-contains expression in Prisma.
+  rows.sort((a, b) => {
+    const aSacred = a.flags.includes('sacred_or_private') ? 1 : 0;
+    const bSacred = b.flags.includes('sacred_or_private') ? 1 : 0;
+    return (
+      bSacred - aSacred ||
+      a.receivedAt.getTime() - b.receivedAt.getTime() ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    );
+  });
+
+  const page = rows.slice(pagination.skip, pagination.skip + pagination.take);
+  return paginated(page.map(mapAdminGem), pagination, total);
 }
 
 export async function reviewGem(
   admin: AuthenticatedUser,
   gemId: bigint,
   input: ReviewGemInput,
-): Promise<{ gem: ReturnType<typeof mapAdminGem>; xp: AwardOutcome | null }> {
+): Promise<{
+  gem: ReturnType<typeof mapAdminGem>;
+  xp: AwardOutcome | null;
+  flags: string[];
+  xpSuppressed: boolean;
+}> {
   const existing = await prisma.gem.findUnique({ where: { id: gemId } });
   if (!existing) throw notFound('GEM_NOT_FOUND', 'That hidden gem was not found.');
+
+  const clearedFlags = input.clearAllFlags
+    ? [...existing.flags]
+    : (input.clearFlags ?? []);
+  const remainingFlags = unclearedFlags(existing.flags, clearedFlags);
+  const canAward = awardsGemXp(existing.status, input.decision, existing.flags, clearedFlags);
 
   return prisma.$transaction(async (tx) => {
     const gem = await tx.gem.update({
@@ -119,17 +176,30 @@ export async function reviewGem(
         reviewNote: input.reviewNote ?? null,
         reviewedBy: admin.id,
         reviewedAt: new Date(),
+        flags: { set: remainingFlags },
+        publishedAt:
+          input.decision === 'approved' ? (existing.publishedAt ?? new Date()) : null,
       },
       include: adminGemInclude,
     });
 
-    const xp = awardsGemXp(existing.status, input.decision)
+    const xp = canAward
       ? await awardXp(tx, {
           userId: existing.submittedBy,
           type: 'gem_approved',
           sourceId: existing.id,
         })
       : null;
+
+    await tx.gemStatusEvent.create({
+      data: {
+        gemId: gem.id,
+        fromStatus: existing.status,
+        toStatus: input.decision,
+        actorId: admin.id,
+        reason: input.reviewNote ?? null,
+      },
+    });
 
     await writeAudit(tx, {
       actorId: admin.id,
@@ -140,11 +210,19 @@ export async function reviewGem(
         decision: input.decision,
         previousStatus: existing.status,
         reviewNote: input.reviewNote ?? null,
+        clearedFlags,
+        remainingFlags,
         xpAwarded: xp?.points ?? 0,
+        xpSuppressed: !canAward && input.decision === 'approved',
       },
     });
 
-    return { gem: mapAdminGem(gem), xp };
+    return {
+      gem: mapAdminGem(gem),
+      xp,
+      flags: remainingFlags,
+      xpSuppressed: !canAward && input.decision === 'approved',
+    };
   });
 }
 

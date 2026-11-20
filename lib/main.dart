@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/background/background_sync.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/app_preferences.dart';
 import 'firebase_options.dart';
@@ -24,6 +25,14 @@ Future<void> main() async {
   } catch (error, stack) {
     debugPrint('Firebase is not configured: $error');
     debugPrintStack(stackTrace: stack);
+  }
+  if (firebaseReady) {
+    try {
+      await initBackgroundSync();
+    } catch (error, stack) {
+      debugPrint('Background sync is not available: $error');
+      debugPrintStack(stackTrace: stack);
+    }
   }
 
   runApp(

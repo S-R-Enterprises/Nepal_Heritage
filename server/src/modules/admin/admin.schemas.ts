@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GEM_SERVER_FLAGS } from '../gems/gems.schemas';
 import { GEM_DECISIONS } from './admin.rules';
 
 const idParams = z.object({
@@ -18,13 +19,21 @@ export const adminRouteIdParams = idParams;
 export const adminGemQuery = z.object({
   page: z.coerce.number().int().positive().optional(),
   pageSize: z.coerce.number().int().positive().max(50).optional(),
-  status: z.enum(['pending', 'approved', 'rejected', 'needs_changes']).default('pending'),
+  // The guide uses pending_review; normalise it to the existing pending status.
+  status: z
+    .enum(['pending', 'pending_review', 'approved', 'rejected', 'needs_changes'])
+    .default('pending')
+    .transform((status) => (status === 'pending_review' ? 'pending' : status)),
   q: z.string().trim().max(120).optional(),
 });
 
 export const reviewGemSchema = z.object({
   decision: z.enum(GEM_DECISIONS),
   reviewNote: z.string().trim().max(500).optional(),
+  // Editor can explicitly clear suspicion flags (required before XP on
+  // mocked_location / near_duplicate gems).
+  clearFlags: z.array(z.enum(GEM_SERVER_FLAGS)).max(GEM_SERVER_FLAGS.length).optional(),
+  clearAllFlags: z.boolean().optional(),
 });
 
 export const adminBookingQuery = z.object({

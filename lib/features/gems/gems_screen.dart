@@ -8,7 +8,10 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'application/providers.dart';
 import 'data/gems_data.dart';
+import 'data/queue_repository.dart';
+import 'presentation/widgets/sync_status_chip.dart';
 
 class GemsScreen extends ConsumerWidget {
   const GemsScreen({super.key});
@@ -40,11 +43,11 @@ class GemsScreen extends ConsumerWidget {
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => context.push('/gems/submit'),
+          onPressed: () => context.push('/gems/new'),
           backgroundColor: AppColors.purple,
-          foregroundColor: AppColors.onGold,
-          icon: const Icon(Icons.diamond_outlined),
-          label: Text(l10n.submitGem),
+          foregroundColor: AppColors.creamLight,
+          icon: const Icon(Icons.camera_alt_outlined),
+          label: Text(l10n.gemCaptureTitle),
         ),
         body: const TabBarView(children: [_AllGemsTab(), _MyGemsTab()]),
       ),
@@ -247,7 +250,7 @@ class _GemFilterChip extends StatelessWidget {
       selectedColor: AppColors.forest,
       checkmarkColor: AppColors.gold,
       labelStyle: TextStyle(
-        color: selected ? AppColors.onGold : AppColors.muted,
+        color: selected ? AppColors.creamLight : AppColors.ink,
       ),
       onSelected: busy ? null : (_) => onTap(),
     );
@@ -267,7 +270,7 @@ class _GemGridCard extends StatelessWidget {
     final color = AppColors.forCategory(gem.category);
 
     return Material(
-      color: AppColors.surface,
+      color: AppColors.creamLight,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -365,14 +368,14 @@ class _MyGemsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final gems = ref.watch(myGemsProvider);
+    final submissions = ref.watch(localSubmissionsProvider);
 
-    return gems.when(
+    return submissions.when(
       loading: () => const LoadingState(),
       error: (error, _) => ErrorState(
         message: errorText(error, l10n),
         retryLabel: l10n.retry,
-        onRetry: () => ref.invalidate(myGemsProvider),
+        onRetry: () => ref.invalidate(localSubmissionsProvider),
       ),
       data: (items) {
         if (items.isEmpty) {
@@ -381,22 +384,33 @@ class _MyGemsTab extends ConsumerWidget {
             title: l10n.noGems,
             body: l10n.submitGemBody,
             action: FilledButton(
-              onPressed: () => context.push('/gems/submit'),
-              child: Text(l10n.submitGem),
+              onPressed: () => context.push('/gems/new'),
+              child: Text(l10n.gemCaptureTitle),
             ),
           );
         }
         return RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(myGemsProvider);
-            await ref.read(myGemsProvider.future);
+            final sync = await ref.read(syncServiceProvider.future);
+            await sync.runOnce();
           },
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 100),
-            itemCount: items.length,
+            itemCount: items.length + 1,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) =>
-                _GemTile(gem: items[index], showStatus: true),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () => context.push('/gems/mine'),
+                    icon: const Icon(Icons.open_in_full_outlined, size: 16),
+                    label: Text(l10n.syncRefresh),
+                  ),
+                );
+              }
+              return _LocalSubmissionTile(submission: items[index - 1]);
+            },
           ),
         );
       },
@@ -404,113 +418,70 @@ class _MyGemsTab extends ConsumerWidget {
   }
 }
 
-class _GemTile extends StatelessWidget {
-  const _GemTile({required this.gem, this.showStatus = false});
+class _LocalSubmissionTile extends StatelessWidget {
+  const _LocalSubmissionTile({required this.submission});
 
-  final HiddenGem gem;
-  final bool showStatus;
+  final GemSubmission submission;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final categoryColor = AppColors.forCategory(gem.category);
-
     return Material(
-      color: AppColors.surface,
+      color: AppColors.creamLight,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () => context.push('/gems/${gem.id}'),
+        onTap: () => context.push('/gems/new/${submission.localUuid}/details'),
         child: Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.outline),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppNetworkImage(
-                url: gem.coverUrl,
-                width: 94,
-                height: 104,
-                borderRadius: 14,
-                placeholderIcon: Icons.landscape_outlined,
+              Container(
+                width: 64,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceDeep,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.image_outlined, color: AppColors.muted),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              gem.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium,
-                            ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            submission.name ?? l10n.gemCaptureTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium,
                           ),
-                          if (showStatus)
-                            _StatusChip(
-                              status: gem.status,
-                              label: gemStatusLabel(gem.status, l10n),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        gem.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.muted,
                         ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: categoryColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              gemCategoryLabel(gem.category, l10n),
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: categoryColor,
-                                fontSize: 10,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              gem.submittedBy,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right,
-                            color: AppColors.muted,
-                            size: 20,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                        SyncStatusChip(
+                          status: submission.status,
+                          serverStatus: submission.serverStatus,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${submission.lat.toStringAsFixed(4)}, '
+                      '${submission.lng.toStringAsFixed(4)}',
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: AppColors.muted),
+                    ),
+                  ],
                 ),
               ),
+              const Icon(Icons.chevron_right, color: AppColors.muted, size: 20),
             ],
           ),
         ),
@@ -519,44 +490,3 @@ class _GemTile extends StatelessWidget {
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status, required this.label});
-
-  final String status;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = switch (status) {
-      'approved' => AppColors.forest,
-      'rejected' => AppColors.danger,
-      'needs_changes' => AppColors.goldDeep,
-      _ => AppColors.muted,
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: color, fontSize: 9),
-      ),
-    );
-  }
-}
-
-String gemStatusLabel(String status, AppLocalizations l10n) {
-  switch (status) {
-    case 'approved':
-      return l10n.statusApproved;
-    case 'rejected':
-      return l10n.statusRejected;
-    case 'needs_changes':
-      return l10n.statusNeedsChanges;
-    default:
-      return l10n.statusPending;
-  }
-}
