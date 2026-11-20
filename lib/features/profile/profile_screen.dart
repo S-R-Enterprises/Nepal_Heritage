@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/data/auth_controller.dart';
+import '../gems/application/providers.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -53,8 +54,7 @@ class ProfileScreen extends ConsumerWidget {
                       backgroundColor: AppColors.gold,
                       child: Text(
                         initialsOf(user.displayName),
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(color: AppColors.onGold),
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -227,11 +227,32 @@ class ProfileScreen extends ConsumerWidget {
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
+
+    // Warn before signing out while gems are still queued on this device.
+    // The rows stay scoped to this UID, so the next account cannot send them.
+    var unsent = 0;
+    final uid = ref.read(gemOwnerUidProvider);
+    if (uid != null && uid.isNotEmpty) {
+      try {
+        final queue = await ref.read(queueRepositoryProvider.future);
+        final rows = await queue.watchAll(uid).first;
+        unsent = rows
+            .where((row) => const {'draft', 'pending', 'uploading', 'failed'}
+                .contains(row.status))
+            .length;
+      } on Object {
+        // If the local queue is unavailable, keep the normal sign-out dialog.
+      }
+    }
+
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.signOut),
-        content: Text(l10n.signOutConfirm),
+        content: Text(unsent > 0
+            ? '${l10n.signOutConfirm}\n\n${l10n.signOutUnsentWarning(unsent)}'
+            : l10n.signOutConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -306,7 +327,7 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: AppColors.creamLight,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),

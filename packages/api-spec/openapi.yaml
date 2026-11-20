@@ -618,9 +618,15 @@ paths:
     post:
       tags: [Content]
       summary: Submit a hidden gem
-      description: The gem is created with status `pending` and must be reviewed by an admin.
+      description: |
+        Creates the gem with status `pending`. Camera-first clients send
+        `localUuid` and an `Idempotency-Key` with the same value: a repeated
+        send returns 409 with the id of the already-created gem instead of a
+        duplicate. The legacy manual form (name, description, category,
+        latitude, longitude) is still accepted.
       operationId: createGem
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/AcceptLanguage'
       requestBody:
         required: true
@@ -634,9 +640,69 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GemResponse'
+                $ref: '#/components/schemas/GemCreateResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Already submitted; the original gem id is returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GemCreateResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /gems/uploads:
+    post:
+      tags: [Content]
+      summary: Request signed photo upload slots
+      description: |
+        Returns 1-3 signed PUT URLs valid for 15 minutes. Keys are private and
+        scoped to `gems/incoming/<userId>/<localUuid>/`. Upload the JPEG bytes
+        directly with the returned headers; the server checks the object with
+        HeadObject when the gem is created.
+      operationId: createGemUploads
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GemUploadsRequest'
+      responses:
+        '200':
+          description: Signed slots.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GemUploadsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: Photo storage is not configured.
+
+  /gems/mine:
+    get:
+      tags: [Content]
+      summary: Own submissions with server status
+      description: Used by the offline queue to reconcile status chips after sync.
+      operationId: listMyGemStatuses
+      responses:
+        '200':
+          description: The signed-in user's gems, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GemMineResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '429':
@@ -673,18 +739,17 @@ paths:
     get:
       tags: [Content]
       summary: Own gem submissions and their status
+      description: Legacy endpoint kept for older clients; `/gems/mine` returns the compact status projection.
       operationId: listMyGems
       parameters:
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PageSize'
         - $ref: '#/components/parameters/AcceptLanguage'
       responses:
         '200':
-          description: Paginated submissions.
+          description: Submissions with full gem details.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GemListResponse'
+                $ref: '#/components/schemas/MyGemListResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '429':
@@ -1291,8 +1356,9 @@ paths:
           required: false
           schema:
             type: string
-            enum: [pending, approved, rejected, needs_changes]
+            enum: [pending, pending_review, approved, rejected, needs_changes]
             default: pending
+            description: `pending_review` is an alias for `pending` from the camera guide.
         - name: q
           in: query
           required: false
@@ -1303,11 +1369,11 @@ paths:
         - $ref: '#/components/parameters/PageSize'
       responses:
         '200':
-          description: Paginated gem queue.
+          description: Paginated gem queue with capture evidence; sacred/private items first.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GemListResponse'
+                $ref: '#/components/schemas/AdminGemListResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1319,10 +1385,11 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /admin/gems/{id}/decision:
-    post:
+  /admin/gems/{id}:
+    patch:
       tags: [Admin]
       summary: Approve, reject or request changes to a gem
+      description: Clearing mocked_location/near_duplicate is required before an approval awards XP.
       operationId: decideGem
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -2827,6 +2894,16 @@ components:
         url:
           type: string
           format: uri
+        storageKey:
+          type: string
+          nullable: true
+          description: Private incoming object key, shown in the editor queue.
+        processedKey:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [incoming, ready, rejected]
 
     Gem:
       type: object
@@ -2876,20 +2953,45 @@ components:
           type: number
           format: double
           description: Present when the list used a near-me filter.
+        localUuid:
+          type: string
+          format: uuid
+          nullable: true
+          description: Client idempotency key for camera-first submissions.
+        flags:
+          type: array
+          items:
+            type: string
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
 
     CreateGemRequest:
       type: object
-      required: [name, description, category, latitude, longitude]
       additionalProperties: false
+      description: |
+        Camera-first submissions require localUuid, latitude/longitude (or the
+        short aliases lat/lng), capturedAt, accuracyM, source and 1-3 photoKeys.
+        Legacy manual submissions require name (>= 3), description (>= 20),
+        category, latitude and longitude. Coordinates for camera sources must
+        be inside Nepal: lat 26.3-30.5, lng 80.0-88.3.
       properties:
+        localUuid:
+          type: string
+          format: uuid
+          description: Must equal the Idempotency-Key header.
         name:
           type: string
-          minLength: 3
+          minLength: 1
           maxLength: 160
         description:
           type: string
-          minLength: 20
           maxLength: 5000
+        note:
+          type: string
+          maxLength: 5000
+          description: Camera-flow alias for description.
         category:
           type: string
           enum: [viewpoint, temple, eatery, trail, other]
@@ -2903,6 +3005,60 @@ components:
           format: double
           minimum: -180
           maximum: 180
+        lat:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+          description: Short alias for latitude.
+        lng:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+          description: Short alias for longitude.
+        originalLatitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        originalLongitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        originalLat:
+          type: number
+          format: double
+          description: Short alias for originalLatitude.
+        originalLng:
+          type: number
+          format: double
+          description: Short alias for originalLongitude.
+        accuracyM:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 100
+        capturedAt:
+          type: string
+          format: date-time
+        isMocked:
+          type: boolean
+          default: false
+        isSacred:
+          type: boolean
+          default: false
+        source:
+          type: string
+          enum: [camera, camera_adjusted, manual]
+        photoKeys:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            type: string
+            maxLength: 300
         photos:
           type: array
           maxItems: 5
@@ -2910,6 +3066,130 @@ components:
           items:
             type: string
             format: uri
+          description: Legacy field; HTTPS photo URLs.
+
+    GemUploadsRequest:
+      type: object
+      required: [localUuid, count, contentType]
+      additionalProperties: false
+      properties:
+        localUuid:
+          type: string
+          format: uuid
+        count:
+          type: integer
+          minimum: 1
+          maximum: 3
+        contentType:
+          type: string
+          enum: [image/jpeg]
+
+    GemUploadSlot:
+      type: object
+      required: [key, url, headers, expiresIn]
+      properties:
+        key:
+          type: string
+          example: gems/incoming/7/uuid/1-photo.jpg
+        url:
+          type: string
+          format: uri
+          description: Signed PUT URL, valid for expiresIn seconds.
+        headers:
+          type: object
+          additionalProperties: false
+          required: [Content-Type]
+          properties:
+            Content-Type:
+              type: string
+              enum: [image/jpeg]
+        expiresIn:
+          type: integer
+          example: 900
+
+    GemUploadsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [uploads]
+          properties:
+            uploads:
+              type: array
+              maxItems: 3
+              items:
+                $ref: '#/components/schemas/GemUploadSlot'
+        uploads:
+          type: array
+          description: Top-level alias for clients generated from the guide.
+          items:
+            $ref: '#/components/schemas/GemUploadSlot'
+
+    GemCreateResult:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [pending, approved, rejected, needs_changes]
+
+    GemCreateResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/GemCreateResult'
+        id:
+          type: integer
+          format: int64
+          description: Top-level alias for clients generated from the guide.
+        status:
+          type: string
+          enum: [pending, approved, rejected, needs_changes]
+
+    GemMineItem:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: integer
+          format: int64
+        localUuid:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+          enum: [pending, approved, rejected, needs_changes]
+        reviewNote:
+          type: string
+          nullable: true
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        flags:
+          type: array
+          items:
+            type: string
+
+    GemMineResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/GemMineItem'
+        items:
+          type: array
+          description: Top-level alias for clients generated from the guide.
+          items:
+            $ref: '#/components/schemas/GemMineItem'
 
     GemResponse:
       type: object
@@ -2917,6 +3197,15 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/Gem'
+
+    MyGemListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Gem'
 
     GemListResponse:
       allOf:
@@ -2928,6 +3217,61 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Gem'
+
+    AdminGem:
+      allOf:
+        - $ref: '#/components/schemas/Gem'
+        - type: object
+          properties:
+            submitterEmail:
+              type: string
+              format: email
+            localUuid:
+              type: string
+              format: uuid
+              nullable: true
+            source:
+              type: string
+              enum: [manual, camera, camera_adjusted]
+            accuracyM:
+              type: number
+              format: double
+              nullable: true
+              description: GPS accuracy in metres; over 30 adds low_accuracy.
+            capturedAt:
+              type: string
+              format: date-time
+              nullable: true
+            receivedAt:
+              type: string
+              format: date-time
+            isMocked:
+              type: boolean
+            isSacred:
+              type: boolean
+            originalLatitude:
+              type: number
+              format: double
+              nullable: true
+            originalLongitude:
+              type: number
+              format: double
+              nullable: true
+            pinMovedM:
+              type: integer
+              nullable: true
+              description: Distance between the original fix and adjusted pin.
+
+    AdminGemListResponse:
+      allOf:
+        - $ref: '#/components/schemas/Pagination'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminGem'
 
     TicketType:
       type: object
@@ -4041,6 +4385,21 @@ components:
         reviewNote:
           type: string
           maxLength: 500
+        clearFlags:
+          type: array
+          description: Suspicion flags the editor verified and cleared.
+          items:
+            type: string
+            enum:
+              - mocked_location
+              - low_accuracy
+              - moved_pin_far
+              - old_capture
+              - sacred_or_private
+              - near_duplicate
+        clearAllFlags:
+          type: boolean
+          description: Convenience equivalent to listing every current flag.
 
     GemDecisionResponse:
       type: object
@@ -4048,15 +4407,23 @@ components:
       properties:
         data:
           type: object
-          required: [gem, xp]
+          required: [gem, xp, flags, xpSuppressed]
           properties:
             gem:
-              $ref: '#/components/schemas/Gem'
+              $ref: '#/components/schemas/AdminGem'
             xp:
               type: object
               allOf:
                 - $ref: '#/components/schemas/XpAward'
               nullable: true
+            flags:
+              type: array
+              description: Flags remaining after the editor's decision.
+              items:
+                type: string
+            xpSuppressed:
+              type: boolean
+              description: True when approval did not award XP because a fraud flag remains.
 
     AssignRoleRequest:
       type: object

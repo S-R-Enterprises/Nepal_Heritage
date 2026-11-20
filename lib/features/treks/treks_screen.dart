@@ -116,7 +116,7 @@ class _Filter extends StatelessWidget {
       selectedColor: AppColors.forest,
       checkmarkColor: AppColors.gold,
       labelStyle: TextStyle(
-        color: selected ? AppColors.onGold : AppColors.muted,
+        color: selected ? AppColors.creamLight : AppColors.ink,
       ),
       onSelected: (_) => onSelected(),
     );
@@ -142,12 +142,12 @@ class _TrekCard extends StatelessWidget {
       const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+        colors: [AppColors.purple, Color(0xFF6A3C86)],
       ),
       const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColors.goldDark, AppColors.gold],
+        colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)],
       ),
     ];
 
@@ -174,7 +174,7 @@ class _TrekCard extends StatelessWidget {
                       color: AppColors.gold,
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: const Icon(Icons.hiking, color: AppColors.onGold),
+                    child: const Icon(Icons.hiking, color: AppColors.forest),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

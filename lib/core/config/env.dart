@@ -16,7 +16,9 @@ abstract final class Env {
     if (_apiOverride.isNotEmpty) return _apiOverride;
     if (kIsWeb) return 'http://localhost:8080/api/v1';
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8080/api/v1';
+      // Hosted API works from both physical devices and the emulator.
+      // Override with --dart-define=API_BASE_URL=... for local development.
+      return 'https://nepal-heritage.onrender.com/api/v1';
     }
     return 'http://localhost:8080/api/v1';
   }

@@ -253,6 +253,46 @@ class _GemCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
+            // Capture evidence must be visible before an editor decides.
+            if (gem.flags.isNotEmpty ||
+                gem.accuracyM != null ||
+                gem.isMocked ||
+                gem.isSacred) ...[
+              const SizedBox(height: 10),
+              Text(
+                l10n.adminGemReviewFlags,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.muted,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (gem.accuracyM != null)
+                    InfoPill(
+                      icon: Icons.gps_fixed,
+                      label: l10n.gpsAccuracy(gem.accuracyM!.round().toString()),
+                      color: gem.accuracyM! > 30
+                          ? AppColors.danger
+                          : AppColors.success,
+                    ),
+                  if (gem.capturedAt != null)
+                    InfoPill(
+                      icon: Icons.schedule,
+                      label: formatDate(gem.capturedAt, locale),
+                      color: AppColors.muted,
+                    ),
+                  for (final flag in gem.flags)
+                    InfoPill(
+                      icon: Icons.flag_outlined,
+                      label: flag.replaceAll('_', ' '),
+                      color: AppColors.goldDeep,
+                    ),
+                ],
+              ),
+            ],
             if (gem.reviewNote != null && gem.reviewNote!.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(

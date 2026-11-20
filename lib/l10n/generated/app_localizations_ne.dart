@@ -246,7 +246,7 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get networkError =>
-      'तपाईं अफलाइन हुनुहुन्छ जस्तो छ। जडान जाँच गर्नुहोस्।';
+      'सर्भरसम्म पुग्न सकिएन। जडान जाँच गरी फेरि प्रयास गर्नुहोस्।';
 
   @override
   String get about => 'बारेमा';
@@ -525,6 +525,14 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get signOutConfirm => 'नेपाल हेरिटेजबाट साइन आउट गर्ने?';
+
+  @override
+  String get adminGemReviewFlags => 'समीक्षा गर्ने संकेतहरू';
+
+  @override
+  String signOutUnsentWarning(int count) {
+    return '$count वटा जेमहरू सिङ्क हुन बाँकी छन्। तपाईं फेरि साइन इन नगरेसम्म तिनीहरू यसै उपकरणमा रहनेछन्।';
+  }
 
   @override
   String get deleteAccount => 'खाता मेट्नुहोस्';
@@ -1354,4 +1362,166 @@ class AppLocalizationsNe extends AppLocalizations {
   String adminAuditTarget(String type, int id) {
     return '$type #$id';
   }
+
+  @override
+  String get gemCaptureTitle => 'रत्न क्याप्चर गर्नुहोस्';
+
+  @override
+  String get gemDetailsTitle => 'रत्नको विवरण';
+
+  @override
+  String get gpsLocating => 'स्थान खोजिँदै…';
+
+  @override
+  String gpsAccuracy(String metres) {
+    return '±$metres मि';
+  }
+
+  @override
+  String gpsGood(String metres) {
+    return 'स्थान तयार (±$metres मि)';
+  }
+
+  @override
+  String gpsWeak(String metres) {
+    return 'कमजोर स्थान (±$metres मि)';
+  }
+
+  @override
+  String get gpsMoveOutside => 'शुद्धताका लागि खुला ठाउँमा जानुहोस्।';
+
+  @override
+  String get gpsWeakContinue => 'कमजोर स्थानसँगै जारी राख्नुहोस्';
+
+  @override
+  String get gpsWeakHint =>
+      '४५ सेकेण्डपछि कमजोर स्थानसँगै जारी राख्न सक्नुहुन्छ।';
+
+  @override
+  String get locationPermissionTitle => 'स्थान आवश्यक छ';
+
+  @override
+  String get locationPermissionBody =>
+      'तपाईंले फोटो खिचेको ठाउँ चिन्ह लगाउन मात्र हामी स्थान प्रयोग गर्छौं।';
+
+  @override
+  String get locationServiceOffTitle => 'स्थान बन्द छ';
+
+  @override
+  String get locationServiceOffBody =>
+      'फोटो सही ठाउँमा राख्न उपकरणको स्थान खोल्नुहोस्।';
+
+  @override
+  String get openSettings => 'सेटिङ खोल्नुहोस्';
+
+  @override
+  String get cameraUnavailable => 'यो उपकरणमा क्यामेरा उपलब्ध छैन।';
+
+  @override
+  String get cameraPermissionTitle => 'क्यामेरा अनुमति आवश्यक छ';
+
+  @override
+  String get cameraPermissionBody =>
+      'लुकेका रत्नको फोटो खिच्न क्यामेरा अनुमति दिनुहोस्।';
+
+  @override
+  String get captureGuidance =>
+      'मानिसको अनुहार वा निजी ठाउँको फोटो नखिच्नुहोस्।';
+
+  @override
+  String get addAnotherPhoto => 'अर्को फोटो थप्नुहोस्';
+
+  @override
+  String photoCount(int count) {
+    return '३ मध्ये $count फोटो';
+  }
+
+  @override
+  String get placeNameOptional => 'स्थानको नाम (वैकल्पिक)';
+
+  @override
+  String get noteOptional => 'यो किन विशेष छ? (वैकल्पिक)';
+
+  @override
+  String get sacredPrivate => 'पवित्र वा निजी';
+
+  @override
+  String get sacredPrivateHint =>
+      'सार्वजनिक गर्नुअघि सम्पादकले यसलाई विशेष ध्यानले हेर्नेछन्।';
+
+  @override
+  String get reviewNotice => 'सार्वजनिक हुनुअघि सम्पादकले समीक्षा गर्छन्।';
+
+  @override
+  String get adjustPin => 'पिन समायोजन';
+
+  @override
+  String get adjustPinHint =>
+      'तपाईंले फोटो खिचेको ठाउँमा पिन ल्याउन नक्सामा ट्याप गर्नुहोस्।';
+
+  @override
+  String get pinAdjusted => 'पिन समायोजित भयो';
+
+  @override
+  String pinDistance(String metres) {
+    return 'पिन $metres मि सारियो';
+  }
+
+  @override
+  String get pinOnlineOnly =>
+      'नक्साका टाइलहरूका लागि इन्टरनेट चाहिन्छ। पिन समायोजन गर्न फेरि जडान गर्नुहोस्।';
+
+  @override
+  String get saveBanner => 'सुरक्षित भयो, स्वतः पठाइनेछ';
+
+  @override
+  String get syncDraft => 'ड्राफ्ट';
+
+  @override
+  String get syncPending => 'पठाउन बाँकी';
+
+  @override
+  String get syncUploading => 'पठाउँदै';
+
+  @override
+  String get syncFailed => 'असफल, फेरि प्रयास हुनेछ';
+
+  @override
+  String get syncRejected => 'पठाउन सकिएन';
+
+  @override
+  String get syncSent => 'पठाइयो';
+
+  @override
+  String get syncInReview => 'समीक्षाधीन';
+
+  @override
+  String get syncPublished => 'प्रकाशित';
+
+  @override
+  String get syncNotAccepted => 'स्वीकार गरिएन';
+
+  @override
+  String get syncRetry => 'अहिले पुनः प्रयास';
+
+  @override
+  String get syncDelete => 'ड्राफ्ट मेट्नुहोस्';
+
+  @override
+  String get syncRefresh => 'स्थिति ताजा गर्नुहोस्';
+
+  @override
+  String get categoryFood => 'भोजन';
+
+  @override
+  String get categoryCraft => 'हस्तकला';
+
+  @override
+  String get manualEntryFallback => 'स्थान म्यानुअल रूपमा राख्नुहोस्';
+
+  @override
+  String get submittingPhoto => 'फोटो सुरक्षित गर्दै…';
+
+  @override
+  String get gemSavedNoPhotos => 'यो रत्नका लागि कुनै फोटो भेटिएन।';
 }

@@ -298,7 +298,7 @@ class _BookingCard extends StatelessWidget {
     final card = Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.creamLight,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.outline),
       ),
@@ -431,7 +431,7 @@ class _BookingCard extends StatelessWidget {
                           child: const Icon(
                             Icons.qr_code_2,
                             size: 18,
-                            color: AppColors.onGold,
+                            color: AppColors.forest,
                           ),
                         ),
                         const SizedBox(width: 9),
@@ -500,7 +500,7 @@ class _TicketSiteTile extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Material(
-      color: AppColors.surface,
+      color: AppColors.creamLight,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
