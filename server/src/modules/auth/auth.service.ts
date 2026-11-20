@@ -1,12 +1,29 @@
 import type { User } from '@prisma/client';
 import { prisma } from '../../db/prisma';
 import { badRequest, conflict } from '../../common/errors/AppError';
+import { adminEmails } from '../../config/env';
 import type { SyncInput } from './auth.schemas';
 
 export interface FirebaseIdentity {
   uid: string;
   email?: string;
   name?: string;
+  /** True for Google/other verified providers; false for unverified password accounts. */
+  emailVerified?: boolean;
+}
+
+function isBootstrapAdmin(email: string | null | undefined): boolean {
+  return Boolean(email && adminEmails.has(email.trim().toLowerCase()));
+}
+
+function bootstrapAuditData(user: User) {
+  return {
+    actorId: null,
+    action: 'system.admin.bootstrap',
+    targetType: 'user',
+    targetId: user.id,
+    details: { email: user.email, source: 'ADMIN_EMAILS' },
+  };
 }
 
 export function publicUser(user: User) {
@@ -36,6 +53,21 @@ export async function syncUser(identity: FirebaseIdentity, input: SyncInput) {
         'This account was deleted. Contact support if you need it restored.',
       );
     }
+
+    // A configured bootstrap admin is promoted the first time they sign in,
+    // even if the account was created before the email was added.
+    if (isBootstrapAdmin(existing.email) && existing.role !== 'admin') {
+      const promoted = await prisma.$transaction(async (tx) => {
+        const user = await tx.user.update({
+          where: { id: existing.id },
+          data: { role: 'admin' },
+        });
+        await tx.auditLog.create({ data: bootstrapAuditData(user) });
+        return user;
+      });
+      return { user: publicUser(promoted), created: false };
+    }
+
     return { user: publicUser(existing), created: false };
   }
 
@@ -44,24 +76,80 @@ export async function syncUser(identity: FirebaseIdentity, input: SyncInput) {
     throw badRequest('EMAIL_REQUIRED', 'Your sign-in method did not provide an email address.');
   }
 
-  const emailTaken = await prisma.user.findUnique({ where: { email } });
+  const emailTaken = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: 'insensitive' } },
+  });
   if (emailTaken) {
-    throw conflict(
-      'EMAIL_IN_USE',
-      'An account with this email already exists. Sign in with the original method.',
-    );
+    if (emailTaken.deletedAt) {
+      throw conflict(
+        'ACCOUNT_DELETED',
+        'This account was deleted. Contact support if you need it restored.',
+      );
+    }
+
+    // Same email, different Firebase provider (for example password -> Google).
+    // Only a verified email is allowed to take over the existing row; otherwise
+    // anyone could register an unverified password account with someone else's
+    // address and steal it.
+    if (!identity.emailVerified) {
+      throw conflict(
+        'EMAIL_IN_USE',
+        'An account with this email already exists. Sign in with the original method.',
+      );
+    }
+
+    const linked = await prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: emailTaken.id },
+        data: { firebaseUid: identity.uid },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: null,
+          action: 'system.auth.link',
+          targetType: 'user',
+          targetId: updated.id,
+          details: {
+            email: updated.email,
+            fromUid: emailTaken.firebaseUid,
+            toUid: identity.uid,
+            source: 'verified-email',
+          },
+        },
+      });
+
+      if (isBootstrapAdmin(updated.email) && updated.role !== 'admin') {
+        const promoted = await tx.user.update({
+          where: { id: updated.id },
+          data: { role: 'admin' },
+        });
+        await tx.auditLog.create({ data: bootstrapAuditData(promoted) });
+        return promoted;
+      }
+      return updated;
+    });
+
+    return { user: publicUser(linked), created: false };
   }
 
-  const user = await prisma.user.create({
-    data: {
-      firebaseUid: identity.uid,
-      email,
-      name: input.name?.trim() || identity.name?.trim() || email.split('@')[0] || 'Traveller',
-      phone: input.phone ?? null,
-      countryCode: input.countryCode,
-      role: 'traveler',
-      language: input.language ?? 'en',
-    },
+  const role = isBootstrapAdmin(email) ? 'admin' : 'traveler';
+
+  const user = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        firebaseUid: identity.uid,
+        email,
+        name: input.name?.trim() || identity.name?.trim() || email.split('@')[0] || 'Traveller',
+        phone: input.phone ?? null,
+        countryCode: input.countryCode,
+        role,
+        language: input.language ?? 'en',
+      },
+    });
+    if (role === 'admin') {
+      await tx.auditLog.create({ data: bootstrapAuditData(created) });
+    }
+    return created;
   });
 
   return { user: publicUser(user), created: true };
