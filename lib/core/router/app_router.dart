@@ -19,6 +19,10 @@ import '../../features/events/event_detail_screen.dart';
 import '../../features/events/events_screen.dart';
 import '../../features/gems/gem_detail_screen.dart';
 import '../../features/gems/gems_screen.dart';
+import '../../features/gems/presentation/adjust_pin_screen.dart';
+import '../../features/gems/presentation/capture_screen.dart';
+import '../../features/gems/presentation/gem_details_form.dart';
+import '../../features/gems/presentation/my_submissions_screen.dart';
 import '../../features/gems/submit_gem_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -169,6 +173,32 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/gems/submit',
         builder: (context, state) => const SubmitGemScreen(),
+      ),
+      GoRoute(
+        path: '/gems/mine',
+        builder: (context, state) => const MySubmissionsScreen(),
+      ),
+      GoRoute(
+        path: '/gems/new',
+        builder: (context, state) => const CaptureScreen(),
+      ),
+      GoRoute(
+        path: '/gems/new/:id/capture',
+        builder: (context, state) => CaptureScreen(
+          existingUuid: state.pathParameters['id'],
+        ),
+      ),
+      GoRoute(
+        path: '/gems/new/:id/details',
+        builder: (context, state) => GemDetailsScreen(
+          localUuid: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/gems/new/:id/pin',
+        builder: (context, state) => PinAdjustmentScreen(
+          localUuid: state.pathParameters['id'] ?? '',
+        ),
       ),
       GoRoute(
         path: '/gems/:id',

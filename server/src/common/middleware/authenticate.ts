@@ -1,4 +1,4 @@
-import { firebaseAuth, isFirebaseConfigured } from '../../config/firebase';
+import { firebaseAuth, hasFirebaseAdminCredentials, isFirebaseConfigured } from '../../config/firebase';
 import { prisma } from '../../db/prisma';
 import { serviceUnavailable, unauthorized } from '../errors/AppError';
 import { asyncHandler } from '../utils/asyncHandler';
@@ -21,7 +21,10 @@ async function verify(header: string | undefined) {
   }
 
   try {
-    return await firebaseAuth.verifyIdToken(token, true);
+    // Revocation checks require an Admin credential. Without one (local dev
+    // with only FIREBASE_PROJECT_ID) we still verify the token signature and
+    // claims against Google's public keys.
+    return await firebaseAuth.verifyIdToken(token, hasFirebaseAdminCredentials);
   } catch {
     throw unauthorized('INVALID_TOKEN', 'Your session is invalid or has expired.');
   }
@@ -35,6 +38,7 @@ export const verifyFirebaseToken = asyncHandler(async (req, _res, next) => {
     email: decoded.email,
     name: decoded.name,
     picture: decoded.picture,
+    emailVerified: decoded.email_verified,
   };
   next();
 });
@@ -47,6 +51,7 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
     email: decoded.email,
     name: decoded.name,
     picture: decoded.picture,
+    emailVerified: decoded.email_verified,
   };
 
   const user = await prisma.user.findUnique({ where: { firebaseUid: decoded.uid } });

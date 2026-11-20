@@ -246,7 +246,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genericError => 'Something went wrong. Please try again.';
 
   @override
-  String get networkError => 'You appear to be offline. Check your connection.';
+  String get networkError =>
+      'Could not reach the server. Check your connection and try again.';
 
   @override
   String get about => 'About';
@@ -526,6 +527,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutConfirm => 'Sign out of Nepal Heritage?';
+
+  @override
+  String get adminGemReviewFlags => 'Review flags';
+
+  @override
+  String signOutUnsentWarning(int count) {
+    return '$count gems are still waiting to sync. They stay on this device until you sign back in.';
+  }
 
   @override
   String get deleteAccount => 'Delete account';
@@ -1357,4 +1366,165 @@ class AppLocalizationsEn extends AppLocalizations {
   String adminAuditTarget(String type, int id) {
     return '$type #$id';
   }
+
+  @override
+  String get gemCaptureTitle => 'Capture a gem';
+
+  @override
+  String get gemDetailsTitle => 'Gem details';
+
+  @override
+  String get gpsLocating => 'Locating…';
+
+  @override
+  String gpsAccuracy(String metres) {
+    return '±$metres m';
+  }
+
+  @override
+  String gpsGood(String metres) {
+    return 'Location ready (±$metres m)';
+  }
+
+  @override
+  String gpsWeak(String metres) {
+    return 'Weak location (±$metres m)';
+  }
+
+  @override
+  String get gpsMoveOutside => 'Move to an open area to improve accuracy.';
+
+  @override
+  String get gpsWeakContinue => 'Continue with weaker location';
+
+  @override
+  String get gpsWeakHint =>
+      'You can continue after 45 seconds with a weaker fix.';
+
+  @override
+  String get locationPermissionTitle => 'Location is needed';
+
+  @override
+  String get locationPermissionBody =>
+      'We use your location only to mark the place you photograph.';
+
+  @override
+  String get locationServiceOffTitle => 'Location is off';
+
+  @override
+  String get locationServiceOffBody =>
+      'Turn on device location so the photo can be pinned to the right place.';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get cameraUnavailable => 'Camera unavailable on this device.';
+
+  @override
+  String get cameraPermissionTitle => 'Camera permission needed';
+
+  @override
+  String get cameraPermissionBody =>
+      'Allow camera access to photograph hidden gems.';
+
+  @override
+  String get captureGuidance => 'Do not photograph faces or private places.';
+
+  @override
+  String get addAnotherPhoto => 'Add another photo';
+
+  @override
+  String photoCount(int count) {
+    return '$count of 3 photos';
+  }
+
+  @override
+  String get placeNameOptional => 'Place name (optional)';
+
+  @override
+  String get noteOptional => 'Why is it special? (optional)';
+
+  @override
+  String get sacredPrivate => 'Sacred or private';
+
+  @override
+  String get sacredPrivateHint =>
+      'An editor will review this carefully before it is public.';
+
+  @override
+  String get reviewNotice => 'An editor reviews this before it is public.';
+
+  @override
+  String get adjustPin => 'Adjust pin';
+
+  @override
+  String get adjustPinHint =>
+      'Tap the map to move the pin onto the place you photographed.';
+
+  @override
+  String get pinAdjusted => 'Pin adjusted';
+
+  @override
+  String pinDistance(String metres) {
+    return 'Pin moved $metres m';
+  }
+
+  @override
+  String get pinOnlineOnly =>
+      'Map tiles need an internet connection. Reconnect to adjust the pin.';
+
+  @override
+  String get saveBanner => 'Saved, will send automatically';
+
+  @override
+  String get syncDraft => 'Draft';
+
+  @override
+  String get syncPending => 'Pending sync';
+
+  @override
+  String get syncUploading => 'Sending';
+
+  @override
+  String get syncFailed => 'Failed, will retry';
+
+  @override
+  String get syncRejected => 'Could not send';
+
+  @override
+  String get syncSent => 'Sent';
+
+  @override
+  String get syncInReview => 'In review';
+
+  @override
+  String get syncPublished => 'Published';
+
+  @override
+  String get syncNotAccepted => 'Not accepted';
+
+  @override
+  String get syncRetry => 'Retry now';
+
+  @override
+  String get syncDelete => 'Delete draft';
+
+  @override
+  String get syncRefresh => 'Refresh status';
+
+  @override
+  String get categoryFood => 'Food';
+
+  @override
+  String get categoryCraft => 'Craft';
+
+  @override
+  String get manualEntryFallback => 'Enter location manually instead';
+
+  @override
+  String get submittingPhoto => 'Saving photo…';
+
+  @override
+  String get gemSavedNoPhotos => 'No saved photos found for this gem.';
 }
