@@ -24,6 +24,26 @@ export const authRateLimit = rateLimit({
   message,
 });
 
+/** 20 gem submissions per signed-in user per rolling 24 hours. */
+export const gemCreateRateLimit = rateLimit({
+  windowMs: 24 * 60 * 60_000,
+  limit: env.GEM_DAILY_LIMIT,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `gems:${req.user?.id.toString() ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
+  message,
+});
+
+/** 30 signed-upload requests per signed-in user per rolling hour. */
+export const gemUploadRateLimit = rateLimit({
+  windowMs: 60 * 60_000,
+  limit: env.UPLOAD_HOURLY_LIMIT,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `uploads:${req.user?.id.toString() ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
+  message,
+});
+
 /**
  * Unauthenticated gateway webhooks and hosted checkout pages. These routes
  * cannot use apiRateLimit (no signed-in user), so cap them by IP.

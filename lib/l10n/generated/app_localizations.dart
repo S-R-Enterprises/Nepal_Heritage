@@ -545,7 +545,7 @@ abstract class AppLocalizations {
   /// No description provided for @networkError.
   ///
   /// In en, this message translates to:
-  /// **'You appear to be offline. Check your connection.'**
+  /// **'Could not reach the server. Check your connection and try again.'**
   String get networkError;
 
   /// No description provided for @about.
@@ -1075,6 +1075,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out of Nepal Heritage?'**
   String get signOutConfirm;
+
+  /// No description provided for @adminGemReviewFlags.
+  ///
+  /// In en, this message translates to:
+  /// **'Review flags'**
+  String get adminGemReviewFlags;
+
+  /// No description provided for @signOutUnsentWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} gems are still waiting to sync. They stay on this device until you sign back in.'**
+  String signOutUnsentWarning(int count);
 
   /// No description provided for @deleteAccount.
   ///
@@ -2569,6 +2581,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{type} #{id}'**
   String adminAuditTarget(String type, int id);
+
+  /// No description provided for @gemCaptureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture a gem'**
+  String get gemCaptureTitle;
+
+  /// No description provided for @gemDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gem details'**
+  String get gemDetailsTitle;
+
+  /// No description provided for @gpsLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Locating…'**
+  String get gpsLocating;
+
+  /// No description provided for @gpsAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'±{metres} m'**
+  String gpsAccuracy(String metres);
+
+  /// No description provided for @gpsGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Location ready (±{metres} m)'**
+  String gpsGood(String metres);
+
+  /// No description provided for @gpsWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak location (±{metres} m)'**
+  String gpsWeak(String metres);
+
+  /// No description provided for @gpsMoveOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to an open area to improve accuracy.'**
+  String get gpsMoveOutside;
+
+  /// No description provided for @gpsWeakContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with weaker location'**
+  String get gpsWeakContinue;
+
+  /// No description provided for @gpsWeakHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can continue after 45 seconds with a weaker fix.'**
+  String get gpsWeakHint;
+
+  /// No description provided for @locationPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is needed'**
+  String get locationPermissionTitle;
+
+  /// No description provided for @locationPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We use your location only to mark the place you photograph.'**
+  String get locationPermissionBody;
+
+  /// No description provided for @locationServiceOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is off'**
+  String get locationServiceOffTitle;
+
+  /// No description provided for @locationServiceOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on device location so the photo can be pinned to the right place.'**
+  String get locationServiceOffBody;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// No description provided for @cameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable on this device.'**
+  String get cameraUnavailable;
+
+  /// No description provided for @cameraPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission needed'**
+  String get cameraPermissionTitle;
+
+  /// No description provided for @cameraPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera access to photograph hidden gems.'**
+  String get cameraPermissionBody;
+
+  /// No description provided for @captureGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not photograph faces or private places.'**
+  String get captureGuidance;
+
+  /// No description provided for @addAnotherPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another photo'**
+  String get addAnotherPhoto;
+
+  /// No description provided for @photoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 3 photos'**
+  String photoCount(int count);
+
+  /// No description provided for @placeNameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Place name (optional)'**
+  String get placeNameOptional;
+
+  /// No description provided for @noteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Why is it special? (optional)'**
+  String get noteOptional;
+
+  /// No description provided for @sacredPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sacred or private'**
+  String get sacredPrivate;
+
+  /// No description provided for @sacredPrivateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An editor will review this carefully before it is public.'**
+  String get sacredPrivateHint;
+
+  /// No description provided for @reviewNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'An editor reviews this before it is public.'**
+  String get reviewNotice;
+
+  /// No description provided for @adjustPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust pin'**
+  String get adjustPin;
+
+  /// No description provided for @adjustPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map to move the pin onto the place you photographed.'**
+  String get adjustPinHint;
+
+  /// No description provided for @pinAdjusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin adjusted'**
+  String get pinAdjusted;
+
+  /// No description provided for @pinDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin moved {metres} m'**
+  String pinDistance(String metres);
+
+  /// No description provided for @pinOnlineOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Map tiles need an internet connection. Reconnect to adjust the pin.'**
+  String get pinOnlineOnly;
+
+  /// No description provided for @saveBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, will send automatically'**
+  String get saveBanner;
+
+  /// No description provided for @syncDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get syncDraft;
+
+  /// No description provided for @syncPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending sync'**
+  String get syncPending;
+
+  /// No description provided for @syncUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get syncUploading;
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed, will retry'**
+  String get syncFailed;
+
+  /// No description provided for @syncRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send'**
+  String get syncRejected;
+
+  /// No description provided for @syncSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get syncSent;
+
+  /// No description provided for @syncInReview.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get syncInReview;
+
+  /// No description provided for @syncPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get syncPublished;
+
+  /// No description provided for @syncNotAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get syncNotAccepted;
+
+  /// No description provided for @syncRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry now'**
+  String get syncRetry;
+
+  /// No description provided for @syncDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete draft'**
+  String get syncDelete;
+
+  /// No description provided for @syncRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh status'**
+  String get syncRefresh;
+
+  /// No description provided for @categoryFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryFood;
+
+  /// No description provided for @categoryCraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Craft'**
+  String get categoryCraft;
+
+  /// No description provided for @manualEntryFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter location manually instead'**
+  String get manualEntryFallback;
+
+  /// No description provided for @submittingPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving photo…'**
+  String get submittingPhoto;
+
+  /// No description provided for @gemSavedNoPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved photos found for this gem.'**
+  String get gemSavedNoPhotos;
 }
 
 class _AppLocalizationsDelegate

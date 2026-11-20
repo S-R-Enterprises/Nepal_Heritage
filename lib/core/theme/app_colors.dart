@@ -78,6 +78,29 @@ abstract final class AppColors {
     colors: [surface, Color(0xFF0F172A)],
   );
 
+  // Compatibility names used by the camera / GPS / sync screens. They map to
+  // the original light palette so those screens follow the restored theme.
+  static const background = cream;
+  static const surface = creamLight;
+  static const surfaceRaised = creamDark;
+  static const surfaceDeep = creamDark;
+  static const cyan = forest;
+  static const cyanDeep = forest;
+  static const cyanDark = forestLight;
+  static const goldBright = gold;
+  static const goldDark = goldDeep;
+  static const goldPale = Color(0xFFF3D98C);
+  static const onGold = ink;
+  static const textPrimary = ink;
+  static const textSecondary = muted;
+  static const cyanGradient = heroGradient;
+  static const goldGradient = sunriseGradient;
+  static const glassGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [creamLight, creamDark],
+  );
+
   static Color forCategory(String category) {
     switch (category) {
       case 'viewpoint':
