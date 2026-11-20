@@ -1,21 +1,40 @@
+import { Prisma, type GemStatus } from '@prisma/client';
 import type { z } from 'zod';
-import type { Prisma } from '@prisma/client';
 import type { Pagination } from '../../common/utils/pagination';
 import { paginated } from '../../common/utils/pagination';
 import { prisma } from '../../db/prisma';
-import { forbidden, notFound } from '../../common/errors/AppError';
+import { badRequest, forbidden, notFound } from '../../common/errors/AppError';
 import type { AuthenticatedUser } from '../../common/types/auth';
-import type { createGemSchema, gemListQuery } from './gems.schemas';
+import {
+  GEM_NEPAL,
+  resolvedGemFields,
+  type CreateGemInput,
+  type gemListQuery,
+} from './gems.schemas';
+import {
+  checkGemPhoto,
+  isStorageConfigured,
+  publicUrlFor,
+} from '../uploads/uploads.service';
 
 type GemQuery = z.infer<typeof gemListQuery>;
-type CreateGemInput = z.infer<typeof createGemSchema>;
 
 const gemInclude = {
-  photos: { select: { id: true, url: true } },
+  photos: {
+    select: {
+      id: true,
+      url: true,
+      storageKey: true,
+      processedKey: true,
+      status: true,
+    },
+  },
   submitter: { select: { id: true, name: true, nickname: true } },
 } as const;
 
-function mapGem(gem: {
+type GemRow = Prisma.GemGetPayload<{ include: typeof gemInclude }>;
+
+export function mapGem(gem: {
   id: bigint;
   name: string;
   description: string;
@@ -25,6 +44,9 @@ function mapGem(gem: {
   status: string;
   reviewNote: string | null;
   createdAt: Date;
+  clientUuid?: string | null;
+  flags?: string[];
+  publishedAt?: Date | null;
   photos: { id: bigint; url: string }[];
   submitter: { id: bigint; name: string; nickname: string | null };
 }) {
@@ -40,18 +62,104 @@ function mapGem(gem: {
     createdAt: gem.createdAt,
     photos: gem.photos,
     submittedBy: gem.submitter.nickname ?? gem.submitter.name,
+    // Additive fields for the offline sync/status chip.
+    localUuid: gem.clientUuid ?? null,
+    flags: gem.flags ?? [],
+    publishedAt: gem.publishedAt ?? null,
   };
 }
 
-function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
+/** Haversine distance in metres; shared by flag computation and tests. */
+export function distanceMeters(
+  aLat: number,
+  aLng: number,
+  bLat: number,
+  bLng: number,
+): number {
   const toRad = (value: number) => (value * Math.PI) / 180;
-  const earth = 6371;
+  const radius = 6_371_000;
   const dLat = toRad(bLat - aLat);
   const dLng = toRad(bLng - aLng);
   const h =
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * earth * Math.asin(Math.sqrt(h));
+  return 2 * radius * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  return distanceMeters(aLat, aLng, bLat, bLng) / 1000;
+}
+
+export interface GemFlagInput {
+  latitude: number;
+  longitude: number;
+  originalLatitude: number;
+  originalLongitude: number;
+  accuracyM: number | null;
+  capturedAt: Date | null;
+  isMocked: boolean;
+  isSacred: boolean;
+}
+
+/** Suspicion flags shown to the editor; "near_duplicate" is added by the job. */
+export function computeGemFlags(input: GemFlagInput, now = new Date()): string[] {
+  const flags: string[] = [];
+  if (input.isMocked) flags.push('mocked_location');
+  if (input.accuracyM !== null && input.accuracyM > 30) flags.push('low_accuracy');
+  if (
+    distanceMeters(
+      input.latitude,
+      input.longitude,
+      input.originalLatitude,
+      input.originalLongitude,
+    ) > 500
+  ) {
+    flags.push('moved_pin_far');
+  }
+  if (input.capturedAt && now.getTime() - input.capturedAt.getTime() > 3 * 86_400_000) {
+    flags.push('old_capture');
+  }
+  if (input.isSacred) flags.push('sacred_or_private');
+  return flags;
+}
+
+/** Reject impossible capture times (clock ahead or a years-old photo). */
+export function assertCaptureTime(capturedAt: Date | null, now = new Date()): void {
+  if (!capturedAt || Number.isNaN(capturedAt.getTime())) {
+    throw badRequest('BAD_TIME', 'The capture time is not valid.');
+  }
+  const delta = now.getTime() - capturedAt.getTime();
+  if (delta < -5 * 60_000 || delta > 30 * 86_400_000) {
+    throw badRequest('BAD_TIME', 'The capture time is not valid.');
+  }
+}
+
+/** A key must live under this user's private incoming prefix. */
+export function assertGemPhotoKeys(userId: bigint, localUuid: string, keys: string[]): void {
+  if (keys.length < 1 || keys.length > 3) {
+    throw badRequest('BAD_PHOTO_KEY', 'Send between 1 and 3 photos.');
+  }
+  const prefix = `gems/incoming/${userId.toString()}/${localUuid}/`;
+  if (keys.some((key) => !key.startsWith(prefix))) {
+    throw badRequest('BAD_PHOTO_KEY', 'A photo key was not issued for this submission.');
+  }
+}
+
+async function verifyUploadedPhotos(keys: string[]): Promise<void> {
+  // Without storage credentials (local dev/tests) the S3 check cannot run.
+  if (!isStorageConfigured()) return;
+  for (const key of keys) {
+    const problem = await checkGemPhoto(key);
+    if (problem === 'photo_missing') {
+      throw badRequest('PHOTO_MISSING', 'A photo has not been uploaded yet.');
+    }
+    if (problem === 'photo_wrong_type') {
+      throw badRequest('PHOTO_WRONG_TYPE', 'Photos must be JPEG images.');
+    }
+    if (problem === 'photo_too_large') {
+      throw badRequest('PHOTO_TOO_LARGE', 'A photo is larger than 6 MB.');
+    }
+  }
 }
 
 export async function listGems(query: GemQuery, pagination: Pagination) {
@@ -126,21 +234,123 @@ export async function getGem(id: bigint, user: AuthenticatedUser) {
   return mapGem(gem);
 }
 
+/** Legacy/manual path: unchanged response shape and no idempotency key. */
 export async function createGem(userId: bigint, input: CreateGemInput) {
-  const gem = await prisma.gem.create({
+  const fields = resolvedGemFields(input);
+  const gem: GemRow = await prisma.gem.create({
     data: {
       submittedBy: userId,
-      name: input.name,
-      description: input.description,
-      category: input.category,
-      latitude: input.latitude,
-      longitude: input.longitude,
+      name: fields.name,
+      description: fields.description,
+      category: fields.category,
+      latitude: fields.latitude,
+      longitude: fields.longitude,
       status: 'pending',
-      photos: input.photos.length ? { create: input.photos.map((url) => ({ url })) } : undefined,
+      source: fields.source,
+      photos: fields.legacyPhotos.length
+        ? { create: fields.legacyPhotos.map((url) => ({ url })) }
+        : undefined,
     },
     include: gemInclude,
   });
   return mapGem(gem);
+}
+
+export interface GemCreateResult {
+  id: bigint;
+  status: GemStatus;
+  created: boolean;
+}
+
+/**
+ * Camera-first create. The database unique index (submitted_by, client_uuid)
+ * is the source of truth: a replay returns the existing id with created=false
+ * so the controller can answer 409 without creating a duplicate.
+ */
+export async function createIdempotentGem(
+  userId: bigint,
+  input: CreateGemInput,
+  clientUuid: string,
+  now = new Date(),
+): Promise<GemCreateResult> {
+  const fields = resolvedGemFields(input);
+
+  if (fields.source !== 'manual') {
+    assertCaptureTime(fields.capturedAt, now);
+    assertGemPhotoKeys(userId, clientUuid, fields.photoKeys);
+    await verifyUploadedPhotos(fields.photoKeys);
+  }
+
+  const flags = computeGemFlags(fields, now);
+  const flagSql = flags.length
+    ? Prisma.sql`ARRAY[${Prisma.join(flags.map((flag) => Prisma.sql`${flag}`))}]::text[]`
+    : Prisma.sql`ARRAY[]::text[]`;
+
+  return prisma.$transaction(async (tx) => {
+    const inserted = await tx.$executeRaw`
+      INSERT INTO gems (
+        submitted_by, client_uuid, name, description, category,
+        latitude, longitude, status, original_latitude, original_longitude,
+        accuracy_m, captured_at, is_mocked, is_sacred, source, flags
+      ) VALUES (
+        ${userId}, ${clientUuid}::uuid, ${fields.name}, ${fields.description},
+        ${fields.category}::"GemCategory", ${fields.latitude}, ${fields.longitude},
+        'pending'::"GemStatus", ${fields.originalLatitude}, ${fields.originalLongitude},
+        ${fields.accuracyM}, ${fields.capturedAt}, ${fields.isMocked},
+        ${fields.isSacred}, ${fields.source}, ${flagSql}
+      )
+      ON CONFLICT (submitted_by, client_uuid) DO NOTHING`;
+
+    const rows = await tx.$queryRaw<{ id: bigint; status: GemStatus }[]>`
+      SELECT id, status FROM gems
+      WHERE submitted_by = ${userId} AND client_uuid = ${clientUuid}::uuid`;
+
+    const row = rows[0];
+    if (!row) throw new Error('Idempotent gem insert produced no row.');
+
+    // An existing gem keeps its editor-adjusted flags and review status.
+    if (inserted === 0) return { id: row.id, status: row.status, created: false };
+
+    if (fields.photoKeys.length > 0) {
+      await tx.gemPhoto.createMany({
+        data: fields.photoKeys.map((key) => ({
+          gemId: row.id,
+          url: publicUrlFor(key),
+          storageKey: key,
+          status: 'incoming',
+        })),
+      });
+    }
+    await tx.gemStatusEvent.create({
+      data: { gemId: row.id, fromStatus: null, toStatus: 'pending' },
+    });
+    return { id: row.id, status: row.status, created: true };
+  });
+}
+
+/** Compact status projection used by the app to reconcile offline rows. */
+export async function mineGems(userId: bigint) {
+  const rows = await prisma.gem.findMany({
+    where: { submittedBy: userId },
+    orderBy: { createdAt: 'desc' },
+    take: 200,
+    select: {
+      id: true,
+      clientUuid: true,
+      status: true,
+      reviewNote: true,
+      publishedAt: true,
+      flags: true,
+    },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    localUuid: row.clientUuid,
+    status: row.status,
+    reviewNote: row.reviewNote,
+    publishedAt: row.publishedAt,
+    flags: row.flags,
+  }));
 }
 
 export async function myGems(userId: bigint) {
@@ -155,3 +365,5 @@ export async function myGems(userId: bigint) {
 export function assertCanReview(user: AuthenticatedUser) {
   if (user.role !== 'admin') throw forbidden('FORBIDDEN', 'Only admins can review gems.');
 }
+
+export const GEM_BOUNDS = GEM_NEPAL;
