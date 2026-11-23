@@ -158,6 +158,12 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get back;
 
+  /// No description provided for @backToHiddenGems.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Hidden Gems'**
+  String get backToHiddenGems;
+
   /// No description provided for @onboardingOneTitle.
   ///
   /// In en, this message translates to:

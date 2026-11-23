@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -199,15 +200,13 @@ class OperatorSiteScreen extends ConsumerWidget {
       await ref.read(operatorRepositoryProvider).updateSite(site.id, changes);
       ref.invalidate(operatorSitesProvider);
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.savedChanges)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.savedChanges)));
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
       }
     }
   }
@@ -244,9 +243,8 @@ class OperatorSiteScreen extends ConsumerWidget {
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
       }
     }
   }
@@ -262,8 +260,7 @@ class OperatorSiteScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: l10n.operatorScanLog,
-            onPressed: () =>
-                context.push('/operator/scans?siteId=$siteId'),
+            onPressed: () => context.push('/operator/scans?siteId=$siteId'),
             icon: const Icon(Icons.fact_check_outlined),
           ),
         ],
@@ -416,9 +413,8 @@ class _TicketTypeTile extends StatelessWidget {
             if (!ticket.active)
               Text(
                 l10n.ticketTypeInactive,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.danger,
-                ),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: AppColors.danger),
               ),
           ],
         ),
@@ -488,7 +484,7 @@ class _SiteEditDialogState extends State<_SiteEditDialog> {
     return AlertDialog(
       title: Text(l10n.editListingTitle),
       content: SizedBox(
-        width: 480,
+        width: Responsive.dialogWidth(context, 480),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -614,7 +610,7 @@ class _TicketTypeDialogState extends State<_TicketTypeDialog> {
         widget.ticket == null ? l10n.ticketTypeAdd : l10n.ticketTypeEdit,
       ),
       content: SizedBox(
-        width: 460,
+        width: Responsive.dialogWidth(context, 460),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
