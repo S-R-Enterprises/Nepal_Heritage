@@ -401,6 +401,7 @@ class _MiniStat extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, color: AppColors.gold, size: 18),
         const SizedBox(width: 6),
@@ -411,10 +412,14 @@ class _MiniStat extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.creamLight.withValues(alpha: 0.7),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.creamLight.withValues(alpha: 0.7),
+            ),
           ),
         ),
       ],
@@ -522,6 +527,8 @@ class _UpcomingCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       formatDateRange(event.startDate, event.endDate, locale),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: AppColors.gold,
                       ),
@@ -530,6 +537,8 @@ class _UpcomingCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         event.nepaliDateText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: AppColors.creamLight.withValues(alpha: 0.7),
                         ),
@@ -615,6 +624,8 @@ class _FestivalCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     formatDateRange(event.startDate, event.endDate, locale),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppColors.gold,
                     ),
@@ -622,6 +633,8 @@ class _FestivalCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     event.city,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppColors.creamLight.withValues(alpha: 0.7),
                     ),
@@ -797,6 +810,8 @@ class _GemCard extends StatelessWidget {
                         ),
                         child: Text(
                           gemCategoryLabel(gem.category, l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: AppColors.white,
                             fontSize: 9,
@@ -883,6 +898,8 @@ class _TrekTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       '${trek.region} · ${l10n.daysCount(trek.durationDays)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall,
                     ),
                   ],

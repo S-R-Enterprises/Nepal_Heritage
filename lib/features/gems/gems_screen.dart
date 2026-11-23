@@ -71,8 +71,8 @@ class GemsScreen extends ConsumerWidget {
   }
 }
 
-/// The compact home-dashboard leaderboard now lives with Hidden Gems, where
-/// contributor rankings belong. Tapping it opens the full board in Progress.
+/// The compact leaderboard lives with Hidden Gems, where contributor rankings
+/// belong. It stays visible in every state and opens the full board on tap.
 class _GemLeaderboardCard extends ConsumerWidget {
   const _GemLeaderboardCard();
 
@@ -82,101 +82,113 @@ class _GemLeaderboardCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final board = ref.watch(leaderboardProvider('all'));
 
-    return board.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-        child: SizedBox(
-          height: 52,
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+    Widget card(Widget details) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Material(
+        color: AppColors.creamLight,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => context.push('/progress'),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.outline),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.emoji_events_outlined,
+                  color: AppColors.goldDeep,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.leaderboard, style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 6),
+                      details,
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  color: AppColors.muted,
+                  size: 18,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      error: (_, _) => const SizedBox.shrink(),
+    );
+
+    Widget message(String text) => Text(
+      text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+    );
+
+    return board.when(
+      loading: () => card(
+        const SizedBox(
+          height: 18,
+          child: Center(
+            child: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        ),
+      ),
+      error: (_, _) => card(message(l10n.leaderboardUnavailable)),
       data: (data) {
         if (!data.optedIn || data.entries.isEmpty) {
-          return const SizedBox.shrink();
-        }
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-          child: Material(
-            color: AppColors.creamLight,
-            borderRadius: BorderRadius.circular(18),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => context.push('/progress'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.outline),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.emoji_events_outlined,
-                      color: AppColors.goldDeep,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.leaderboard,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              for (final entry in data.entries.take(3))
-                                CircleAvatar(
-                                  radius: 13,
-                                  backgroundColor: entry.isMe
-                                      ? AppColors.purple
-                                      : AppColors.creamDark,
-                                  child: Text(
-                                    initialsOf(entry.name),
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                          color: entry.isMe
-                                              ? AppColors.creamLight
-                                              : AppColors.forest,
-                                          fontSize: 9,
-                                        ),
-                                  ),
-                                ),
-                              if (data.myRank != null)
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 130,
-                                  ),
-                                  child: Text(
-                                    '${l10n.yourRank} #${data.myRank}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(color: AppColors.purple),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(
-                      Icons.chevron_right,
-                      color: AppColors.muted,
-                      size: 18,
-                    ),
-                  ],
-                ),
-              ),
+          return card(
+            message(
+              data.optedIn ? l10n.leaderboardEmpty : l10n.leaderboardOptInHint,
             ),
+          );
+        }
+        return card(
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final entry in data.entries.take(3))
+                CircleAvatar(
+                  radius: 13,
+                  backgroundColor: entry.isMe
+                      ? AppColors.purple
+                      : AppColors.creamDark,
+                  child: Text(
+                    initialsOf(entry.name),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: entry.isMe
+                          ? AppColors.creamLight
+                          : AppColors.forest,
+                      fontSize: 9,
+                    ),
+                  ),
+                ),
+              if (data.myRank != null)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 130),
+                  child: Text(
+                    '${l10n.yourRank} #${data.myRank}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.purple,
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },
@@ -434,6 +446,8 @@ class _GemGridCard extends StatelessWidget {
                         ),
                         child: Text(
                           gemCategoryLabel(gem.category, l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: AppColors.white,
                             fontSize: 9,
@@ -467,13 +481,17 @@ class _GemGridCard extends StatelessWidget {
                           ),
                         ),
                         if (showDistance && gem.distanceKm != null)
-                          Text(
-                            l10n.distanceAway(
-                              gem.distanceKm!.toStringAsFixed(1),
-                            ),
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.purple,
-                              fontSize: 9,
+                          Flexible(
+                            child: Text(
+                              l10n.distanceAway(
+                                gem.distanceKm!.toStringAsFixed(1),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: AppColors.purple,
+                                fontSize: 9,
+                              ),
                             ),
                           ),
                       ],
@@ -602,6 +620,8 @@ class _LocalSubmissionTile extends StatelessWidget {
                     Text(
                       '${submission.lat.toStringAsFixed(4)}, '
                       '${submission.lng.toStringAsFixed(4)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.muted,
                       ),

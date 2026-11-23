@@ -186,6 +186,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboard => 'Leaderboard';
 
   @override
+  String get leaderboardEmpty =>
+      'No rankings yet — start exploring to earn XP!';
+
+  @override
+  String get leaderboardOptInHint =>
+      'Opt in to Progress to see your rank here.';
+
+  @override
+  String get leaderboardUnavailable => 'Leaderboard is unavailable right now.';
+
+  @override
   String get buyTickets => 'Buy Tickets';
 
   @override

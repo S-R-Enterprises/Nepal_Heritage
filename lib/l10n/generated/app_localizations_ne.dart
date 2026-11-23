@@ -186,6 +186,17 @@ class AppLocalizationsNe extends AppLocalizations {
   String get leaderboard => 'लिडरबोर्ड';
 
   @override
+  String get leaderboardEmpty =>
+      'अहिले कुनै क्रमाङ्क छैन — XP कमाउन अन्वेषण सुरु गर्नुहोस्!';
+
+  @override
+  String get leaderboardOptInHint =>
+      'यहाँ आफ्नो स्थान हेर्न प्रगतिमा सहमति दिनुहोस्।';
+
+  @override
+  String get leaderboardUnavailable => 'लिडरबोर्ड अहिले उपलब्ध छैन।';
+
+  @override
   String get buyTickets => 'टिकट किन्नुहोस्';
 
   @override
