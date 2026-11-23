@@ -428,6 +428,24 @@ abstract class AppLocalizations {
   /// **'Leaderboard'**
   String get leaderboard;
 
+  /// No description provided for @leaderboardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rankings yet — start exploring to earn XP!'**
+  String get leaderboardEmpty;
+
+  /// No description provided for @leaderboardOptInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opt in to Progress to see your rank here.'**
+  String get leaderboardOptInHint;
+
+  /// No description provided for @leaderboardUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard is unavailable right now.'**
+  String get leaderboardUnavailable;
+
   /// No description provided for @buyTickets.
   ///
   /// In en, this message translates to:
