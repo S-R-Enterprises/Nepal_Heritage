@@ -41,6 +41,9 @@ class AppLocalizationsNe extends AppLocalizations {
   String get back => 'पछाडि';
 
   @override
+  String get backToHiddenGems => 'लुकेका रत्नमा फर्कनुहोस्';
+
+  @override
   String get onboardingOneTitle => 'जीवित सम्पदा अन्वेषण गर्नुहोस्';
 
   @override

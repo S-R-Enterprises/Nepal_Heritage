@@ -11,6 +11,7 @@ import '../../l10n/generated/app_localizations.dart';
 import 'application/providers.dart';
 import 'data/gems_data.dart';
 import 'data/queue_repository.dart';
+import '../progress/data/progress_data.dart';
 import 'presentation/widgets/sync_status_chip.dart';
 
 class GemsScreen extends ConsumerWidget {
@@ -42,15 +43,143 @@ class GemsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => context.push('/gems/new'),
-          backgroundColor: AppColors.purple,
-          foregroundColor: AppColors.creamLight,
-          icon: const Icon(Icons.camera_alt_outlined),
-          label: Text(l10n.gemCaptureTitle),
+        floatingActionButton: MediaQuery.sizeOf(context).width < 360
+            ? FloatingActionButton(
+                tooltip: l10n.gemCaptureTitle,
+                onPressed: () => context.push('/gems/new'),
+                backgroundColor: AppColors.purple,
+                foregroundColor: AppColors.creamLight,
+                child: const Icon(Icons.camera_alt_outlined),
+              )
+            : FloatingActionButton.extended(
+                onPressed: () => context.push('/gems/new'),
+                backgroundColor: AppColors.purple,
+                foregroundColor: AppColors.creamLight,
+                icon: const Icon(Icons.camera_alt_outlined),
+                label: Text(l10n.gemCaptureTitle),
+              ),
+        body: Column(
+          children: [
+            const _GemLeaderboardCard(),
+            const Expanded(
+              child: TabBarView(children: [_AllGemsTab(), _MyGemsTab()]),
+            ),
+          ],
         ),
-        body: const TabBarView(children: [_AllGemsTab(), _MyGemsTab()]),
       ),
+    );
+  }
+}
+
+/// The compact home-dashboard leaderboard now lives with Hidden Gems, where
+/// contributor rankings belong. Tapping it opens the full board in Progress.
+class _GemLeaderboardCard extends ConsumerWidget {
+  const _GemLeaderboardCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final board = ref.watch(leaderboardProvider('all'));
+
+    return board.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: SizedBox(
+          height: 52,
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
+      ),
+      error: (_, _) => const SizedBox.shrink(),
+      data: (data) {
+        if (!data.optedIn || data.entries.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Material(
+            color: AppColors.creamLight,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => context.push('/progress'),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.outline),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.emoji_events_outlined,
+                      color: AppColors.goldDeep,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.leaderboard,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              for (final entry in data.entries.take(3))
+                                CircleAvatar(
+                                  radius: 13,
+                                  backgroundColor: entry.isMe
+                                      ? AppColors.purple
+                                      : AppColors.creamDark,
+                                  child: Text(
+                                    initialsOf(entry.name),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: entry.isMe
+                                              ? AppColors.creamLight
+                                              : AppColors.forest,
+                                          fontSize: 9,
+                                        ),
+                                  ),
+                                ),
+                              if (data.myRank != null)
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 130,
+                                  ),
+                                  child: Text(
+                                    '${l10n.yourRank} #${data.myRank}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(color: AppColors.purple),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: AppColors.muted,
+                      size: 18,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -68,10 +197,10 @@ class _AllGemsTabState extends ConsumerState<_AllGemsTab> {
   bool _locating = false;
 
   GemFilter get _filter => GemFilter(
-        category: _category,
-        lat: _position?.latitude,
-        lng: _position?.longitude,
-      );
+    category: _category,
+    lat: _position?.latitude,
+    lng: _position?.longitude,
+  );
 
   Future<void> _toggleNearMe() async {
     final l10n = AppLocalizations.of(context);
@@ -100,9 +229,8 @@ class _AllGemsTabState extends ConsumerState<_AllGemsTab> {
       setState(() => _position = position);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.locationDenied)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.locationDenied)));
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -195,8 +323,7 @@ class _AllGemsTabState extends ConsumerState<_AllGemsTab> {
                 },
                 child: GridView.builder(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 100),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
@@ -241,12 +368,12 @@ class _GemFilterChip extends StatelessWidget {
       avatar: icon == null
           ? null
           : busy
-              ? const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(icon, size: 16),
+          ? const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(icon, size: 16),
       selectedColor: AppColors.forest,
       checkmarkColor: AppColors.gold,
       labelStyle: TextStyle(
@@ -475,8 +602,9 @@ class _LocalSubmissionTile extends StatelessWidget {
                     Text(
                       '${submission.lat.toStringAsFixed(4)}, '
                       '${submission.lng.toStringAsFixed(4)}',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: AppColors.muted),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -489,4 +617,3 @@ class _LocalSubmissionTile extends StatelessWidget {
     );
   }
 }
-

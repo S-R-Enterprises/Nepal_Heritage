@@ -42,6 +42,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get back => 'Back';
 
   @override
+  String get backToHiddenGems => 'Back to Hidden Gems';
+
+  @override
   String get onboardingOneTitle => 'Explore living heritage';
 
   @override
