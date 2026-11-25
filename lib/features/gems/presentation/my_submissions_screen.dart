@@ -42,13 +42,21 @@ class MySubmissionsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.goldBright,
-        foregroundColor: AppColors.onGold,
-        icon: const Icon(Icons.diamond_outlined),
-        label: Text(l10n.gemCaptureTitle),
-        onPressed: () => context.push('/gems/new'),
-      ),
+      floatingActionButton: MediaQuery.sizeOf(context).width < 360
+          ? FloatingActionButton(
+              tooltip: l10n.gemCaptureTitle,
+              backgroundColor: AppColors.goldBright,
+              foregroundColor: AppColors.onGold,
+              child: const Icon(Icons.diamond_outlined),
+              onPressed: () => context.push('/gems/new'),
+            )
+          : FloatingActionButton.extended(
+              backgroundColor: AppColors.goldBright,
+              foregroundColor: AppColors.onGold,
+              icon: const Icon(Icons.diamond_outlined),
+              label: Text(l10n.gemCaptureTitle),
+              onPressed: () => context.push('/gems/new'),
+            ),
       body: submissions.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(errorText(error, l10n))),
@@ -60,8 +68,11 @@ class MySubmissionsScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.diamond_outlined,
-                        size: 56, color: AppColors.muted),
+                    const Icon(
+                      Icons.diamond_outlined,
+                      size: 56,
+                      color: AppColors.muted,
+                    ),
                     const SizedBox(height: 14),
                     Text(
                       l10n.noGems,
@@ -71,9 +82,8 @@ class MySubmissionsScreen extends ConsumerWidget {
                     Text(
                       l10n.submitGemBody,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppColors.muted,
-                          ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.muted),
                     ),
                   ],
                 ),
@@ -150,8 +160,9 @@ class _SubmissionTile extends ConsumerWidget {
                     Text(
                       '${submission.lat.toStringAsFixed(4)}, '
                       '${submission.lng.toStringAsFixed(4)}',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: AppColors.muted),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
                     ),
                     if (submission.serverNote != null &&
                         submission.serverNote!.isNotEmpty) ...[
@@ -159,8 +170,9 @@ class _SubmissionTile extends ConsumerWidget {
                       Text(
                         submission.serverNote!,
                         maxLines: 2,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: AppColors.goldDeep),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.goldDeep,
+                        ),
                       ),
                     ],
                     if (submission.lastError != null &&
@@ -169,8 +181,9 @@ class _SubmissionTile extends ConsumerWidget {
                       Text(
                         submission.lastError!,
                         maxLines: 2,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: AppColors.danger),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.danger,
+                        ),
                       ),
                     ],
                     const SizedBox(height: 8),
@@ -181,10 +194,13 @@ class _SubmissionTile extends ConsumerWidget {
                             submission.status == 'rejected_local')
                           TextButton(
                             onPressed: () async {
-                              final queue =
-                                  await ref.read(queueRepositoryProvider.future);
+                              final queue = await ref.read(
+                                queueRepositoryProvider.future,
+                              );
                               await queue.resetForRetry(submission.localUuid);
-                              final sync = await ref.read(syncServiceProvider.future);
+                              final sync = await ref.read(
+                                syncServiceProvider.future,
+                              );
                               await sync.runOnce();
                             },
                             child: Text(l10n.syncRetry),
@@ -194,7 +210,10 @@ class _SubmissionTile extends ConsumerWidget {
                             onPressed: () => context.push(
                               '/gems/new/${submission.localUuid}/capture',
                             ),
-                            icon: const Icon(Icons.add_a_photo_outlined, size: 16),
+                            icon: const Icon(
+                              Icons.add_a_photo_outlined,
+                              size: 16,
+                            ),
                             label: Text(l10n.addAnotherPhoto),
                           ),
                         if (submission.status == 'draft' ||
@@ -202,9 +221,12 @@ class _SubmissionTile extends ConsumerWidget {
                             submission.status == 'rejected_local')
                           TextButton.icon(
                             onPressed: () async {
-                              final queue =
-                                  await ref.read(queueRepositoryProvider.future);
-                              await queue.deleteSubmission(submission.localUuid);
+                              final queue = await ref.read(
+                                queueRepositoryProvider.future,
+                              );
+                              await queue.deleteSubmission(
+                                submission.localUuid,
+                              );
                             },
                             icon: const Icon(Icons.delete_outline, size: 16),
                             label: Text(l10n.syncDelete),
@@ -249,9 +271,8 @@ class _Thumb extends ConsumerWidget {
               error: (_, _) => const _ThumbPlaceholder(),
             );
           },
-          loading: () => const Center(
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          loading: () =>
+              const Center(child: CircularProgressIndicator(strokeWidth: 2)),
           error: (_, _) => const _ThumbPlaceholder(),
         ),
       ),

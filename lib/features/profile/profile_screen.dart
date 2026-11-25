@@ -54,7 +54,8 @@ class ProfileScreen extends ConsumerWidget {
                       backgroundColor: AppColors.gold,
                       child: Text(
                         initialsOf(user.displayName),
-                        style: Theme.of(context).textTheme.headlineSmall,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: AppColors.onGold),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -327,7 +328,7 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),

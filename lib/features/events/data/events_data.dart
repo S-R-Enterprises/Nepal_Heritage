@@ -83,7 +83,7 @@ final eventsProvider = FutureProvider.autoDispose<List<HeritageEvent>>((
 ) async {
   final api = ref.watch(apiClientProvider);
   final response = asMap(
-    await api.get('/events', query: {'when': 'upcoming', 'pageSize': 50}),
+    await api.get('/events', query: {'when': 'all', 'pageSize': 50}),
   );
   return asMapList(response['data']).map(HeritageEvent.fromJson).toList();
 });

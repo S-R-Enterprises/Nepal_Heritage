@@ -158,6 +158,12 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get back;
 
+  /// No description provided for @backToHiddenGems.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Hidden Gems'**
+  String get backToHiddenGems;
+
   /// No description provided for @onboardingOneTitle.
   ///
   /// In en, this message translates to:
@@ -421,6 +427,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leaderboard'**
   String get leaderboard;
+
+  /// No description provided for @leaderboardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rankings yet — start exploring to earn XP!'**
+  String get leaderboardEmpty;
+
+  /// No description provided for @leaderboardOptInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opt in to Progress to see your rank here.'**
+  String get leaderboardOptInHint;
+
+  /// No description provided for @leaderboardUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard is unavailable right now.'**
+  String get leaderboardUnavailable;
 
   /// No description provided for @buyTickets.
   ///

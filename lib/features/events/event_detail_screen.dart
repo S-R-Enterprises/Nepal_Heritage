@@ -37,7 +37,7 @@ class EventDetailScreen extends ConsumerWidget {
                 pinned: true,
                 expandedHeight: 230,
                 backgroundColor: AppColors.purple,
-                foregroundColor: AppColors.creamLight,
+                foregroundColor: AppColors.onGold,
                 leading: IconButton(
                   tooltip: l10n.back,
                   onPressed: () {
@@ -55,7 +55,7 @@ class EventDetailScreen extends ConsumerWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [AppColors.purple, Color(0xFF6A3C86)],
+                        colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
                       ),
                     ),
                     child: Stack(
