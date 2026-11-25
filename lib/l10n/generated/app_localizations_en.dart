@@ -1541,4 +1541,141 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gemSavedNoPhotos => 'No saved photos found for this gem.';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String get gemSearchHint => 'Search hidden gems...';
+
+  @override
+  String get gemFilters => 'Filters';
+
+  @override
+  String get gemFilterCategory => 'Category';
+
+  @override
+  String get leaderboardTopTravelers => 'Top travelers';
+
+  @override
+  String get leaderboardViewAll => 'View leaderboard';
+
+  @override
+  String get calendarTitle => 'Festival calendar';
+
+  @override
+  String get calendarClearFilter => 'Show all festivals';
+
+  @override
+  String get calendarNoEventsOnDay => 'No festivals on this day';
+
+  @override
+  String calendarEventCount(int count) {
+    return '$count festivals';
+  }
+
+  @override
+  String get friendsTitle => 'Friends';
+
+  @override
+  String get friendsSubtitle => 'Travel together and share places.';
+
+  @override
+  String get addFriend => 'Add friend';
+
+  @override
+  String get addFriendHint => 'Name, nickname or email';
+
+  @override
+  String get incomingRequests => 'Requests';
+
+  @override
+  String get noFriends => 'No friends yet';
+
+  @override
+  String get noFriendsBody => 'Add a friend to chat and share trips.';
+
+  @override
+  String get accept => 'Accept';
+
+  @override
+  String get decline => 'Decline';
+
+  @override
+  String get removeFriend => 'Remove friend';
+
+  @override
+  String get chatTitle => 'Messages';
+
+  @override
+  String get noConversations => 'No conversations yet';
+
+  @override
+  String get noConversationsBody =>
+      'Open a friend from Friends to start chatting.';
+
+  @override
+  String get messageHint => 'Write a message...';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get shareSite => 'Share site';
+
+  @override
+  String get shareTrek => 'Share trek';
+
+  @override
+  String get shareEvent => 'Share festival';
+
+  @override
+  String get friendAdded => 'Friend added.';
+
+  @override
+  String get friendRequestSent => 'Friend request sent.';
+
+  @override
+  String get requestAccepted => 'Friend request accepted.';
+
+  @override
+  String get requestDeclined => 'Friend request declined.';
+
+  @override
+  String get friendRemoved => 'Friend removed.';
+
+  @override
+  String get chatWithFriend => 'Chat';
+
+  @override
+  String get viewTrip => 'Open';
+
+  @override
+  String get esewaTestMode => 'eSewa test mode';
+
+  @override
+  String get esewaTestModeBody =>
+      'Developer mode is on. Use eSewa ID 9711111111, password Nepal@123 and MPIN 1122.';
+
+  @override
+  String get esewaAppMissing =>
+      'eSewa app not found. Opening web checkout instead.';
+
+  @override
+  String get shareTrip => 'Share a place';
+
+  @override
+  String get sharedTrip => 'Shared place';
+
+  @override
+  String get openShared => 'Open shared place';
+
+  @override
+  String get esewaFlowIntent => 'eSewa app';
+
+  @override
+  String get esewaFlowEpay => 'Web checkout';
+
+  @override
+  String get developerFlowHint => 'Choose how the developer checkout opens.';
 }

@@ -30,13 +30,20 @@ export const envSchema = z
     STORAGE_PUBLIC_BASE_URL: z.string().optional(),
     PAYMENTS_MODE: z.enum(['mock', 'live']).default('mock'),
     PUBLIC_API_URL: z.string().url().default('http://localhost:8080/api/v1'),
+    // eSewa developer mode. Test values default to the public sandbox so the
+    // app can exercise both flows without shipping production credentials.
+    ESEWA_MODE: z.enum(['test', 'production']).default('test'),
+    ESEWA_DEFAULT_FLOW: z.enum(['intent', 'epay']).default('intent'),
     ESEWA_MERCHANT_ID: z.string().optional(),
     ESEWA_SECRET: z.string().optional(),
-    ESEWA_FORM_URL: z.string().url().default('https://rc-epay.esewa.com.np/api/epay/main/v2/form'),
-    ESEWA_STATUS_URL: z
-      .string()
-      .url()
-      .default('https://rc.esewa.com.np/api/epay/transaction/status/'),
+    ESEWA_INTENT_PRODUCT_CODE: z.string().optional(),
+    ESEWA_INTENT_SECRET: z.string().optional(),
+    // Explicit URL overrides. When omitted, ESEWA_MODE selects the host below.
+    ESEWA_FORM_URL: z.string().url().optional(),
+    ESEWA_STATUS_URL: z.string().url().optional(),
+    ESEWA_INTENT_BOOK_URL: z.string().url().optional(),
+    ESEWA_INTENT_STATUS_URL: z.string().url().optional(),
+    ESEWA_INTENT_CANCEL_URL: z.string().url().optional(),
     KHALTI_SECRET_KEY: z.string().optional(),
     KHALTI_BASE_URL: z.string().url().default('https://a.khalti.com/api/v2'),
     PAYMENT_RETURN_URL: z.string().optional(),
@@ -86,6 +93,18 @@ export const envSchema = z
           path: ['PAYMENTS_MODE'],
           message:
             'Live payments need eSewa (ESEWA_MERCHANT_ID + ESEWA_SECRET) or Khalti (KHALTI_SECRET_KEY) credentials',
+        });
+      }
+      if (
+        value.ESEWA_MODE === 'production' &&
+        esewaReady &&
+        value.ESEWA_DEFAULT_FLOW === 'intent' &&
+        !value.ESEWA_INTENT_SECRET
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ESEWA_INTENT_SECRET'],
+          message: 'Production Intent payments need an explicit ESEWA_INTENT_SECRET',
         });
       }
     }

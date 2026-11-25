@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/storage/app_preferences.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/language_menu.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -35,21 +36,25 @@ class WelcomeScreen extends ConsumerWidget {
                           size: 26,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          l10n.appTitle,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: AppColors.creamLight,
+                        Expanded(
+                          child: Text(
+                            l10n.appTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: AppColors.creamLight,
+                            ),
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 8),
                         const LanguageMenuButton(color: AppColors.creamLight),
                       ],
                     ),
                     const SizedBox(height: 40),
                     Center(
                       child: Container(
-                        width: 116,
-                        height: 116,
+                        width: Responsive.scaled(context, 116),
+                        height: Responsive.scaled(context, 116),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
@@ -58,18 +63,18 @@ class WelcomeScreen extends ConsumerWidget {
                         ),
                         child: Center(
                           child: Container(
-                            width: 92,
-                            height: 92,
+                            width: Responsive.scaled(context, 92),
+                            height: Responsive.scaled(context, 92),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: AppColors.creamLight.withValues(
                                 alpha: 0.08,
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.temple_hindu_outlined,
                               color: AppColors.gold,
-                              size: 44,
+                              size: Responsive.scaled(context, 44),
                             ),
                           ),
                         ),

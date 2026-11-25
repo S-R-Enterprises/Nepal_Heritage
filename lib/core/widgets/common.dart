@@ -57,11 +57,16 @@ class VerifiedBadge extends StatelessWidget {
         children: [
           const Icon(Icons.verified, size: 14, color: AppColors.gold),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.creamLight,
-              fontSize: compact ? 10 : 11,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  (compact
+                          ? Theme.of(context).textTheme.labelSmall
+                          : Theme.of(context).textTheme.labelMedium)
+                      ?.copyWith(color: AppColors.creamLight),
             ),
           ),
         ],

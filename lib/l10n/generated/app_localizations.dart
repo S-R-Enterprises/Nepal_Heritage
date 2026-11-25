@@ -2893,6 +2893,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No saved photos found for this gem.'**
   String get gemSavedNoPhotos;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// No description provided for @gemSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search hidden gems...'**
+  String get gemSearchHint;
+
+  /// No description provided for @gemFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get gemFilters;
+
+  /// No description provided for @gemFilterCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get gemFilterCategory;
+
+  /// No description provided for @leaderboardTopTravelers.
+  ///
+  /// In en, this message translates to:
+  /// **'Top travelers'**
+  String get leaderboardTopTravelers;
+
+  /// No description provided for @leaderboardViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View leaderboard'**
+  String get leaderboardViewAll;
+
+  /// No description provided for @calendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Festival calendar'**
+  String get calendarTitle;
+
+  /// No description provided for @calendarClearFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all festivals'**
+  String get calendarClearFilter;
+
+  /// No description provided for @calendarNoEventsOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No festivals on this day'**
+  String get calendarNoEventsOnDay;
+
+  /// No description provided for @calendarEventCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} festivals'**
+  String calendarEventCount(int count);
+
+  /// No description provided for @friendsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get friendsTitle;
+
+  /// No description provided for @friendsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel together and share places.'**
+  String get friendsSubtitle;
+
+  /// No description provided for @addFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add friend'**
+  String get addFriend;
+
+  /// No description provided for @addFriendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, nickname or email'**
+  String get addFriendHint;
+
+  /// No description provided for @incomingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get incomingRequests;
+
+  /// No description provided for @noFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends yet'**
+  String get noFriends;
+
+  /// No description provided for @noFriendsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a friend to chat and share trips.'**
+  String get noFriendsBody;
+
+  /// No description provided for @accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get accept;
+
+  /// No description provided for @decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
+
+  /// No description provided for @removeFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove friend'**
+  String get removeFriend;
+
+  /// No description provided for @chatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get chatTitle;
+
+  /// No description provided for @noConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet'**
+  String get noConversations;
+
+  /// No description provided for @noConversationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a friend from Friends to start chatting.'**
+  String get noConversationsBody;
+
+  /// No description provided for @messageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message...'**
+  String get messageHint;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @shareSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Share site'**
+  String get shareSite;
+
+  /// No description provided for @shareTrek.
+  ///
+  /// In en, this message translates to:
+  /// **'Share trek'**
+  String get shareTrek;
+
+  /// No description provided for @shareEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Share festival'**
+  String get shareEvent;
+
+  /// No description provided for @friendAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend added.'**
+  String get friendAdded;
+
+  /// No description provided for @friendRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend request sent.'**
+  String get friendRequestSent;
+
+  /// No description provided for @requestAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend request accepted.'**
+  String get requestAccepted;
+
+  /// No description provided for @requestDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend request declined.'**
+  String get requestDeclined;
+
+  /// No description provided for @friendRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend removed.'**
+  String get friendRemoved;
+
+  /// No description provided for @chatWithFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chatWithFriend;
+
+  /// No description provided for @viewTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get viewTrip;
+
+  /// No description provided for @esewaTestMode.
+  ///
+  /// In en, this message translates to:
+  /// **'eSewa test mode'**
+  String get esewaTestMode;
+
+  /// No description provided for @esewaTestModeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer mode is on. Use eSewa ID 9711111111, password Nepal@123 and MPIN 1122.'**
+  String get esewaTestModeBody;
+
+  /// No description provided for @esewaAppMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'eSewa app not found. Opening web checkout instead.'**
+  String get esewaAppMissing;
+
+  /// No description provided for @shareTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a place'**
+  String get shareTrip;
+
+  /// No description provided for @sharedTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared place'**
+  String get sharedTrip;
+
+  /// No description provided for @openShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Open shared place'**
+  String get openShared;
+
+  /// No description provided for @esewaFlowIntent.
+  ///
+  /// In en, this message translates to:
+  /// **'eSewa app'**
+  String get esewaFlowIntent;
+
+  /// No description provided for @esewaFlowEpay.
+  ///
+  /// In en, this message translates to:
+  /// **'Web checkout'**
+  String get esewaFlowEpay;
+
+  /// No description provided for @developerFlowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how the developer checkout opens.'**
+  String get developerFlowHint;
 }
 
 class _AppLocalizationsDelegate

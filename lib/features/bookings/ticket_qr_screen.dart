@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -123,8 +124,8 @@ class _TicketView extends ConsumerWidget {
                     children: [
                       AppNetworkImage(
                         url: ticket.site?.photoUrl,
-                        width: 54,
-                        height: 54,
+                        width: Responsive.cardWidth(context, 54),
+                        height: Responsive.cardWidth(context, 54),
                         borderRadius: 13,
                         placeholderIcon: Icons.account_balance_outlined,
                       ),
@@ -167,14 +168,20 @@ class _TicketView extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          _StatusChip(
-                            label: ticketStatusLabel(ticket.status, l10n),
-                            color: statusColor,
+                          Flexible(
+                            child: _StatusChip(
+                              label: ticketStatusLabel(ticket.status, l10n),
+                              color: statusColor,
+                            ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            l10n.bookingRef(ticket.bookingId),
-                            style: theme.textTheme.bodySmall,
+                          Flexible(
+                            child: Text(
+                              l10n.bookingRef(ticket.bookingId),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
                           ),
                         ],
                       ),
@@ -192,7 +199,7 @@ class _TicketView extends ConsumerWidget {
                               QrImageView(
                                 data: ticket.qrPayload,
                                 version: QrVersions.auto,
-                                size: 236,
+                                size: Responsive.cardWidth(context, 236),
                                 gapless: false,
                                 backgroundColor: Colors.white,
                                 eyeStyle: const QrEyeStyle(

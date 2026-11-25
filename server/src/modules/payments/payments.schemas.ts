@@ -7,6 +7,8 @@ export const gatewayParams = z.object({
 export const paymentInitiateSchema = z
   .object({
     bookingId: z.coerce.bigint().positive(),
+    // Omitted means the developer-mode default from /payments/config.
+    flow: z.enum(['intent', 'epay']).optional(),
   })
   .strict();
 
