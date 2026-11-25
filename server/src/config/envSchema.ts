@@ -39,7 +39,13 @@ export const envSchema = z
     ESEWA_DEFAULT_FLOW: z.enum(['intent', 'epay']).default('intent'),
     ESEWA_MERCHANT_ID: z.string().optional(),
     ESEWA_SECRET: z.string().optional(),
-    ESEWA_INTENT_PRODUCT_CODE: z.string().optional(),
+    // Blank values in a copied .env are treated as "use the default".
+    ESEWA_INTENT_PRODUCT_CODE: z
+      .string()
+      .trim()
+      .optional()
+      .default('INTENT')
+      .transform((code) => code || 'INTENT'),
     ESEWA_INTENT_SECRET: z.string().optional(),
     // Explicit URL overrides. When omitted, ESEWA_MODE selects the host below.
     ESEWA_FORM_URL: z.string().url().optional(),
@@ -54,40 +60,72 @@ export const envSchema = z
     SENTRY_DSN: z.string().optional(),
   })
   .superRefine((value, ctx) => {
-    if (value.NODE_ENV !== 'production') return;
+    if (value.NODE_ENV === 'production') {
+      // Signed QR tokens stop a leaked ticket screenshot from being reused with
+      // an edited token. Production must not fall back to raw tokens.
+      if (!value.QR_HMAC_SECRET || value.QR_HMAC_SECRET.length < 32) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['QR_HMAC_SECRET'],
+          message: 'QR_HMAC_SECRET must be at least 32 characters in production',
+        });
+      }
 
-    // Signed QR tokens stop a leaked ticket screenshot from being reused with
-    // an edited token. Production must not fall back to raw tokens.
-    if (!value.QR_HMAC_SECRET || value.QR_HMAC_SECRET.length < 32) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['QR_HMAC_SECRET'],
-        message: 'QR_HMAC_SECRET must be at least 32 characters in production',
-      });
+      // Checkout and webhook URLs handed to a payment gateway must be HTTPS.
+      if (!value.PUBLIC_API_URL.startsWith('https://')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['PUBLIC_API_URL'],
+          message: 'PUBLIC_API_URL must use https in production',
+        });
+      }
+
+      const insecureOrigin = value.CORS_ORIGINS.split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean)
+        .find((origin) => !origin.startsWith('https://'));
+      if (insecureOrigin) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CORS_ORIGINS'],
+          message: `CORS_ORIGINS must use https in production (found ${insecureOrigin})`,
+        });
+      }
     }
 
-    // Checkout and webhook URLs handed to a payment gateway must be HTTPS.
-    if (!value.PUBLIC_API_URL.startsWith('https://')) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['PUBLIC_API_URL'],
-        message: 'PUBLIC_API_URL must use https in production',
-      });
+    // Selecting production eSewa mode must never silently fall back to the
+    // committed sandbox credentials or to a localhost callback URL.
+    if (value.ESEWA_MODE === 'production') {
+      for (const key of ['ESEWA_MERCHANT_ID', 'ESEWA_SECRET', 'ESEWA_INTENT_SECRET'] as const) {
+        if (!value[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when ESEWA_MODE=production`,
+          });
+        }
+      }
+
+      const esewaUrls = {
+        PUBLIC_API_URL: value.PUBLIC_API_URL,
+        ESEWA_FORM_URL: value.ESEWA_FORM_URL,
+        ESEWA_STATUS_URL: value.ESEWA_STATUS_URL,
+        ESEWA_INTENT_BOOK_URL: value.ESEWA_INTENT_BOOK_URL,
+        ESEWA_INTENT_STATUS_URL: value.ESEWA_INTENT_STATUS_URL,
+        ESEWA_INTENT_CANCEL_URL: value.ESEWA_INTENT_CANCEL_URL,
+      };
+      for (const [key, url] of Object.entries(esewaUrls)) {
+        if (url && !url.startsWith('https://')) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} must use https when ESEWA_MODE=production`,
+          });
+        }
+      }
     }
 
-    const insecureOrigin = value.CORS_ORIGINS.split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean)
-      .find((origin) => !origin.startsWith('https://'));
-    if (insecureOrigin) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['CORS_ORIGINS'],
-        message: `CORS_ORIGINS must use https in production (found ${insecureOrigin})`,
-      });
-    }
-
-    if (value.PAYMENTS_MODE === 'live') {
+    if (value.NODE_ENV === 'production' && value.PAYMENTS_MODE === 'live') {
       const esewaReady = Boolean(value.ESEWA_MERCHANT_ID && value.ESEWA_SECRET);
       const khaltiReady = Boolean(value.KHALTI_SECRET_KEY);
       if (!esewaReady && !khaltiReady) {

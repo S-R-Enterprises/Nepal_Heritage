@@ -49,7 +49,7 @@ export type SharePayload = z.infer<typeof sharePayloadSchema>;
 export const sendMessageSchema = z
   .object({
     body: z.string().trim().max(4000).optional(),
-    kind: z.string().trim().min(1).max(20).default('text'),
+    kind: z.enum(['text', 'share']).default('text'),
     payload: z.record(z.string(), z.unknown()).optional(),
   })
   .strict()

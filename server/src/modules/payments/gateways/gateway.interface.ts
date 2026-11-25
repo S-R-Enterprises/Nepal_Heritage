@@ -18,6 +18,9 @@ export interface InitiatePaymentResult {
   checkoutUrl: string | null;
   providerRef: string;
   mock: boolean;
+  /** eSewa Intent book response identifiers, persisted for status/cancel. */
+  gatewayBookingId?: string | null;
+  gatewayCorrelationId?: string | null;
 }
 
 export type GatewayPaymentState = 'paid' | 'pending' | 'failed';
@@ -28,6 +31,9 @@ export interface ConfirmPaymentInput {
   amountNpr: number;
   providerRef: string | null;
   flow?: PaymentFlow;
+  /** Required for eSewa Intent status checks. */
+  gatewayBookingId?: string | null;
+  gatewayCorrelationId?: string | null;
 }
 
 export interface ConfirmPaymentResult {
@@ -40,6 +46,8 @@ export interface LookupPaymentInput {
   providerRef: string | null;
   amountNpr: number;
   flow?: PaymentFlow;
+  gatewayBookingId?: string | null;
+  gatewayCorrelationId?: string | null;
 }
 
 export interface LookupPaymentResult {
@@ -48,6 +56,14 @@ export interface LookupPaymentResult {
   /** Amount reported by the gateway in NPR, when it reports one. */
   amountNpr: number | null;
   raw: unknown;
+}
+
+export interface CancelPaymentInput {
+  providerRef: string | null;
+  flow?: PaymentFlow;
+  /** eSewa Intent cancel requires the booking id returned by the book API. */
+  gatewayBookingId?: string | null;
+  gatewayCorrelationId?: string | null;
 }
 
 export interface RefundPaymentInput {
@@ -72,5 +88,5 @@ export interface GatewayAdapter {
   /** True only when a gateway webhook payload carries a valid signature. */
   verifyWebhook?(payload: Record<string, unknown>): boolean;
   /** Releases an authorised payment that was not completed. */
-  cancel?(providerRef: string | null): Promise<void>;
+  cancel?(input: string | null | CancelPaymentInput): Promise<void>;
 }

@@ -149,7 +149,15 @@ export async function initiatePayment(
 
     const updated = await prisma.payment.update({
       where: { id: payment.id },
-      data: { gatewayTxnId: result.providerRef || providerRef },
+      data: {
+        gatewayTxnId: result.providerRef || providerRef,
+        ...(gateway === 'esewa'
+          ? {
+              esewaBookingId: result.gatewayBookingId ?? null,
+              esewaCorrelationId: result.gatewayCorrelationId ?? null,
+            }
+          : {}),
+      },
     });
 
     return {
@@ -258,6 +266,8 @@ export async function confirmPayment(user: AuthenticatedUser, gateway: Gateway, 
     amountNpr: Number(payment.amountNpr),
     providerRef: payment.gatewayTxnId,
     flow: payment.flow === 'intent' ? 'intent' : 'epay',
+    gatewayBookingId: payment.esewaBookingId,
+    gatewayCorrelationId: payment.esewaCorrelationId,
   });
 
   await logPaymentEvent(payment.id, `confirm:${result.state}`, result.raw, true);
@@ -281,13 +291,57 @@ export async function confirmPayment(user: AuthenticatedUser, gateway: Gateway, 
     ]);
     if (gateway === 'esewa' && payment.flow === 'intent') {
       // Best effort: release the authorisation if the gateway did not finish.
-      await gatewayAdapter(gateway).cancel?.(payment.gatewayTxnId);
+      await gatewayAdapter(gateway).cancel?.({
+        providerRef: payment.gatewayTxnId,
+        flow: 'intent',
+        gatewayBookingId: payment.esewaBookingId,
+        gatewayCorrelationId: payment.esewaCorrelationId,
+      });
     }
     throw conflict('PAYMENT_FAILED', 'The payment was not completed. Please try again.');
   }
 
   await finalizePayment(payment.id, result.providerRef);
   return getBooking(user.id, payment.bookingId);
+}
+
+/** Explicitly release an incomplete eSewa Intent booking from the app. */
+export async function cancelIntentPayment(
+  user: AuthenticatedUser,
+  gateway: Gateway,
+  paymentId: bigint,
+) {
+  if (gateway !== 'esewa') {
+    throw notFound('PAYMENT_NOT_FOUND', 'Only eSewa Intent payments can be cancelled.');
+  }
+
+  const payment = await prisma.payment.findFirst({
+    where: { id: paymentId, gateway, booking: { userId: user.id } },
+    include: { booking: true },
+  });
+  if (!payment) throw notFound('PAYMENT_NOT_FOUND', 'That payment was not found.');
+
+  if (payment.status === 'success' || payment.booking.status === 'paid') {
+    throw conflict('PAYMENT_ALREADY_PAID', 'A completed payment cannot be cancelled.');
+  }
+  if (payment.flow !== 'intent') {
+    throw conflict('CANCEL_UNSUPPORTED', 'Only eSewa Intent bookings can be cancelled.');
+  }
+  if (payment.booking.status !== 'pending') {
+    throw conflict('BOOKING_NOT_PAYABLE', 'This booking can no longer be changed.');
+  }
+
+  await gatewayAdapter(gateway).cancel?.({
+    providerRef: payment.gatewayTxnId,
+    flow: 'intent',
+    gatewayBookingId: payment.esewaBookingId,
+    gatewayCorrelationId: payment.esewaCorrelationId,
+  });
+  await prisma.payment.update({
+    where: { id: payment.id },
+    data: { status: 'failed' },
+  });
+  return { ok: true };
 }
 
 interface WebhookOutcome {
@@ -316,20 +370,50 @@ export async function handlePaymentWebhook(
   const payload = gateway === 'esewa' ? decodeEsewaPayload(body) : body;
   const providerRef =
     gateway === 'esewa'
-      ? String(payload.transaction_uuid ?? payload.transaction_code ?? '')
+      ? String(
+          payload.transaction_uuid ??
+            payload.transaction_code ??
+            payload.correlation_id ??
+            payload.booking_id ??
+            '',
+        )
       : String(payload.pidx ?? payload.purchase_order_id ?? '');
 
   if (!providerRef) {
     return { received: true, processed: false, reason: 'missing_reference' };
   }
 
+  // ePay sends a transaction_uuid; Intent callbacks only send the gateway ids.
+  const candidateRefs = [providerRef];
+  if (gateway === 'esewa') {
+    for (const key of ['correlation_id', 'booking_id']) {
+      const value = String(payload[key] ?? '');
+      if (value && !candidateRefs.includes(value)) candidateRefs.push(value);
+    }
+  }
+
   const payment = await prisma.payment.findFirst({
-    where: { gateway, gatewayTxnId: providerRef },
+    where: {
+      gateway,
+      OR: [
+        ...candidateRefs.map((ref) => ({ gatewayTxnId: ref })),
+        ...(gateway === 'esewa'
+          ? [
+              ...candidateRefs.map((ref) => ({ esewaCorrelationId: ref })),
+              ...candidateRefs.map((ref) => ({ esewaBookingId: ref })),
+            ]
+          : []),
+      ],
+    },
     include: { booking: true },
   });
   if (!payment) {
     return { received: true, processed: false, reason: 'payment_not_found' };
   }
+
+  // Keep our transaction_uuid as the internal reference even when the webhook
+  // identified the payment by an Intent correlation id.
+  const paymentRef = payment.gatewayTxnId ?? providerRef;
 
   const adapter = gatewayAdapter(gateway);
   const signatureValid = adapter.verifyWebhook ? adapter.verifyWebhook(payload) : true;
@@ -349,8 +433,10 @@ export async function handlePaymentWebhook(
     paymentId: payment.id,
     bookingId: payment.bookingId,
     amountNpr: Number(payment.amountNpr),
-    providerRef,
+    providerRef: paymentRef,
     flow: payment.flow === 'intent' ? 'intent' : 'epay',
+    gatewayBookingId: payment.esewaBookingId,
+    gatewayCorrelationId: payment.esewaCorrelationId,
   });
 
   if (result.state === 'paid') {
@@ -370,7 +456,12 @@ export async function handlePaymentWebhook(
       }),
     ]);
     if (gateway === 'esewa' && payment.flow === 'intent') {
-      await adapter.cancel?.(providerRef);
+      await adapter.cancel?.({
+        providerRef: paymentRef,
+        flow: 'intent',
+        gatewayBookingId: payment.esewaBookingId,
+        gatewayCorrelationId: payment.esewaCorrelationId,
+      });
     }
   }
 

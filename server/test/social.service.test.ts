@@ -11,8 +11,8 @@ vi.mock('../src/db/prisma', () => ({
       update: vi.fn(),
     },
     conversation: { findUnique: vi.fn(), findMany: vi.fn(), upsert: vi.fn(), update: vi.fn() },
-    conversationParticipant: { update: vi.fn() },
-    conversationMessage: { create: vi.fn(), findMany: vi.fn() },
+    conversationRead: { update: vi.fn() },
+    message: { create: vi.fn(), findMany: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -137,7 +137,10 @@ describe('friend requests', () => {
 
     const result = await addFriend(2n, 'asha');
 
-    expect(result).toEqual({ accepted: false, requestId: 7 });
+    expect(result).toMatchObject({
+      accepted: false,
+      request: { id: 7, direction: 'outgoing', status: 'pending', user: { id: 9 } },
+    });
     expect(prisma.friendRequest.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         requesterId: 2n,
@@ -175,7 +178,10 @@ describe('friend requests', () => {
 
     const result = await addFriend(2n, 'asha');
 
-    expect(result).toEqual({ accepted: false, requestId: 7 });
+    expect(result).toMatchObject({
+      accepted: false,
+      request: { id: 7, direction: 'outgoing', status: 'pending', user: { id: 9 } },
+    });
     expect(prisma.friendRequest.create).not.toHaveBeenCalled();
     expect(prisma.friendRequest.update).not.toHaveBeenCalled();
   });
@@ -185,6 +191,9 @@ describe('friend requests', () => {
 
     await expect(acceptFriendRequest(2n, 7n)).rejects.toMatchObject({ status: 403 });
     await expect(declineFriendRequest(2n, 7n)).rejects.toMatchObject({ status: 403 });
+
+    vi.mocked(prisma.friendRequest.findUnique).mockResolvedValue(request(7, 9, 2) as never);
+    await expect(declineFriendRequest(2n, 7n)).resolves.toEqual({ ok: true });
   });
 
   it('lists friends and requests with direction and numeric ids', async () => {
@@ -218,8 +227,9 @@ describe('conversations', () => {
     const result = await createConversation(2n, 9n);
 
     expect(result.conversation.id).toBe(11);
-    expect(result.conversation.friend.id).toBe(9);
-    expect(result.conversation.otherUser).toEqual(result.conversation.friend);
+    expect(result.conversation.id).toBe(11);
+    expect(result.conversation.friend).toMatchObject({ id: 9, displayName: 'asha' });
+    expect(result.conversation).not.toHaveProperty('otherUser');
     expect(prisma.conversation.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -251,7 +261,17 @@ describe('conversations', () => {
       lastMessage: { id: 31, body: 'Namaste', senderId: 9 },
     });
     expect(conversations[0]?.friend.id).toBe(9);
-    expect(conversations[0]?.otherUser).toEqual(conversations[0]?.friend);
+    expect(conversations[0]).not.toHaveProperty('otherUser');
+  });
+
+  it('returns null for a conversation with no messages', async () => {
+    vi.mocked(prisma.conversation.findMany).mockResolvedValue([
+      { ...conversation(), participants: [participant(11, 2), participant(11, 9)], messages: [] },
+    ] as never);
+
+    const { conversations } = await listConversations(2n);
+
+    expect(conversations[0]?.lastMessage).toBeNull();
   });
 
   it('paginates messages with before and returns them in order', async () => {
@@ -259,7 +279,7 @@ describe('conversations', () => {
       ...conversation(),
       participants: [participant(11, 2), participant(11, 9)],
     } as never);
-    vi.mocked(prisma.conversationMessage.findMany).mockResolvedValue([
+    vi.mocked(prisma.message.findMany).mockResolvedValue([
       message(32, 11, 2, 'second'),
       message(31, 11, 9, 'first'),
     ] as never);
@@ -267,7 +287,7 @@ describe('conversations', () => {
     const result = await listMessages(2n, 11n, 33n, 30);
 
     expect(result.messages.map((item) => item.id)).toEqual([31, 32]);
-    expect(prisma.conversationMessage.findMany).toHaveBeenCalledWith(
+    expect(prisma.message.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { conversationId: 11n, id: { lt: 33n } }, take: 30 }),
     );
   });
@@ -281,7 +301,7 @@ describe('conversations', () => {
       ...conversation(),
       participants: [participant(11, 2), participant(11, 9)],
     } as never);
-    vi.mocked(prisma.conversationMessage.create).mockResolvedValue({
+    vi.mocked(prisma.message.create).mockResolvedValue({
       ...message(40, 11, 2, ''),
       kind: 'share',
       payload: parsed.payload,
@@ -291,7 +311,7 @@ describe('conversations', () => {
 
     expect(created).toMatchObject({ id: 40, kind: 'share' });
     expect(created.payload).toEqual({ type: 'site', id: 4, title: 'Patan Durbar Square' });
-    expect(prisma.conversationParticipant.update).toHaveBeenCalledWith({
+    expect(prisma.conversationRead.update).toHaveBeenCalledWith({
       where: { conversationId_userId: { conversationId: 11n, userId: 9n } },
       data: { unreadCount: { increment: 1 } },
     });
@@ -306,8 +326,8 @@ describe('conversations', () => {
       { status: 404 },
     );
 
-    await markRead(2n, 11n);
-    expect(prisma.conversationParticipant.update).toHaveBeenCalledWith({
+    await expect(markRead(2n, 11n)).resolves.toEqual({ ok: true });
+    expect(prisma.conversationRead.update).toHaveBeenCalledWith({
       where: { conversationId_userId: { conversationId: 11n, userId: 2n } },
       data: { unreadCount: 0, lastReadAt: expect.any(Date) },
     });

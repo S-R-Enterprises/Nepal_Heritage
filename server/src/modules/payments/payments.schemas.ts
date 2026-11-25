@@ -18,6 +18,12 @@ export const paymentConfirmSchema = z
   })
   .strict();
 
+export const paymentCancelSchema = z
+  .object({
+    paymentId: z.coerce.bigint().positive(),
+  })
+  .strict();
+
 export const checkoutParams = z.object({
   gateway: z.enum(['esewa', 'khalti']),
   paymentId: z.coerce.bigint().positive(),

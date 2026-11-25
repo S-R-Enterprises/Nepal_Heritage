@@ -1,4 +1,4 @@
-import { Prisma, type ConversationMessage, type User } from '@prisma/client';
+import { Prisma, type Message, type User } from '@prisma/client';
 import { badRequest, forbidden, notFound } from '../../common/errors/AppError';
 import { prisma } from '../../db/prisma';
 import type { SendMessageInput } from './social.schemas';
@@ -25,7 +25,7 @@ export function socialUser(user: User) {
   };
 }
 
-export function mapMessage(message: ConversationMessage) {
+export function mapMessage(message: Message) {
   return {
     id: id(message.id),
     conversationId: id(message.conversationId),
@@ -141,7 +141,7 @@ export async function addFriend(userId: bigint, handle: string) {
       return acceptRequestRow(existing, userId);
     }
     // Already pending in our direction: reuse it, never insert a duplicate.
-    return { accepted: false, requestId: id(existing.id) };
+    return { accepted: false, request: requestView(existing, userId) };
   }
 
   const data = {
@@ -158,7 +158,7 @@ export async function addFriend(userId: bigint, handle: string) {
       })
     : await prisma.friendRequest.create({ data, include: { requester: true, recipient: true } });
 
-  return { accepted: false, requestId: id(row.id) };
+  return { accepted: false, request: requestView(row, userId) };
 }
 
 export async function acceptFriendRequest(userId: bigint, requestId: bigint) {
@@ -179,7 +179,7 @@ export async function declineFriendRequest(userId: bigint, requestId: bigint) {
     throw forbidden('NOT_REQUEST_RECIPIENT', 'Only the recipient can decline this request.');
   }
   await prisma.friendRequest.update({ where: { id: row.id }, data: { status: 'declined' } });
-  return { accepted: false };
+  return { ok: true };
 }
 
 export async function removeFriend(userId: bigint, friendId: bigint) {
@@ -236,10 +236,8 @@ export async function listConversations(userId: bigint) {
       const lastMessage = conversation.messages[0];
       return {
         id: id(conversation.id),
-        // `friend` is the client contract; `otherUser` is kept as an alias.
         friend,
-        otherUser: friend,
-        lastMessage: lastMessage ? mapMessage(lastMessage) : undefined,
+        lastMessage: lastMessage ? mapMessage(lastMessage) : null,
         unreadCount: me.unreadCount,
         updatedAt: conversation.updatedAt,
       };
@@ -250,7 +248,7 @@ export async function listConversations(userId: bigint) {
 export async function createConversation(
   userId: bigint,
   friendId: bigint,
-): Promise<{ conversation: { id: number; friend: ReturnType<typeof socialUser>; otherUser: ReturnType<typeof socialUser> } }> {
+): Promise<{ conversation: { id: number; friend: ReturnType<typeof socialUser> } }> {
   if (userId === friendId) throw badRequest('CANNOT_CHAT_SELF', 'You cannot chat with yourself.');
   const keys = pair(userId, friendId);
   const friendship = await prisma.friendship.findUnique({
@@ -280,7 +278,7 @@ export async function createConversation(
   const other = conversation.participants.find((entry) => entry.userId === friendId);
   if (!other) throw notFound('CONVERSATION_NOT_FOUND', 'That conversation was not found.');
   const friend = socialUser(other.user);
-  return { conversation: { id: id(conversation.id), friend, otherUser: friend } };
+  return { conversation: { id: id(conversation.id), friend } };
 }
 
 export async function listMessages(
@@ -290,7 +288,7 @@ export async function listMessages(
   limit: number,
 ) {
   await participantConversation(conversationId, userId);
-  const messages = await prisma.conversationMessage.findMany({
+  const messages = await prisma.message.findMany({
     where: {
       conversationId,
       ...(before ? { id: { lt: before } } : {}),
@@ -310,7 +308,7 @@ export async function sendMessage(
   const recipient = otherParticipant(conversation, userId);
 
   const message = await prisma.$transaction(async (tx) => {
-    const created = await tx.conversationMessage.create({
+    const created = await tx.message.create({
       data: {
         conversationId,
         senderId: userId,
@@ -323,7 +321,7 @@ export async function sendMessage(
       where: { id: conversationId },
       data: { updatedAt: new Date() },
     });
-    await tx.conversationParticipant.update({
+    await tx.conversationRead.update({
       where: {
         conversationId_userId: { conversationId, userId: recipient.userId },
       },
@@ -337,9 +335,9 @@ export async function sendMessage(
 
 export async function markRead(userId: bigint, conversationId: bigint) {
   await participantConversation(conversationId, userId);
-  await prisma.conversationParticipant.update({
+  await prisma.conversationRead.update({
     where: { conversationId_userId: { conversationId, userId } },
     data: { unreadCount: 0, lastReadAt: new Date() },
   });
-  return { unreadCount: 0 };
+  return { ok: true };
 }

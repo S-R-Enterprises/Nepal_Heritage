@@ -2,10 +2,19 @@ import { Router } from 'express';
 import { readIdempotencyKey } from '../../common/middleware/idempotency';
 import { publicRateLimit } from '../../common/middleware/rateLimit';
 import { validate } from '../../common/middleware/validate';
-import { checkout, config, confirm, gatewayReturn, initiate, webhook } from './payments.controller';
+import {
+  cancel,
+  checkout,
+  config,
+  confirm,
+  gatewayReturn,
+  initiate,
+  webhook,
+} from './payments.controller';
 import {
   checkoutParams,
   gatewayParams,
+  paymentCancelSchema,
   paymentConfirmSchema,
   paymentInitiateSchema,
 } from './payments.schemas';
@@ -50,3 +59,5 @@ paymentsRoutes.post(
   validate(paymentConfirmSchema),
   confirm,
 );
+// Cancellation is an Intent-only operation, so the path is intentionally literal.
+paymentsRoutes.post('/payments/esewa/cancel', validate(paymentCancelSchema), cancel);

@@ -4,6 +4,7 @@ import { asyncHandler } from '../../common/utils/asyncHandler';
 import { unauthorized } from '../../common/errors/AppError';
 import { esewaSettings, paymentConfig } from './payments.config';
 import {
+  cancelIntentPayment,
   confirmPayment,
   esewaCheckoutPage,
   gatewayReturnPage,
@@ -12,6 +13,7 @@ import {
 } from './payments.service';
 import type {
   gatewayParams,
+  paymentCancelSchema,
   paymentConfirmSchema,
   paymentInitiateSchema,
 } from './payments.schemas';
@@ -57,6 +59,12 @@ export const confirm = asyncHandler(async (req: Request, res: Response) => {
   res.json({
     data: await confirmPayment(user, gatewayOf(req), body.paymentId),
   });
+});
+
+export const cancel = asyncHandler(async (req: Request, res: Response) => {
+  const user = requireUser(req);
+  const body = req.body as z.infer<typeof paymentCancelSchema>;
+  res.json({ data: await cancelIntentPayment(user, 'esewa', body.paymentId) });
 });
 
 export const webhook = asyncHandler(async (req: Request, res: Response) => {

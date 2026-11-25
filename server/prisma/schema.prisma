@@ -118,6 +118,11 @@ enum FriendRequestStatus {
   declined
 }
 
+enum MessageKind {
+  text
+  share
+}
+
 // ---------------------------------------------------------------------------
 // Accounts
 // ---------------------------------------------------------------------------
@@ -154,8 +159,8 @@ model User {
   receivedFriendRequests FriendRequest[]            @relation("FriendRequestRecipient")
   friendshipsA           Friendship[]               @relation("FriendshipUserA")
   friendshipsB           Friendship[]               @relation("FriendshipUserB")
-  conversations          ConversationParticipant[]
-  sentMessages           ConversationMessage[]      @relation("MessageSender")
+  conversationReads      ConversationRead[]
+  sentMessages           Message[]                 @relation("MessageSender")
 
   @@index([leaderboardOptIn, totalXp])
   @@map("users")
@@ -460,6 +465,10 @@ model Payment {
   amountNpr      Decimal       @map("amount_npr") @db.Decimal(10, 2)
   status         PaymentStatus @default(initiated)
   flow           String        @default("epay") @db.VarChar(10)
+  // eSewa Intent references returned by the book API. Status and cancel calls
+  // need both values, and the webhook identifies the payment by correlation id.
+  esewaBookingId     String? @map("esewa_booking_id") @db.VarChar(100)
+  esewaCorrelationId String? @map("esewa_correlation_id") @db.VarChar(100)
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at")
 
@@ -467,6 +476,7 @@ model Payment {
   events  PaymentEvent[]
 
   @@index([bookingId])
+  @@index([esewaCorrelationId])
   @@map("payments")
 }
 
@@ -639,15 +649,15 @@ model Conversation {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
-  participants ConversationParticipant[]
-  messages     ConversationMessage[]
+  participants ConversationRead[]
+  messages     Message[]
 
   @@unique([userLowId, userHighId], name: "conversation_pair_uq")
   @@index([userHighId])
   @@map("conversations")
 }
 
-model ConversationParticipant {
+model ConversationRead {
   conversationId BigInt    @map("conversation_id")
   userId         BigInt    @map("user_id")
   unreadCount    Int       @default(0) @map("unread_count")
@@ -662,12 +672,12 @@ model ConversationParticipant {
   @@map("conversation_participants")
 }
 
-model ConversationMessage {
+model Message {
   id             BigInt   @id @default(autoincrement())
   conversationId BigInt   @map("conversation_id")
   senderId       BigInt   @map("sender_id")
   body           String   @db.Text
-  kind           String   @default("text") @db.VarChar(20)
+  kind           MessageKind @default(text)
   payload        Json     @default("{}")
   createdAt      DateTime @default(now()) @map("created_at")
 

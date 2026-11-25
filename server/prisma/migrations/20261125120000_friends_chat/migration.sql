@@ -9,8 +9,19 @@ EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;
 
+DO $$
+BEGIN
+  CREATE TYPE "MessageKind" AS ENUM ('text', 'share');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
+
 -- eSewa flow used for each initiation (kept separate from the gateway status).
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS flow VARCHAR(10) NOT NULL DEFAULT 'epay';
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS esewa_booking_id VARCHAR(100);
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS esewa_correlation_id VARCHAR(100);
+CREATE INDEX IF NOT EXISTS payments_esewa_correlation_idx
+  ON payments (esewa_correlation_id);
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -107,7 +118,7 @@ CREATE TABLE IF NOT EXISTS conversation_messages (
   conversation_id BIGINT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
   sender_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   body            TEXT NOT NULL,
-  kind            VARCHAR(20) NOT NULL DEFAULT 'text',
+  kind            "MessageKind" NOT NULL DEFAULT 'text',
   payload         JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
