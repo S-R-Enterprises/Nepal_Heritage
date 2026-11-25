@@ -36,13 +36,13 @@ function paramId<T extends { id: bigint | string | number }>(req: Request): bigi
 
 export const friends = asyncHandler(async (req: Request, res: Response) => {
   const data = await listFriends(requireUser(req).id);
-  res.json({ data, ...data });
+  res.json(data);
 });
 
 export const add = asyncHandler(async (req: Request, res: Response) => {
   const body = req.body as z.infer<typeof addFriendSchema>;
   const result = await addFriend(requireUser(req).id, body.handle);
-  res.json({ data: result, ...result });
+  res.json(result);
 });
 
 export const acceptRequest = asyncHandler(async (req: Request, res: Response) => {
@@ -50,7 +50,7 @@ export const acceptRequest = asyncHandler(async (req: Request, res: Response) =>
     requireUser(req).id,
     paramId<z.infer<typeof requestIdParam>>(req),
   );
-  res.json({ data: result, ...result });
+  res.json(result);
 });
 
 export const declineRequest = asyncHandler(async (req: Request, res: Response) => {
@@ -58,17 +58,17 @@ export const declineRequest = asyncHandler(async (req: Request, res: Response) =
     requireUser(req).id,
     paramId<z.infer<typeof requestIdParam>>(req),
   );
-  res.json({ data: result, ...result });
+  res.json(result);
 });
 
 export const remove = asyncHandler(async (req: Request, res: Response) => {
   await removeFriend(requireUser(req).id, paramId<z.infer<typeof requestIdParam>>(req));
-  res.status(204).send();
+  res.json({ ok: true });
 });
 
 export const conversations = asyncHandler(async (req: Request, res: Response) => {
   const data = await listConversations(requireUser(req).id);
-  res.json({ data, ...data });
+  res.json(data);
 });
 
 export const startConversation = asyncHandler(async (req: Request, res: Response) => {
@@ -76,7 +76,7 @@ export const startConversation = asyncHandler(async (req: Request, res: Response
   const friendId = body.friendId ?? body.userId;
   if (!friendId) throw badRequest('INVALID_FRIEND', 'Provide a friend to chat with.');
   const result = await createConversation(requireUser(req).id, BigInt(friendId));
-  res.json({ data: result, ...result });
+  res.json(result);
 });
 
 export const messages = asyncHandler(async (req: Request, res: Response) => {
@@ -87,7 +87,7 @@ export const messages = asyncHandler(async (req: Request, res: Response) => {
     query.before,
     query.limit,
   );
-  res.json({ data, ...data });
+  res.json(data);
 });
 
 export const postMessage = asyncHandler(async (req: Request, res: Response) => {
@@ -96,7 +96,7 @@ export const postMessage = asyncHandler(async (req: Request, res: Response) => {
     paramId<z.infer<typeof conversationIdParam>>(req),
     req.body as z.infer<typeof sendMessageSchema>,
   );
-  res.json({ data: result, ...result });
+  res.json(result);
 });
 
 export const readConversation = asyncHandler(async (req: Request, res: Response) => {
@@ -104,5 +104,5 @@ export const readConversation = asyncHandler(async (req: Request, res: Response)
     requireUser(req).id,
     paramId<z.infer<typeof conversationIdParam>>(req),
   );
-  res.json({ data: result, ...result });
+  res.json(result);
 });

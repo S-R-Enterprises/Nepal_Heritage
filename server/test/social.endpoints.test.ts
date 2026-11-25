@@ -19,16 +19,22 @@ import {
   acceptRequest,
   add,
   conversations,
+  declineRequest,
   friends,
   postMessage,
+  readConversation,
+  remove,
   startConversation,
 } from '../src/modules/social/social.controller';
 import {
   acceptFriendRequest,
   addFriend,
   createConversation,
+  declineFriendRequest,
   listConversations,
   listFriends,
+  markRead,
+  removeFriend,
   sendMessage,
 } from '../src/modules/social/social.service';
 
@@ -77,22 +83,29 @@ beforeEach(() => {
 });
 
 describe('social endpoint response aliases', () => {
-  it('GET /friends exposes both the envelope and flat friends/requests', async () => {
+  it('GET /friends returns the exact flat friends/requests contract', async () => {
     vi.mocked(listFriends).mockResolvedValue({ friends: [FRIEND], requests: [] });
     const body = await invoke(friends, request());
 
     expect(listFriends).toHaveBeenCalledWith(2n);
-    expect(body.data).toEqual({ friends: [FRIEND], requests: [] });
-    expect(body.friends).toEqual([FRIEND]);
-    expect(body.requests).toEqual([]);
+    expect(body).toEqual({ friends: [FRIEND], requests: [] });
+    expect(body).not.toHaveProperty('data');
   });
 
-  it('POST /friends/requests returns accepted plus friend at the root', async () => {
-    vi.mocked(addFriend).mockResolvedValue({ accepted: true, friend: FRIEND });
-    const body = await invoke(add, request({ handle: 'asha' }));
+  it('POST /friends/requests returns a request object, or the accepted friend', async () => {
+    vi.mocked(addFriend).mockResolvedValue({
+      accepted: false,
+      request: { id: 7, direction: 'outgoing', status: 'pending', user: FRIEND },
+    });
+    const pending = await invoke(add, request({ handle: 'asha' }));
 
     expect(addFriend).toHaveBeenCalledWith(2n, 'asha');
-    expect(body).toMatchObject({ accepted: true, friend: FRIEND });
+    expect(pending).toMatchObject({ request: { id: 7, direction: 'outgoing', user: FRIEND } });
+    expect(pending).not.toHaveProperty('data');
+
+    vi.mocked(addFriend).mockResolvedValue({ accepted: true, friend: FRIEND });
+    const accepted = await invoke(add, request({ handle: 'asha' }));
+    expect(accepted).toMatchObject({ accepted: true, friend: FRIEND });
   });
 
   it('POST /friends/requests/:id/accept returns the friend', async () => {
@@ -103,14 +116,13 @@ describe('social endpoint response aliases', () => {
     expect(body.friend).toEqual(FRIEND);
   });
 
-  it('GET /conversations returns friend (and otherUser) on every item', async () => {
+  it('GET /conversations returns the exact flat conversation contract', async () => {
     vi.mocked(listConversations).mockResolvedValue({
       conversations: [
         {
           id: 11,
           friend: FRIEND,
-          otherUser: FRIEND,
-          lastMessage: undefined,
+          lastMessage: null,
           unreadCount: 2,
           updatedAt: new Date('2026-11-25T10:00:00.000Z'),
         },
@@ -120,20 +132,20 @@ describe('social endpoint response aliases', () => {
 
     const items = body.conversations as Array<Record<string, unknown>>;
     expect(items[0]?.friend).toEqual(FRIEND);
-    expect(items[0]?.otherUser).toEqual(FRIEND);
-    expect(items[0]?.unreadCount).toBe(2);
+    expect(items[0]?.lastMessage).toBeNull();
+    expect(items[0]).not.toHaveProperty('otherUser');
+    expect(body).not.toHaveProperty('data');
   });
 
   it('POST /conversations accepts friendId and returns { conversation: { friend } }', async () => {
     vi.mocked(createConversation).mockResolvedValue({
-      conversation: { id: 11, friend: FRIEND, otherUser: FRIEND },
+      conversation: { id: 11, friend: FRIEND },
     });
     const body = await invoke(startConversation, request({ friendId: 9 }));
 
     expect(createConversation).toHaveBeenCalledWith(2n, 9n);
-    const conversation = (body.data as { conversation: Record<string, unknown> }).conversation;
-    expect(conversation.id).toBe(11);
-    expect(conversation.friend).toEqual(FRIEND);
+    expect(body).toEqual({ conversation: { id: 11, friend: FRIEND } });
+    expect(body).not.toHaveProperty('data');
   });
 
   it('POST /conversations/:id/messages returns the message under message', async () => {
@@ -156,7 +168,20 @@ describe('social endpoint response aliases', () => {
       body: 'Namaste',
       kind: 'text',
     });
-    expect(body.message).toEqual(created);
-    expect((body.data as { message: unknown }).message).toEqual(created);
+    expect(body).toEqual({ message: created });
+    expect(body).not.toHaveProperty('data');
+  });
+
+  it('returns { ok: true } for decline, remove and read', async () => {
+    vi.mocked(declineFriendRequest).mockResolvedValue({ ok: true });
+    vi.mocked(removeFriend).mockResolvedValue(undefined);
+    vi.mocked(markRead).mockResolvedValue({ ok: true });
+
+    expect(await invoke(declineRequest, request({}, { id: '7' }))).toEqual({ ok: true });
+    expect(await invoke(remove, request({}, { id: '9' }))).toEqual({ ok: true });
+    expect(await invoke(readConversation, request({}, { id: '11' }))).toEqual({ ok: true });
+    expect(declineFriendRequest).toHaveBeenCalledWith(2n, 7n);
+    expect(removeFriend).toHaveBeenCalledWith(2n, 9n);
+    expect(markRead).toHaveBeenCalledWith(2n, 11n);
   });
 });

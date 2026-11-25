@@ -4,6 +4,7 @@ import { env } from '../../../config/env';
 import { serviceUnavailable } from '../../../common/errors/AppError';
 import { esewaSettings } from '../payments.config';
 import type {
+  CancelPaymentInput,
   ConfirmPaymentInput,
   ConfirmPaymentResult,
   GatewayAdapter,
@@ -22,17 +23,25 @@ interface EsewaStatusResponse {
   ref_id?: string | null;
 }
 
+/** eSewa Intent wraps most responses in `data`; flatten it for local use. */
 interface IntentResponse {
+  code?: string;
+  message?: string;
+  error_message?: string;
+  booking_id?: string;
+  correlation_id?: string;
+  deeplink?: string;
   paymentUrl?: string;
   checkoutUrl?: string;
   intentUrl?: string;
   url?: string;
   paymentRequestId?: string;
   transactionUuid?: string;
+  transaction_id?: string;
   status?: string;
   state?: string;
-  total_amount?: string | number;
   amount?: string | number;
+  total_amount?: string | number;
   data?: IntentResponse;
 }
 
@@ -58,6 +67,41 @@ export function signEsewaPayload(amount: string, transactionUuid: string, code: 
     .digest('base64');
 }
 
+/**
+ * Intent signs only the listed fields, in the order supplied by eSewa. The same
+ * helper is used for book/status/cancel requests and callback verification.
+ */
+export function intentSignatureMessage(
+  payload: Record<string, unknown>,
+  signedFieldNames: string,
+): string {
+  return signedFieldNames
+    .split(',')
+    .map((field) => field.trim())
+    .filter(Boolean)
+    .map((field) => `${field}=${String(payload[field] ?? '')}`)
+    .join(',');
+}
+
+export function signIntentPayload(
+  payload: Record<string, unknown>,
+  signedFieldNames: string,
+): string {
+  const secret = esewaSettings().intent.secret;
+  if (!secret) {
+    throw serviceUnavailable('ESEWA_NOT_CONFIGURED', 'eSewa Intent is not configured yet.');
+  }
+  return createHmac('sha256', secret)
+    .update(intentSignatureMessage(payload, signedFieldNames))
+    .digest('base64');
+}
+
+function signaturesMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length > 0 && a.length === b.length && timingSafeEqual(a, b);
+}
+
 export function checkoutToken(paymentId: bigint): string {
   const secret = esewaSettings().secret ?? env.QR_HMAC_SECRET;
   if (!secret) {
@@ -69,24 +113,29 @@ export function checkoutToken(paymentId: bigint): string {
 export function verifyCheckoutToken(paymentId: bigint, token: string | undefined): boolean {
   if (!token) return false;
   const expected = checkoutToken(paymentId);
-  const a = Buffer.from(token, 'hex');
-  const b = Buffer.from(expected, 'hex');
-  return a.length === b.length && timingSafeEqual(a, b);
+  return signaturesMatch(token, expected);
 }
 
 export function verifyEsewaSignature(payload: Record<string, unknown>): boolean {
+  const signedFieldNames = String(payload.signed_field_names ?? '');
+  const signature = String(payload.signature ?? '');
+
+  // Intent callbacks identify themselves with a correlation id and carry the
+  // exact list of signed fields. ePay v2 keeps its fixed three-field message.
+  if ((payload.correlation_id || payload.booking_id) && signedFieldNames) {
+    if (!esewaSettings().intent.secret) return false;
+    const expected = signIntentPayload(payload, signedFieldNames);
+    return signaturesMatch(signature, expected);
+  }
+
   const amount = String(payload.total_amount ?? '');
   const transactionUuid = String(payload.transaction_uuid ?? '');
   const code = String(payload.product_code ?? '');
-  const signature = String(payload.signature ?? '');
   if (!amount || !transactionUuid || !code || !signature || !esewaSettings().secret) {
     return false;
   }
 
-  const expected = signEsewaPayload(amount, transactionUuid, code);
-  const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
+  return signaturesMatch(signature, signEsewaPayload(amount, transactionUuid, code));
 }
 
 /** eSewa's Intent API expects the developer secret in a `secret` header. */
@@ -106,6 +155,8 @@ async function readIntentResponse(response: Response): Promise<IntentResponse> {
 async function bookIntentPayment(input: InitiatePaymentInput): Promise<{
   checkoutUrl: string;
   providerRef: string;
+  gatewayBookingId: string | null;
+  gatewayCorrelationId: string | null;
 }> {
   const settings = esewaSettings();
   const secret = settings.intent.secret;
@@ -114,22 +165,24 @@ async function bookIntentPayment(input: InitiatePaymentInput): Promise<{
     throw serviceUnavailable('ESEWA_NOT_CONFIGURED', 'eSewa Intent is not configured yet.');
   }
 
-  const successUrl = `${env.PUBLIC_API_URL}/payments/esewa/return?status=success`;
-  const failureUrl = `${env.PUBLIC_API_URL}/payments/esewa/return?status=failure`;
+  // Keep the same textual amount in the payload and in the signature message.
+  const amount = Number(input.amountNpr.toFixed(2));
+  const signedFieldNames = 'product_code,amount,transaction_uuid';
+  const signedPayload = {
+    product_code: code,
+    amount,
+    transaction_uuid: input.providerRef,
+  };
   const body = {
-    amount: amountString(input.amountNpr),
-    productCode: code,
-    productName: input.description,
-    merchantName: 'Nepal Heritage',
-    paymentRequestId: input.providerRef,
-    externalId: input.providerRef,
-    uxMode: 'HOSTED',
-    customer: {
-      name: input.customerName ?? 'Traveller',
-      email: input.customerEmail ?? '',
+    ...signedPayload,
+    signed_field_names: signedFieldNames,
+    signature: signIntentPayload(signedPayload, signedFieldNames),
+    callback_url: `${env.PUBLIC_API_URL}/payments/esewa/webhook`,
+    redirect_url: `${env.PUBLIC_API_URL}/payments/esewa/return`,
+    properties: {
+      customer_id: input.paymentId.toString(),
+      remarks: input.description,
     },
-    returnUrl: successUrl,
-    cancelUrl: failureUrl,
   };
 
   let response: Response;
@@ -148,31 +201,139 @@ async function bookIntentPayment(input: InitiatePaymentInput): Promise<{
   }
 
   const result = await readIntentResponse(response);
-  const checkoutUrl = result.paymentUrl ?? result.checkoutUrl ?? result.intentUrl ?? result.url;
+  const checkoutUrl = result.deeplink ?? result.paymentUrl ?? result.checkoutUrl ?? result.url;
   if (!response.ok || !checkoutUrl) {
-    throw serviceUnavailable('ESEWA_INTENT_BOOK_FAILED', 'eSewa did not start the payment.');
+    throw serviceUnavailable(
+      'ESEWA_INTENT_BOOK_FAILED',
+      result.error_message ?? 'eSewa did not start the payment.',
+    );
   }
+
   return {
     checkoutUrl: String(checkoutUrl),
-    providerRef: result.paymentRequestId ?? result.transactionUuid ?? input.providerRef,
+    // The provider ref remains our transaction_uuid so ePay and Intent share
+    // one internal reference. The gateway ids are stored separately.
+    providerRef: input.providerRef,
+    gatewayBookingId: result.booking_id ? String(result.booking_id) : null,
+    gatewayCorrelationId: result.correlation_id ? String(result.correlation_id) : null,
+  };
+}
+
+interface IntentLookupInput {
+  providerRef: string | null;
+  amountNpr: number;
+  gatewayBookingId?: string | null;
+  gatewayCorrelationId?: string | null;
+}
+
+async function lookupEsewaIntent(input: IntentLookupInput): Promise<LookupPaymentResult> {
+  const settings = esewaSettings();
+  const code = settings.intent.productCode;
+  if (!code || !settings.intent.secret) {
+    throw serviceUnavailable('ESEWA_NOT_CONFIGURED', 'eSewa Intent is not configured yet.');
+  }
+
+  if (!input.gatewayBookingId || !input.gatewayCorrelationId) {
+    return {
+      state: 'pending',
+      providerRef: input.providerRef ?? '',
+      amountNpr: null,
+      raw: { message: 'Missing eSewa Intent booking or correlation id.' },
+    };
+  }
+
+  const signedFieldNames = 'booking_id,product_code,correlation_id';
+  const signedPayload = {
+    booking_id: input.gatewayBookingId,
+    product_code: code,
+    correlation_id: input.gatewayCorrelationId,
+  };
+  const body = {
+    ...signedPayload,
+    signed_field_names: signedFieldNames,
+    signature: signIntentPayload(signedPayload, signedFieldNames),
+  };
+
+  let response: Response;
+  try {
+    response = await fetch(settings.intent.statusUrl, {
+      method: 'POST',
+      headers: intentHeaders(),
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    return {
+      state: 'pending',
+      providerRef: input.providerRef ?? '',
+      amountNpr: null,
+      raw: { error: (error as Error).message },
+    };
+  }
+
+  const raw = await readIntentResponse(response);
+  const status = String(raw.status ?? raw.state ?? '').toUpperCase();
+  const reported = Number(raw.amount ?? raw.total_amount);
+  const paidAmount = Number.isFinite(reported) && reported > 0 ? reported : null;
+
+  if (status === 'SUCCESS') {
+    if (paidAmount !== null && Math.abs(paidAmount - input.amountNpr) > 0.01) {
+      return {
+        state: 'failed',
+        providerRef: input.providerRef ?? '',
+        amountNpr: paidAmount,
+        raw: { message: 'Paid amount does not match the booking total.', raw },
+      };
+    }
+    return {
+      state: 'paid',
+      providerRef: raw.transaction_id ? String(raw.transaction_id) : (input.providerRef ?? ''),
+      amountNpr: paidAmount,
+      raw,
+    };
+  }
+
+  if (['FAILED', 'CANCELED', 'CANCELLED', 'REVERTED'].includes(status)) {
+    return {
+      state: 'failed',
+      providerRef: input.providerRef ?? '',
+      amountNpr: paidAmount,
+      raw,
+    };
+  }
+
+  // BOOKED, PENDING and any unknown state must never be treated as paid.
+  return {
+    state: 'pending',
+    providerRef: input.providerRef ?? '',
+    amountNpr: paidAmount,
+    raw,
   };
 }
 
 /** Cancels an Intent authorisation. Used when completion fails on our side. */
-export async function cancelEsewaIntent(providerRef: string | null): Promise<void> {
-  if (!providerRef) return;
+export async function cancelEsewaIntent(input: string | null | CancelPaymentInput): Promise<void> {
+  const payment = typeof input === 'object' && input !== null ? input : { providerRef: input };
+  const bookingId = payment.gatewayBookingId;
+  if (!bookingId) return;
+
   const settings = esewaSettings();
   const code = settings.intent.productCode;
   if (!settings.intent.secret || !code) return;
 
-  const url = new URL(settings.intent.cancelUrl);
-  url.searchParams.set('productCode', code);
-  url.searchParams.set('paymentRequestId', providerRef);
+  const signedFieldNames = 'booking_id,product_code';
+  const signedPayload = { booking_id: bookingId, product_code: code };
+  const body = {
+    ...signedPayload,
+    signed_field_names: signedFieldNames,
+    signature: signIntentPayload(signedPayload, signedFieldNames),
+  };
+
   try {
-    await fetch(url, {
+    await fetch(settings.intent.cancelUrl, {
       method: 'POST',
       headers: intentHeaders(),
-      body: JSON.stringify({ productCode: code, paymentRequestId: providerRef }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
@@ -199,19 +360,13 @@ export function createEsewaAdapter(): GatewayAdapter {
     async confirm(input: ConfirmPaymentInput): Promise<ConfirmPaymentResult> {
       const result =
         input.flow === 'intent'
-          ? await lookupEsewaIntent(input.providerRef, input.amountNpr)
+          ? await lookupEsewaIntent(input)
           : await lookupEsewa(input.providerRef, input.amountNpr);
-      if (result.state === 'paid') {
-        return { state: 'paid', providerRef: result.providerRef, raw: result.raw };
-      }
-      if (result.state === 'failed') {
-        return { state: 'failed', providerRef: result.providerRef, raw: result.raw };
-      }
-      return { state: 'pending', providerRef: result.providerRef, raw: result.raw };
+      return { state: result.state, providerRef: result.providerRef, raw: result.raw };
     },
     async lookup(input: LookupPaymentInput): Promise<LookupPaymentResult> {
       return input.flow === 'intent'
-        ? lookupEsewaIntent(input.providerRef, input.amountNpr)
+        ? lookupEsewaIntent(input)
         : lookupEsewa(input.providerRef, input.amountNpr);
     },
     async refund(): Promise<RefundPaymentResult> {
@@ -225,8 +380,8 @@ export function createEsewaAdapter(): GatewayAdapter {
     verifyWebhook(payload: Record<string, unknown>): boolean {
       return verifyEsewaSignature(payload);
     },
-    async cancel(providerRef: string | null): Promise<void> {
-      await cancelEsewaIntent(providerRef);
+    async cancel(input: string | null | CancelPaymentInput): Promise<void> {
+      await cancelEsewaIntent(input);
     },
   };
 }
@@ -291,68 +446,5 @@ async function lookupEsewa(
     return { state: 'failed', providerRef, amountNpr: paidAmount, raw };
   }
 
-  return { state: 'pending', providerRef, amountNpr: paidAmount, raw };
-}
-
-/**
- * Intent status is read from the gateway every time. An app redirect is never
- * accepted as proof of payment.
- */
-async function lookupEsewaIntent(
-  providerRef: string | null,
-  amountNpr: number,
-): Promise<LookupPaymentResult> {
-  const settings = esewaSettings();
-  const code = settings.intent.productCode;
-  if (!code || !settings.intent.secret) {
-    throw serviceUnavailable('ESEWA_NOT_CONFIGURED', 'eSewa Intent is not configured yet.');
-  }
-  if (!providerRef) {
-    return {
-      state: 'pending',
-      providerRef: '',
-      amountNpr: null,
-      raw: { message: 'Missing payment request id' },
-    };
-  }
-
-  const url = new URL(settings.intent.statusUrl);
-  url.searchParams.set('productCode', code);
-  url.searchParams.set('paymentRequestId', providerRef);
-
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      headers: intentHeaders(),
-      signal: AbortSignal.timeout(15_000),
-    });
-  } catch (error) {
-    return {
-      state: 'pending',
-      providerRef,
-      amountNpr: null,
-      raw: { error: (error as Error).message },
-    };
-  }
-
-  const raw = await readIntentResponse(response);
-  const status = String(raw.status ?? raw.state ?? '').toUpperCase();
-  const reported = Number(raw.total_amount ?? raw.amount);
-  const paidAmount = Number.isFinite(reported) && reported > 0 ? reported : null;
-
-  if (['COMPLETE', 'COMPLETED', 'PAID', 'SUCCESS'].includes(status)) {
-    if (paidAmount !== null && Math.abs(paidAmount - amountNpr) > 0.01) {
-      return {
-        state: 'failed',
-        providerRef,
-        amountNpr: paidAmount,
-        raw: { message: 'Paid amount does not match the booking total.', raw },
-      };
-    }
-    return { state: 'paid', providerRef, amountNpr: paidAmount, raw };
-  }
-  if (['CANCELED', 'CANCELLED', 'FAILED', 'EXPIRED', 'NOT_FOUND'].includes(status)) {
-    return { state: 'failed', providerRef, amountNpr: paidAmount, raw };
-  }
   return { state: 'pending', providerRef, amountNpr: paidAmount, raw };
 }
