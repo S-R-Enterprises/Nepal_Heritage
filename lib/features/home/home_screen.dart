@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -49,10 +50,6 @@ class HomeScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                   sliver: SliverToBoxAdapter(child: const _SearchPill()),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                  sliver: SliverToBoxAdapter(child: _ProgressCard(data: data)),
-                ),
                 if (data.upcomingEvent != null) ...[
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
@@ -83,7 +80,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 190,
+                    height: Responsive.scaled(context, 190),
                     child: data.festivals.isEmpty
                         ? Center(
                             child: Text(
@@ -116,7 +113,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 232,
+                    height: Responsive.scaled(context, 232),
                     child: ListView.separated(
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                       scrollDirection: Axis.horizontal,
@@ -199,7 +196,7 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 l10n.helloName(userName),
-                style: theme.textTheme.headlineLarge?.copyWith(fontSize: 30),
+                style: theme.textTheme.headlineLarge,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -273,199 +270,6 @@ class _SearchPill extends StatelessWidget {
   }
 }
 
-class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({required this.data});
-
-  final HomeData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final progress = data.progress;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => context.push('/progress'),
-        child: Ink(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.forest, Color(0xFF2E5730)],
-            ),
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.military_tech,
-                    color: AppColors.gold,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.levelLine(progress.levelNo, progress.levelName),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: AppColors.creamLight,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.gold,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      l10n.xpLabel(progress.totalXp),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.forest,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: progress.ratio,
-                  minHeight: 9,
-                  backgroundColor: AppColors.creamLight.withValues(alpha: 0.2),
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColors.gold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.xpProgress(
-                  progress.xpIntoLevel,
-                  progress.xpForNext ?? progress.xpIntoLevel,
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.creamLight.withValues(alpha: 0.8),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  _MiniStat(
-                    icon: Icons.place_outlined,
-                    value: '${progress.sitesVisited}',
-                    label: l10n.statsSites,
-                  ),
-                  const SizedBox(width: 22),
-                  _MiniStat(
-                    icon: Icons.workspace_premium_outlined,
-                    value: '${progress.badges}',
-                    label: l10n.statsBadges,
-                  ),
-                  const Spacer(),
-                  if (data.myRank != null)
-                    Text(
-                      '${l10n.yourRank} #${data.myRank}',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.gold,
-                      ),
-                    ),
-                ],
-              ),
-              if (data.leaderboardTop.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Divider(color: AppColors.creamLight.withValues(alpha: 0.18)),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text(
-                      l10n.leaderboard,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.gold,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const Spacer(),
-                    ...data.leaderboardTop
-                        .take(3)
-                        .map(
-                          (entry) => Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: CircleAvatar(
-                              radius: 13,
-                              backgroundColor: entry.isMe
-                                  ? AppColors.gold
-                                  : AppColors.creamLight.withValues(alpha: 0.2),
-                              child: Text(
-                                initialsOf(entry.name),
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: entry.isMe
-                                      ? AppColors.forest
-                                      : AppColors.creamLight,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.gold, size: 18),
-        const SizedBox(width: 6),
-        Text(
-          value,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: AppColors.creamLight,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.creamLight.withValues(alpha: 0.7),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _UpcomingCard extends StatelessWidget {
   const _UpcomingCard({required this.event});
 
@@ -509,48 +313,65 @@ class _UpcomingCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.creamLight.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.place_outlined,
-                                size: 13,
-                                color: AppColors.gold,
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.creamLight.withValues(
+                                alpha: 0.15,
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                event.city,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: AppColors.creamLight,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.place_outlined,
+                                  size: 13,
+                                  color: AppColors.gold,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    event.city,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(color: AppColors.creamLight),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        const Spacer(),
-                        if (event.verified) VerifiedBadge(label: l10n.verified),
+                        const SizedBox(width: 8),
+                        if (event.verified)
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: VerifiedBadge(label: l10n.verified),
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Text(
                       event.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.headlineLarge?.copyWith(
                         color: AppColors.creamLight,
-                        fontSize: 30,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       formatDateRange(event.startDate, event.endDate, locale),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: AppColors.gold,
                       ),
@@ -559,6 +380,8 @@ class _UpcomingCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         event.nepaliDateText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: AppColors.creamLight.withValues(alpha: 0.7),
                         ),
@@ -604,7 +427,7 @@ class _FestivalCard extends StatelessWidget {
     ];
 
     return SizedBox(
-      width: 228,
+      width: Responsive.cardWidth(context, 228),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -644,6 +467,8 @@ class _FestivalCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     formatDateRange(event.startDate, event.endDate, locale),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppColors.gold,
                     ),
@@ -651,6 +476,8 @@ class _FestivalCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     event.city,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppColors.creamLight.withValues(alpha: 0.7),
                     ),
@@ -676,7 +503,7 @@ class _SiteCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return SizedBox(
-      width: 240,
+      width: Responsive.cardWidth(context, 240),
       child: Material(
         color: AppColors.creamLight,
         borderRadius: BorderRadius.circular(20),
@@ -696,7 +523,7 @@ class _SiteCard extends StatelessWidget {
                     AppNetworkImage(
                       url: site.photoUrl,
                       width: double.infinity,
-                      height: 122,
+                      height: Responsive.scaled(context, 122),
                       borderRadius: 19,
                     ),
                     if (site.unescoListed)
@@ -826,6 +653,8 @@ class _GemCard extends StatelessWidget {
                         ),
                         child: Text(
                           gemCategoryLabel(gem.category, l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: AppColors.white,
                             fontSize: 9,
@@ -912,6 +741,8 @@ class _TrekTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       '${trek.region} · ${l10n.daysCount(trek.durationDays)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall,
                     ),
                   ],

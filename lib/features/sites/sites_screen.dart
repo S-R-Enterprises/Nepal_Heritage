@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -146,7 +147,7 @@ class _SiteListCard extends StatelessWidget {
                 children: [
                   AppNetworkImage(
                     url: site.photoUrl,
-                    height: 150,
+                    height: Responsive.scaled(context, 150),
                     width: double.infinity,
                     borderRadius: 19,
                     placeholderIcon: Icons.account_balance_outlined,
