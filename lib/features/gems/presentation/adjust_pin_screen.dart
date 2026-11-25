@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../application/providers.dart';
 import '../data/queue_repository.dart';
+import 'gem_navigation.dart';
 
 /// Online-only pin adjustment. Map tiles are not bundled for offline use, so
 /// this screen is disabled when there is no connection; the original GPS fix
@@ -18,7 +19,8 @@ class PinAdjustmentScreen extends ConsumerStatefulWidget {
   final String localUuid;
 
   @override
-  ConsumerState<PinAdjustmentScreen> createState() => _PinAdjustmentScreenState();
+  ConsumerState<PinAdjustmentScreen> createState() =>
+      _PinAdjustmentScreenState();
 }
 
 class _PinAdjustmentScreenState extends ConsumerState<PinAdjustmentScreen> {
@@ -36,6 +38,11 @@ class _PinAdjustmentScreenState extends ConsumerState<PinAdjustmentScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: l10n.back,
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => exitGemFlow(context),
+        ),
         title: Text(l10n.adjustPin),
         backgroundColor: AppColors.background,
       ),
@@ -80,7 +87,8 @@ class _PinAdjustmentScreenState extends ConsumerState<PinAdjustmentScreen> {
                 ),
                 children: [
                   TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.nepalheritage.app',
                   ),
                   MarkerLayer(
@@ -113,7 +121,9 @@ class _PinAdjustmentScreenState extends ConsumerState<PinAdjustmentScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
-                    moved < 1 ? l10n.adjustPinHint : l10n.pinDistance(moved.toStringAsFixed(0)),
+                    moved < 1
+                        ? l10n.adjustPinHint
+                        : l10n.pinDistance(moved.toStringAsFixed(0)),
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),
@@ -149,7 +159,7 @@ class _PinAdjustmentScreenState extends ConsumerState<PinAdjustmentScreen> {
         adjLng: pin.longitude,
       );
       if (!mounted) return;
-      Navigator.of(context).pop();
+      exitGemFlow(context);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);

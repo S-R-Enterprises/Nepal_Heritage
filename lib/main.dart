@@ -37,7 +37,7 @@ Future<void> main() async {
 
   runApp(
     ProviderScope(
-      overrides: [
+      overrides:  [
         sharedPreferencesProvider.overrideWithValue(preferences),
         firebaseReadyProvider.overrideWithValue(firebaseReady),
       ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -48,14 +49,12 @@ class _AdminGemsScreenState extends ConsumerState<AdminGemsScreen> {
         'rejected' => l10n.adminGemRejected,
         _ => l10n.adminGemNeedsChangesDone,
       };
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
     }
   }
 
@@ -261,9 +260,8 @@ class _GemCard extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 l10n.adminGemReviewFlags,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.muted,
-                ),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: AppColors.muted),
               ),
               const SizedBox(height: 4),
               Wrap(
@@ -273,7 +271,9 @@ class _GemCard extends StatelessWidget {
                   if (gem.accuracyM != null)
                     InfoPill(
                       icon: Icons.gps_fixed,
-                      label: l10n.gpsAccuracy(gem.accuracyM!.round().toString()),
+                      label: l10n.gpsAccuracy(
+                        gem.accuracyM!.round().toString(),
+                      ),
                       color: gem.accuracyM! > 30
                           ? AppColors.danger
                           : AppColors.success,
@@ -362,15 +362,13 @@ class _ReviewDialogState extends State<_ReviewDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: Text(
-        switch (widget.decision) {
-          'approved' => l10n.adminGemApprove,
-          'rejected' => l10n.adminGemReject,
-          _ => l10n.adminGemNeedsChanges,
-        },
-      ),
+      title: Text(switch (widget.decision) {
+        'approved' => l10n.adminGemApprove,
+        'rejected' => l10n.adminGemReject,
+        _ => l10n.adminGemNeedsChanges,
+      }),
       content: SizedBox(
-        width: 440,
+        width: Responsive.dialogWidth(context, 440),
         child: Form(
           key: _formKey,
           child: Column(
@@ -391,8 +389,8 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                       ? l10n.adminGemReviewNoteRequired
                       : l10n.adminGemReviewNoteHint,
                 ),
-                validator: (value) => _requireNote &&
-                        (value ?? '').trim().length < 3
+                validator: (value) =>
+                    _requireNote && (value ?? '').trim().length < 3
                     ? l10n.adminGemReviewNoteRequired
                     : null,
               ),

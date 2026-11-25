@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/admin_data.dart';
@@ -41,14 +42,12 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
       ref.invalidate(adminBookingsProvider(_filter));
       ref.invalidate(adminSummaryProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.adminRefundDone)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.adminRefundDone)));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
     }
   }
 
@@ -281,7 +280,7 @@ class _RefundDialogState extends State<_RefundDialog> {
     return AlertDialog(
       title: Text(l10n.adminRefundTitle(widget.booking.id)),
       content: SizedBox(
-        width: 440,
+        width: Responsive.dialogWidth(context, 440),
         child: Form(
           key: _formKey,
           child: Column(
@@ -301,9 +300,8 @@ class _RefundDialogState extends State<_RefundDialog> {
                   labelText: l10n.adminRefundReason,
                   hintText: l10n.adminRefundReasonHint,
                 ),
-                validator: (value) => (value ?? '').trim().length < 3
-                    ? l10n.requiredField
-                    : null,
+                validator: (value) =>
+                    (value ?? '').trim().length < 3 ? l10n.requiredField : null,
               ),
             ],
           ),
