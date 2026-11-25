@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -308,8 +309,8 @@ class _BookingCard extends StatelessWidget {
             children: [
               AppNetworkImage(
                 url: booking.site?.photoUrl,
-                width: 54,
-                height: 54,
+                width: Responsive.cardWidth(context, 54),
+                height: Responsive.cardWidth(context, 54),
                 borderRadius: 12,
                 placeholderIcon: Icons.account_balance_outlined,
               ),
@@ -332,9 +333,11 @@ class _BookingCard extends StatelessWidget {
                     const SizedBox(height: 5),
                     Row(
                       children: [
-                        _StatusChip(
-                          label: bookingStatusLabel(booking.status, l10n),
-                          color: statusColor,
+                        Flexible(
+                          child: _StatusChip(
+                            label: bookingStatusLabel(booking.status, l10n),
+                            color: statusColor,
+                          ),
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -351,21 +354,28 @@ class _BookingCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatNpr(booking.totalNpr),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: AppColors.purple,
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formatNpr(booking.totalNpr),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: AppColors.purple,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.ticketsCount(booking.ticketCount),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.ticketsCount(booking.ticketCount),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -395,10 +405,15 @@ class _BookingCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  l10n.resumePayment,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: AppColors.purple,
+                Flexible(
+                  child: Text(
+                    l10n.resumePayment,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.purple,
+                    ),
                   ),
                 ),
                 const Icon(
@@ -443,11 +458,15 @@ class _BookingCard extends StatelessWidget {
                             style: theme.textTheme.bodyMedium,
                           ),
                         ),
-                        Text(
-                          ticketStatusLabel(row.status, l10n),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: _ticketStatusColor(row.status),
-                            fontSize: 10,
+                        Flexible(
+                          child: Text(
+                            ticketStatusLabel(row.status, l10n),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: _ticketStatusColor(row.status),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -515,8 +534,8 @@ class _TicketSiteTile extends StatelessWidget {
             children: [
               AppNetworkImage(
                 url: site.photoUrl,
-                width: 72,
-                height: 72,
+                width: Responsive.cardWidth(context, 72),
+                height: Responsive.cardWidth(context, 72),
                 borderRadius: 12,
                 placeholderIcon: Icons.account_balance_outlined,
               ),
@@ -552,8 +571,8 @@ class _TicketSiteTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                width: 36,
-                height: 36,
+                width: Responsive.cardWidth(context, 36),
+                height: Responsive.cardWidth(context, 36),
                 decoration: BoxDecoration(
                   color: AppColors.purple.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
@@ -588,8 +607,9 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: color, fontSize: 10),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
       ),
     );
   }

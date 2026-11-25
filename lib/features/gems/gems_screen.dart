@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -14,6 +15,7 @@ import 'data/queue_repository.dart';
 import '../progress/data/progress_data.dart';
 import '../progress/widgets/level_progress_card.dart';
 import 'presentation/widgets/sync_status_chip.dart';
+import 'widgets/gems_leaderboard_card.dart';
 
 class GemsScreen extends ConsumerWidget {
   const GemsScreen({super.key});
@@ -44,7 +46,7 @@ class GemsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        floatingActionButton: MediaQuery.sizeOf(context).width < 360
+        floatingActionButton: Responsive.isCompact(context)
             ? FloatingActionButton(
                 tooltip: l10n.gemCaptureTitle,
                 onPressed: () => context.push('/gems/new'),
@@ -72,8 +74,8 @@ class GemsScreen extends ConsumerWidget {
   }
 }
 
-/// Hidden Gems now hosts the level/XP summary instead of the compact
-/// leaderboard. The full leaderboard remains available in the passport screen.
+/// Hidden Gems hosts the level/XP summary; the discover tab adds an improved
+/// compact leaderboard with a shortcut to the full passport leaderboard.
 class _GemProgressCard extends ConsumerWidget {
   const _GemProgressCard();
 
@@ -86,7 +88,7 @@ class _GemProgressCard extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: progress.when(
         loading: () => SizedBox(
-          height: 170,
+          height: Responsive.scaled(context, 170),
           child: Center(
             child: CircularProgressIndicator(
               color: AppColors.purple,
@@ -133,7 +135,9 @@ class _ProgressCardMessage extends StatelessWidget {
               message,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -153,6 +157,7 @@ class _AllGemsTab extends ConsumerStatefulWidget {
 
 class _AllGemsTabState extends ConsumerState<_AllGemsTab> {
   String? _category;
+  String _query = '';
   Position? _position;
   bool _locating = false;
 
@@ -196,150 +201,232 @@ class _AllGemsTabState extends ConsumerState<_AllGemsTab> {
     }
   }
 
+  void _handleMenuSelection(String value) {
+    if (value == 'near') {
+      _toggleNearMe();
+      return;
+    }
+    setState(() {
+      _category = value == 'all' ? null : value.replaceFirst('category:', '');
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final filter = _filter;
     final gems = ref.watch(gemsProvider(filter));
+    final width = MediaQuery.sizeOf(context).width;
 
-    return Column(
-      children: [
-        SizedBox(
-          height: 52,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
-            children: [
-              _GemFilterChip(
-                label: l10n.all,
-                selected: _category == null,
-                onTap: () => setState(() => _category = null),
-              ),
-              const SizedBox(width: 6),
-              _GemFilterChip(
-                label: l10n.categoryViewpoint,
-                selected: _category == 'viewpoint',
-                onTap: () => setState(() => _category = 'viewpoint'),
-              ),
-              const SizedBox(width: 6),
-              _GemFilterChip(
-                label: l10n.categoryTemple,
-                selected: _category == 'temple',
-                onTap: () => setState(() => _category = 'temple'),
-              ),
-              const SizedBox(width: 6),
-              _GemFilterChip(
-                label: l10n.categoryEatery,
-                selected: _category == 'eatery',
-                onTap: () => setState(() => _category = 'eatery'),
-              ),
-              const SizedBox(width: 6),
-              _GemFilterChip(
-                label: l10n.categoryTrail,
-                selected: _category == 'trail',
-                onTap: () => setState(() => _category = 'trail'),
-              ),
-              const SizedBox(width: 6),
-              _GemFilterChip(
-                label: l10n.categoryOther,
-                selected: _category == 'other',
-                onTap: () => setState(() => _category = 'other'),
-              ),
-              const SizedBox(width: 6),
-              _GemFilterChip(
-                label: l10n.nearMe,
-                selected: _position != null,
-                busy: _locating,
-                icon: Icons.my_location,
-                onTap: _toggleNearMe,
-              ),
-            ],
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(gemsProvider(filter));
+        await ref.read(gemsProvider(filter).future);
+      },
+      child: CustomScrollView(
+        slivers: [
+          const SliverToBoxAdapter(child: GemsLeaderboardCard()),
+          SliverToBoxAdapter(
+            child: _GemSearchBar(
+              query: _query,
+              category: _category,
+              nearMe: _position != null,
+              locating: _locating,
+              onQueryChanged: (value) => setState(() => _query = value.trim()),
+              onMenuSelected: _handleMenuSelection,
+            ),
           ),
-        ),
-        Expanded(
-          child: gems.when(
-            loading: () => const LoadingState(),
-            error: (error, _) => ErrorState(
-              message: errorText(error, l10n),
-              retryLabel: l10n.retry,
-              onRetry: () => ref.invalidate(gemsProvider(filter)),
+          gems.when(
+            loading: () => const SliverFillRemaining(
+              hasScrollBody: false,
+              child: LoadingState(),
+            ),
+            error: (error, _) => SliverFillRemaining(
+              hasScrollBody: false,
+              child: ErrorState(
+                message: errorText(error, l10n),
+                retryLabel: l10n.retry,
+                onRetry: () => ref.invalidate(gemsProvider(filter)),
+              ),
             ),
             data: (items) {
-              if (items.isEmpty) {
-                return EmptyState(
-                  icon: Icons.diamond_outlined,
-                  title: l10n.noGems,
-                  body: l10n.submitGemBody,
-                  action: FilledButton(
-                    onPressed: () => context.push('/gems/submit'),
-                    child: Text(l10n.submitGem),
+              final term = _query.toLowerCase();
+              final visible = term.isEmpty
+                  ? items
+                  : items.where((gem) {
+                      return gem.name.toLowerCase().contains(term) ||
+                          gem.description.toLowerCase().contains(term) ||
+                          gem.submittedBy.toLowerCase().contains(term) ||
+                          gemCategoryLabel(
+                            gem.category,
+                            l10n,
+                          ).toLowerCase().contains(term);
+                    }).toList();
+              if (visible.isEmpty) {
+                return SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    icon: Icons.diamond_outlined,
+                    title: _query.isEmpty ? l10n.noGems : l10n.noResults,
+                    body: _query.isEmpty ? l10n.submitGemBody : null,
+                    action: _query.isEmpty
+                        ? FilledButton(
+                            onPressed: () => context.push('/gems/submit'),
+                            child: Text(l10n.submitGem),
+                          )
+                        : null,
                   ),
                 );
               }
-              return RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(gemsProvider(filter));
-                  await ref.read(gemsProvider(filter).future);
-                },
-                child: GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 100),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.72,
-                  ),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) => _GemGridCard(
-                    gem: items[index],
+              return SliverGrid(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: width < 300 ? 1 : 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: width < 360 ? 0.68 : 0.72,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _GemGridCard(
+                    gem: visible[index],
                     showDistance: _position != null,
                   ),
+                  childCount: visible.length,
                 ),
               );
             },
           ),
-        ),
-      ],
+          const SliverToBoxAdapter(child: SizedBox(height: 100)),
+        ],
+      ),
     );
   }
 }
 
-class _GemFilterChip extends StatelessWidget {
-  const _GemFilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.icon,
-    this.busy = false,
+class _GemSearchBar extends StatelessWidget {
+  const _GemSearchBar({
+    required this.query,
+    required this.category,
+    required this.nearMe,
+    required this.locating,
+    required this.onQueryChanged,
+    required this.onMenuSelected,
   });
 
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final bool busy;
+  final String query;
+  final String? category;
+  final bool nearMe;
+  final bool locating;
+  final ValueChanged<String> onQueryChanged;
+  final ValueChanged<String> onMenuSelected;
 
   @override
   Widget build(BuildContext context) {
-    return FilterChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: icon == null,
-      avatar: icon == null
-          ? null
-          : busy
-          ? const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(icon, size: 16),
-      selectedColor: AppColors.forest,
-      checkmarkColor: AppColors.gold,
-      labelStyle: TextStyle(
-        color: selected ? AppColors.creamLight : AppColors.ink,
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              onChanged: onQueryChanged,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: l10n.gemSearchHint,
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        tooltip: l10n.clear,
+                        onPressed: () => onQueryChanged(''),
+                      ),
+                filled: true,
+                fillColor: AppColors.creamLight,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: AppColors.outline),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: AppColors.outline),
+                ),
+              ),
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+          const SizedBox(width: 8),
+          PopupMenuButton<String>(
+            tooltip: l10n.gemFilters,
+            icon: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.creamLight,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.outline),
+              ),
+              child: const Icon(Icons.tune, color: AppColors.forest, size: 20),
+            ),
+            onSelected: onMenuSelected,
+            itemBuilder: (context) => [
+              _menuItem(
+                value: 'all',
+                label: l10n.all,
+                checked: category == null && !nearMe,
+              ),
+              const PopupMenuDivider(),
+              _menuItem(
+                value: 'category:viewpoint',
+                label: l10n.categoryViewpoint,
+                checked: category == 'viewpoint',
+              ),
+              _menuItem(
+                value: 'category:temple',
+                label: l10n.categoryTemple,
+                checked: category == 'temple',
+              ),
+              _menuItem(
+                value: 'category:eatery',
+                label: l10n.categoryEatery,
+                checked: category == 'eatery',
+              ),
+              _menuItem(
+                value: 'category:trail',
+                label: l10n.categoryTrail,
+                checked: category == 'trail',
+              ),
+              _menuItem(
+                value: 'category:other',
+                label: l10n.categoryOther,
+                checked: category == 'other',
+              ),
+              const PopupMenuDivider(),
+              _menuItem(
+                value: 'near',
+                label: locating ? '${l10n.nearMe}…' : l10n.nearMe,
+                checked: nearMe,
+              ),
+            ],
+          ),
+        ],
       ),
-      onSelected: busy ? null : (_) => onTap(),
+    );
+  }
+
+  CheckedPopupMenuItem<String> _menuItem({
+    required String value,
+    required String label,
+    required bool checked,
+  }) {
+    return CheckedPopupMenuItem<String>(
+      value: value,
+      checked: checked,
+      child: Text(label),
     );
   }
 }
@@ -396,9 +483,8 @@ class _GemGridCard extends StatelessWidget {
                           gemCategoryLabel(gem.category, l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
+                          style: theme.textTheme.labelSmall?.copyWith(
                             color: AppColors.white,
-                            fontSize: 9,
                           ),
                         ),
                       ),
@@ -436,9 +522,8 @@ class _GemGridCard extends StatelessWidget {
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
+                              style: theme.textTheme.labelSmall?.copyWith(
                                 color: AppColors.purple,
-                                fontSize: 9,
                               ),
                             ),
                           ),
@@ -535,8 +620,8 @@ class _LocalSubmissionTile extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 64,
-                height: 72,
+                width: Responsive.cardWidth(context, 64),
+                height: Responsive.scaled(context, 72),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceDeep,
                   borderRadius: BorderRadius.circular(12),

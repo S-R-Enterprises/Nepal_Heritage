@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import pinoHttp from 'pino-http';
-import { corsOrigins, env, isProduction } from './config/env';
+import { corsOrigins, isProduction } from './config/env';
 import { makeJsonSafe } from './common/types/auth';
 import { authenticate } from './common/middleware/authenticate';
 import { apiRateLimit } from './common/middleware/rateLimit';
@@ -24,6 +24,8 @@ import { paymentsPublicRoutes, paymentsRoutes } from './modules/payments/payment
 import { ticketsRoutes } from './modules/tickets/tickets.routes';
 import { operatorRoutes } from './modules/operator/operator.routes';
 import { adminRoutes } from './modules/admin/admin.routes';
+import { socialRoutes } from './modules/social/social.routes';
+import { esewaSettings } from './modules/payments/payments.config';
 
 makeJsonSafe();
 
@@ -34,7 +36,7 @@ app.disable('x-powered-by');
 
 // The hosted eSewa checkout page POSTs a signed form to the gateway, so its
 // origin must be allowed by form-action. Everything else keeps Helmet's defaults.
-const esewaFormOrigin = new URL(env.ESEWA_FORM_URL).origin;
+const esewaFormOrigin = new URL(esewaSettings().formUrl).origin;
 
 app.use(
   helmet({
@@ -108,6 +110,7 @@ app.use('/api/v1', authenticate, apiRateLimit, treksRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, eventsRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, gemsRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, progressRoutes);
+app.use('/api/v1', authenticate, apiRateLimit, socialRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, bookingsRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, paymentsRoutes);
 app.use('/api/v1', authenticate, apiRateLimit, ticketsRoutes);

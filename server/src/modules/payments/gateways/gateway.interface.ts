@@ -1,4 +1,5 @@
 import type { Gateway } from '@prisma/client';
+import type { PaymentFlow } from '../payments.config';
 
 export interface InitiatePaymentInput {
   paymentId: bigint;
@@ -9,6 +10,8 @@ export interface InitiatePaymentInput {
   description: string;
   customerName?: string;
   customerEmail?: string;
+  /** eSewa only; other gateways ignore it. */
+  flow?: PaymentFlow;
 }
 
 export interface InitiatePaymentResult {
@@ -24,6 +27,7 @@ export interface ConfirmPaymentInput {
   bookingId: bigint;
   amountNpr: number;
   providerRef: string | null;
+  flow?: PaymentFlow;
 }
 
 export interface ConfirmPaymentResult {
@@ -35,6 +39,7 @@ export interface ConfirmPaymentResult {
 export interface LookupPaymentInput {
   providerRef: string | null;
   amountNpr: number;
+  flow?: PaymentFlow;
 }
 
 export interface LookupPaymentResult {
@@ -66,4 +71,6 @@ export interface GatewayAdapter {
   refund?(input: RefundPaymentInput): Promise<RefundPaymentResult>;
   /** True only when a gateway webhook payload carries a valid signature. */
   verifyWebhook?(payload: Record<string, unknown>): boolean;
+  /** Releases an authorised payment that was not completed. */
+  cancel?(providerRef: string | null): Promise<void>;
 }

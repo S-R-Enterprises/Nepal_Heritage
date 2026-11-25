@@ -1,0 +1,1164 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Nepal Heritage API — Friends, Chat and eSewa Developer Mode",
+    "version": "0.2.0",
+    "description": "Additions to the Nepal Heritage mobile API. All paths are relative to the canonical `/api/v1` prefix. Every JSON response also carries a `data` wrapper for clients that unwrap it; social endpoints additionally expose their main fields at the root. All ids are emitted as JSON numbers (int64), never as strings or BigInt values, so Dart's `int.tryParse` can read them. Errors return `{ error: { code, message, details } }`.",
+    "contact": {
+      "name": "Nepal Heritage"
+    }
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "Canonical API prefix"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Social",
+      "description": "Friend requests, friendships and direct messages. Both users must be authenticated; only the two participants may read or write a conversation."
+    },
+    {
+      "name": "Payments",
+      "description": "Developer-mode flags and eSewa intent/ePay initiation. A gateway redirect is never accepted as proof of payment — confirmation always queries the gateway server-side."
+    }
+  ],
+  "paths": {
+    "/payments/config": {
+      "get": {
+        "tags": ["Payments"],
+        "summary": "Developer-mode configuration flags",
+        "description": "Public endpoint (no token required). Returns only non-secret flags, safe to ship to the app. The response has both flat fields and a `data` wrapper.",
+        "operationId": "getPaymentConfig",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Current payment mode and eSewa developer defaults.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaymentConfig"
+                    },
+                    {
+                      "type": "object",
+                      "required": ["data"],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PaymentConfig"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "paymentsMode": "mock",
+                  "esewaMode": "test",
+                  "defaultFlow": "intent",
+                  "data": {
+                    "paymentsMode": "mock",
+                    "esewaMode": "test",
+                    "defaultFlow": "intent"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/payments/{gateway}/initiate": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "Start a payment for your own booking",
+        "description": "The optional `flow` selects the eSewa checkout style. When omitted, the server uses `defaultFlow` from `/payments/config`. Khalti ignores this field. Mock/live behaviour is unchanged.",
+        "operationId": "initiatePayment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/GatewayPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["bookingId"],
+                "additionalProperties": false,
+                "properties": {
+                  "bookingId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "flow": {
+                    "type": "string",
+                    "enum": ["intent", "epay"],
+                    "description": "eSewa only. Defaults to the server's configured flow."
+                  }
+                }
+              },
+              "examples": {
+                "defaultFlow": {
+                  "summary": "Use the configured default flow",
+                  "value": { "bookingId": 12 }
+                },
+                "intent": {
+                  "summary": "Explicit eSewa Intent checkout",
+                  "value": { "bookingId": 12, "flow": "intent" }
+                },
+                "epay": {
+                  "summary": "Explicit eSewa ePay form checkout",
+                  "value": { "bookingId": 12, "flow": "epay" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payment initiated (or an idempotent replay returned).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": ["payment", "checkoutUrl", "mock", "reused"],
+                      "properties": {
+                        "payment": {
+                          "$ref": "#/components/schemas/PaymentView"
+                        },
+                        "checkoutUrl": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Absolute URL for the eSewa hosted page, or null in mock mode."
+                        },
+                        "mock": {
+                          "type": "boolean"
+                        },
+                        "reused": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/friends": {
+      "get": {
+        "tags": ["Social"],
+        "summary": "List friends and pending requests",
+        "description": "Only pending requests are returned. `direction` is relative to the signed-in user.",
+        "operationId": "listFriends",
+        "responses": {
+          "200": {
+            "description": "Friends and pending requests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/FriendsResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": ["data"],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/FriendsResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/friends/requests": {
+      "post": {
+        "tags": ["Social"],
+        "summary": "Add a friend by handle",
+        "description": "The handle is a nickname or email address. If the other traveller already sent a pending request, this call accepts it and creates the friendship immediately. Otherwise a single pending request is created or reused. A traveller can never add themselves.",
+        "operationId": "addFriend",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["handle"],
+                "additionalProperties": false,
+                "properties": {
+                  "handle": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 255,
+                    "description": "Nickname or email of the traveller to add.",
+                    "example": "asha"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`accepted` is true when the friendship now exists; `friend` is present in that case.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/friends/requests/{id}/accept": {
+      "post": {
+        "tags": ["Social"],
+        "summary": "Accept an incoming friend request",
+        "description": "Only the request recipient may accept. Accepting creates the (symmetric) friendship and marks the request accepted.",
+        "operationId": "acceptFriendRequest",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Friendship created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/friends/requests/{id}/decline": {
+      "post": {
+        "tags": ["Social"],
+        "summary": "Decline an incoming friend request",
+        "description": "Only the request recipient may decline. The result has `accepted: false`.",
+        "operationId": "declineFriendRequest",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request declined.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/friends/{id}": {
+      "delete": {
+        "tags": ["Social"],
+        "summary": "Remove a friend",
+        "description": "Removes the symmetric friendship. Any existing conversation is retained.",
+        "operationId": "removeFriend",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Friendship removed. No response body."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/conversations": {
+      "get": {
+        "tags": ["Social"],
+        "summary": "List your conversations",
+        "description": "Ordered by most recently active. `friend` is the canonical field; `otherUser` is an alias for older clients.",
+        "operationId": "listConversations",
+        "responses": {
+          "200": {
+            "description": "Conversations with the other participant and unread count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ConversationsResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": ["data"],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ConversationsResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Social"],
+        "summary": "Start (or reuse) a conversation with a friend",
+        "description": "Both users must be friends. Repeating this call returns the same conversation. `userId` is accepted as a legacy alias for `friendId`.",
+        "operationId": "startConversation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "friendId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "userId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "description": "Legacy alias for friendId."
+                  }
+                },
+                "minProperties": 1
+              },
+              "example": { "friendId": 9 }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Conversation with the friend under both `friend` and `otherUser`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/conversations/{id}/messages": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/IdPath"
+        }
+      ],
+      "get": {
+        "tags": ["Social"],
+        "summary": "List messages in a conversation",
+        "description": "Returns the most recent messages in ascending order (oldest first in the array). Only a participant may read them; a non-participant gets 404 so conversation existence is not leaked.",
+        "operationId": "listMessages",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Return messages with an id lower than this value (cursor pagination).",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages in ascending id order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/MessagesResponse"
+                    },
+                    {
+                      "type": "object",
+                      "required": ["data"],
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/MessagesResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Social"],
+        "summary": "Send a message",
+        "description": "Sends text or a shared item. A `share` payload requires `type`, `id` and `title`. The recipient's unread count is incremented; the conversation's `updatedAt` is refreshed.",
+        "operationId": "sendMessage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Required for `kind: text`; optional for shares."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20,
+                    "default": "text",
+                    "example": "text"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Required for `kind: share`."
+                  }
+                }
+              },
+              "examples": {
+                "text": {
+                  "value": { "body": "Namaste!", "kind": "text" }
+                },
+                "share": {
+                  "value": {
+                    "body": "You should visit this site",
+                    "kind": "share",
+                    "payload": { "type": "site", "id": 4, "title": "Patan Durbar Square" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored message, under `message` (also inside `data`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/conversations/{id}/read": {
+      "post": {
+        "tags": ["Social"],
+        "summary": "Mark a conversation as read",
+        "description": "Resets the signed-in participant's unread counter to zero and records the read time.",
+        "operationId": "markConversationRead",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unread count reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["unreadCount", "data"],
+                  "properties": {
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "example": 0
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": ["unreadCount"],
+                      "properties": {
+                        "unreadCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "example": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Firebase ID token",
+        "description": "Firebase ID token sent as `Authorization: Bearer <token>`."
+      }
+    },
+    "parameters": {
+      "IdPath": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Numeric resource id (JSON number, int64).",
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        }
+      },
+      "GatewayPath": {
+        "name": "gateway",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": ["esewa", "khalti"]
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "Client-generated unique value; a repeat returns the original payment.",
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Validation failed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid Firebase token.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Signed in but not allowed (not the recipient, not friends, or not a participant).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Conflict such as a reused idempotency key or an already-paid booking.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Rate limit hit.",
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds to wait before retrying.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "VALIDATION_ERROR"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {}
+            }
+          }
+        }
+      },
+      "PaymentConfig": {
+        "type": "object",
+        "required": ["paymentsMode", "esewaMode", "defaultFlow"],
+        "description": "Non-secret developer-mode flags. Test credentials and URLs are applied server-side and are never returned here.",
+        "properties": {
+          "paymentsMode": {
+            "type": "string",
+            "enum": ["mock", "live"],
+            "default": "mock"
+          },
+          "esewaMode": {
+            "type": "string",
+            "enum": ["test", "production"],
+            "default": "test",
+            "description": "`test` uses eSewa's public sandbox credentials and rc-* hosts."
+          },
+          "defaultFlow": {
+            "type": "string",
+            "enum": ["intent", "epay"],
+            "default": "intent",
+            "description": "Checkout style used when initiation omits `flow`."
+          }
+        }
+      },
+      "PaymentView": {
+        "type": "object",
+        "required": ["id", "bookingId", "gateway", "status", "flow", "amountNpr", "gatewayTxnId", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bookingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "gateway": {
+            "type": "string",
+            "enum": ["esewa", "khalti"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["initiated", "paid", "failed", "refunded"]
+          },
+          "flow": {
+            "type": "string",
+            "enum": ["intent", "epay"],
+            "description": "The flow used for this payment."
+          },
+          "amountNpr": {
+            "type": "number"
+          },
+          "gatewayTxnId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SocialUser": {
+        "type": "object",
+        "required": ["id", "name", "displayName", "nickname", "totalXp", "levelNo"],
+        "description": "Public traveller profile. Ids are numbers so Dart `int.tryParse` can read them.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 9
+          },
+          "name": {
+            "type": "string",
+            "example": "Asha"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Nickname when set, otherwise name.",
+            "example": "asha"
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true,
+            "example": "asha"
+          },
+          "countryCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "NP"
+          },
+          "totalXp": {
+            "type": "integer",
+            "example": 240
+          },
+          "levelNo": {
+            "type": "integer",
+            "example": 3
+          }
+        }
+      },
+      "FriendRequestView": {
+        "type": "object",
+        "required": ["id", "direction", "status", "createdAt", "user"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 7
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["incoming", "outgoing"],
+            "description": "Relative to the signed-in user."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "accepted", "declined"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SocialUser"
+          }
+        }
+      },
+      "FriendsResponse": {
+        "type": "object",
+        "required": ["friends", "requests"],
+        "properties": {
+          "friends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocialUser"
+            }
+          },
+          "requests": {
+            "type": "array",
+            "description": "Pending requests only.",
+            "items": {
+              "$ref": "#/components/schemas/FriendRequestView"
+            }
+          }
+        }
+      },
+      "FriendRequestResult": {
+        "type": "object",
+        "required": ["accepted"],
+        "description": "Also embedded under `data`.",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "description": "True when the friendship now exists."
+          },
+          "friend": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SocialUser"
+              }
+            ],
+            "nullable": true
+          },
+          "requestId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "Present when a pending request was created or reused."
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "accepted": {
+                "type": "boolean"
+              },
+              "friend": {
+                "$ref": "#/components/schemas/SocialUser"
+              },
+              "requestId": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "required": ["id", "conversationId", "senderId", "body", "kind", "payload", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 40
+          },
+          "conversationId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 11
+          },
+          "senderId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 2
+          },
+          "body": {
+            "type": "string",
+            "example": "Namaste!"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["text", "share"],
+            "example": "text"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "For `kind: share`: `{ type: 'site'|'trek'|'event'|'gem', id: number, title: string }`.",
+            "example": {}
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConversationView": {
+        "type": "object",
+        "required": ["id", "friend", "unreadCount", "updatedAt"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 11
+          },
+          "friend": {
+            "$ref": "#/components/schemas/SocialUser"
+          },
+          "otherUser": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SocialUser"
+              }
+            ],
+            "description": "Alias of `friend` for older clients."
+          },
+          "lastMessage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Message"
+              }
+            ],
+            "nullable": true
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 2
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConversationsResponse": {
+        "type": "object",
+        "required": ["conversations"],
+        "properties": {
+          "conversations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationView"
+            }
+          }
+        }
+      },
+      "ConversationResult": {
+        "type": "object",
+        "required": ["conversation"],
+        "description": "Also embedded under `data`.",
+        "properties": {
+          "conversation": {
+            "type": "object",
+            "required": ["id", "friend"],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int64",
+                "example": 11
+              },
+              "friend": {
+                "$ref": "#/components/schemas/SocialUser"
+              },
+              "otherUser": {
+                "$ref": "#/components/schemas/SocialUser"
+              }
+            }
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "conversation": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "friend": {
+                    "$ref": "#/components/schemas/SocialUser"
+                  },
+                  "otherUser": {
+                    "$ref": "#/components/schemas/SocialUser"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "MessagesResponse": {
+        "type": "object",
+        "required": ["messages"],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "description": "Ascending id order (oldest first).",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            }
+          }
+        }
+      },
+      "MessageResult": {
+        "type": "object",
+        "required": ["message"],
+        "description": "Also embedded under `data`.",
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/Message"
+          },
+          "data": {
+            "type": "object",
+            "required": ["message"],
+            "properties": {
+              "message": {
+                "$ref": "#/components/schemas/Message"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

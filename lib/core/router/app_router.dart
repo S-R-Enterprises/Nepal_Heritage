@@ -38,6 +38,10 @@ import '../../features/scanner/scanner_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/setup/setup_screen.dart';
 import '../../features/shell/app_shell.dart';
+import '../../features/social/chat_list_screen.dart';
+import '../../features/social/conversation_screen.dart';
+import '../../features/social/data/social_data.dart';
+import '../../features/social/friends_screen.dart';
 import '../../features/sites/site_detail_screen.dart';
 import '../../features/sites/sites_screen.dart';
 import '../../features/splash/splash_screen.dart';
@@ -96,9 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           auth: auth,
           firebaseSignedIn: FirebaseAuth.instance.currentUser != null,
         )) {
-          return location == '/splash' || onWelcome || onAuth
-              ? '/home'
-              : null;
+          return location == '/splash' || onWelcome || onAuth ? '/home' : null;
         }
         return onWelcome || onAuth ? null : '/login';
       }
@@ -107,7 +109,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       final inOperatorArea =
           location == '/operator' || location.startsWith('/operator/');
-      final inAdminArea = location == '/admin' || location.startsWith('/admin/');
+      final inAdminArea =
+          location == '/admin' || location.startsWith('/admin/');
       if (inAdminArea && user.role != 'admin') return '/home';
       if (inOperatorArea && user.role != 'operator' && user.role != 'admin') {
         return '/home';
@@ -206,21 +209,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/gems/new/:id/capture',
-        builder: (context, state) => CaptureScreen(
-          existingUuid: state.pathParameters['id'],
-        ),
+        builder: (context, state) =>
+            CaptureScreen(existingUuid: state.pathParameters['id']),
       ),
       GoRoute(
         path: '/gems/new/:id/details',
-        builder: (context, state) => GemDetailsScreen(
-          localUuid: state.pathParameters['id'] ?? '',
-        ),
+        builder: (context, state) =>
+            GemDetailsScreen(localUuid: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: '/gems/new/:id/pin',
-        builder: (context, state) => PinAdjustmentScreen(
-          localUuid: state.pathParameters['id'] ?? '',
-        ),
+        builder: (context, state) =>
+            PinAdjustmentScreen(localUuid: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: '/gems/:id',
@@ -241,6 +241,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/friends',
+        builder: (context, state) => const FriendsScreen(),
+      ),
+      GoRoute(
+        path: '/chat',
+        builder: (context, state) => const ChatListScreen(),
+      ),
+      GoRoute(
+        path: '/chat/:id',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) return const _MissingScreen();
+          final extra = state.extra;
+          return ConversationScreen(
+            conversationId: id,
+            friend: extra is SocialUser ? extra : null,
+          );
+        },
       ),
       GoRoute(
         path: '/operator',

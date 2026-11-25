@@ -21,6 +21,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final home = ref.watch(homeProvider);
+    final width = MediaQuery.sizeOf(context).width;
 
     return Scaffold(
       body: SafeArea(
@@ -137,13 +138,12 @@ class HomeScreen extends ConsumerWidget {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   sliver: SliverGrid(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.78,
-                        ),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: width < 320 ? 1 : 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: width < 360 ? 0.72 : 0.78,
+                    ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) => _GemCard(gem: data.gems[index]),
                       childCount: data.gems.length,
@@ -244,8 +244,10 @@ class _SearchPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: () => context.push('/search'),
         child: Container(
-          height: 54,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          constraints: BoxConstraints(
+            minHeight: Responsive.scaled(context, 54),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.outline),
@@ -541,9 +543,8 @@ class _SiteCard extends StatelessWidget {
                           ),
                           child: Text(
                             'UNESCO',
-                            style: theme.textTheme.labelMedium?.copyWith(
+                            style: theme.textTheme.labelSmall?.copyWith(
                               color: AppColors.forest,
-                              fontSize: 9,
                               letterSpacing: 0.6,
                             ),
                           ),
@@ -655,9 +656,8 @@ class _GemCard extends StatelessWidget {
                           gemCategoryLabel(gem.category, l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
+                          style: theme.textTheme.labelSmall?.copyWith(
                             color: AppColors.white,
-                            fontSize: 9,
                           ),
                         ),
                       ),
@@ -719,13 +719,17 @@ class _TrekTile extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: Responsive.cardWidth(context, 52),
+                height: Responsive.cardWidth(context, 52),
                 decoration: BoxDecoration(
                   gradient: AppColors.sunriseGradient,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.hiking, color: AppColors.forest),
+                child: Icon(
+                  Icons.hiking,
+                  color: AppColors.forest,
+                  size: Responsive.scaled(context, 24),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -749,22 +753,29 @@ class _TrekTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.forest.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  difficultyLabel(trek.difficulty, l10n),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: AppColors.forest,
-                    fontSize: 10,
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.forest.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    difficultyLabel(trek.difficulty, l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.forest,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
+              const Icon(Icons.chevron_right, color: AppColors.muted, size: 18),
             ],
           ),
         ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../progress/data/progress_data.dart';
@@ -107,8 +108,8 @@ class _LevelCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 54,
-                height: 54,
+                width: Responsive.cardWidth(context, 54),
+                height: Responsive.cardWidth(context, 54),
                 decoration: BoxDecoration(
                   color: AppColors.gold,
                   borderRadius: BorderRadius.circular(16),
@@ -142,10 +143,15 @@ class _LevelCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
-                l10n.xpLabel(data.totalXp),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: AppColors.gold,
+              Flexible(
+                child: Text(
+                  l10n.xpLabel(data.totalXp),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppColors.gold,
+                  ),
                 ),
               ),
             ],
@@ -184,40 +190,42 @@ class _StatsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: _StatCard(
-            icon: Icons.login,
-            value: '${data.stats.siteVisits}',
-            label: l10n.statsVisits,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.place_outlined,
-            value: '${data.stats.sitesVisited}',
-            label: l10n.statsSites,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.hiking,
-            value: '${data.stats.treksCompleted}',
-            label: l10n.statsTreks,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.workspace_premium_outlined,
-            value: '${data.stats.badges}',
-            label: l10n.statsBadges,
-          ),
-        ),
-      ],
+    final cards = [
+      _StatCard(
+        icon: Icons.login,
+        value: '${data.stats.siteVisits}',
+        label: l10n.statsVisits,
+      ),
+      _StatCard(
+        icon: Icons.place_outlined,
+        value: '${data.stats.sitesVisited}',
+        label: l10n.statsSites,
+      ),
+      _StatCard(
+        icon: Icons.hiking,
+        value: '${data.stats.treksCompleted}',
+        label: l10n.statsTreks,
+      ),
+      _StatCard(
+        icon: Icons.workspace_premium_outlined,
+        value: '${data.stats.badges}',
+        label: l10n.statsBadges,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth < 340 ? 2 : 4;
+        const spacing = 10.0;
+        final width =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final card in cards) SizedBox(width: width, child: card),
+          ],
+        );
+      },
     );
   }
 }
@@ -361,7 +369,7 @@ class _BadgeTile extends StatelessWidget {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     return Container(
-      width: 160,
+      width: Responsive.cardWidth(context, 160),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -387,12 +395,12 @@ class _BadgeTile extends StatelessWidget {
             badge.description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
+            style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 6),
           Text(
             formatShortDate(badge.earnedAt, locale),
-            style: theme.textTheme.labelMedium?.copyWith(fontSize: 9),
+            style: theme.textTheme.labelMedium,
           ),
         ],
       ),
