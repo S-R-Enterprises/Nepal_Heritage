@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../application/providers.dart';
 import '../data/queue_repository.dart';
+import 'gem_navigation.dart';
 import 'widgets/sync_status_chip.dart';
 
 /// Step 2 of the camera flow: add optional details to a saved draft.
@@ -90,6 +91,11 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: l10n.back,
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => exitGemFlow(context),
+        ),
         title: Text(l10n.gemDetailsTitle),
         backgroundColor: AppColors.background,
       ),
@@ -123,8 +129,10 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.cloud_done_outlined,
-                          color: AppColors.success),
+                      const Icon(
+                        Icons.cloud_done_outlined,
+                        color: AppColors.success,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -138,7 +146,8 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
                   ),
                 ),
               photos.when(
-                data: (list) => _PhotoPreview(localUuid: widget.localUuid, list: list),
+                data: (list) =>
+                    _PhotoPreview(localUuid: widget.localUuid, list: list),
                 loading: () => const SizedBox(
                   height: 220,
                   child: Center(child: CircularProgressIndicator()),
@@ -147,7 +156,8 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
               ),
               const SizedBox(height: 16),
               TextButton.icon(
-                onPressed: () => context.push('/gems/new/${widget.localUuid}/capture'),
+                onPressed: () =>
+                    context.push('/gems/new/${widget.localUuid}/capture'),
                 icon: const Icon(Icons.add_a_photo_outlined),
                 label: Text(l10n.addAnotherPhoto),
               ),
@@ -168,11 +178,26 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
                   prefixIcon: const Icon(Icons.category_outlined),
                 ),
                 items: [
-                  DropdownMenuItem(value: 'viewpoint', child: Text(l10n.categoryViewpoint)),
-                  DropdownMenuItem(value: 'temple', child: Text(l10n.categoryTemple)),
-                  DropdownMenuItem(value: 'eatery', child: Text(l10n.categoryEatery)),
-                  DropdownMenuItem(value: 'trail', child: Text(l10n.categoryTrail)),
-                  DropdownMenuItem(value: 'other', child: Text(l10n.categoryOther)),
+                  DropdownMenuItem(
+                    value: 'viewpoint',
+                    child: Text(l10n.categoryViewpoint),
+                  ),
+                  DropdownMenuItem(
+                    value: 'temple',
+                    child: Text(l10n.categoryTemple),
+                  ),
+                  DropdownMenuItem(
+                    value: 'eatery',
+                    child: Text(l10n.categoryEatery),
+                  ),
+                  DropdownMenuItem(
+                    value: 'trail',
+                    child: Text(l10n.categoryTrail),
+                  ),
+                  DropdownMenuItem(
+                    value: 'other',
+                    child: Text(l10n.categoryOther),
+                  ),
                 ],
                 onChanged: (value) {
                   if (value != null) setState(() => _category = value);
@@ -213,8 +238,10 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
                         color: AppColors.cyanDeep.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.pin_drop_outlined,
-                          color: AppColors.cyan),
+                      child: const Icon(
+                        Icons.pin_drop_outlined,
+                        color: AppColors.cyan,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -228,8 +255,9 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
                           const SizedBox(height: 4),
                           Text(
                             '±${submission.first.accuracyM.toStringAsFixed(0)} m',
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: AppColors.muted),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -251,8 +279,9 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
                     children: [
                       OutlinedButton.icon(
                         onPressed: online
-                            ? () => context
-                                .push('/gems/new/${widget.localUuid}/pin')
+                            ? () => context.push(
+                                '/gems/new/${widget.localUuid}/pin',
+                              )
                             : null,
                         icon: const Icon(Icons.edit_location_alt_outlined),
                         label: Text(l10n.adjustPin),
@@ -262,8 +291,9 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             l10n.pinOnlineOnly,
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: AppColors.goldDeep),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.goldDeep,
+                            ),
                           ),
                         ),
                     ],
@@ -273,8 +303,9 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
               const SizedBox(height: 14),
               Text(
                 l10n.reviewNotice,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: AppColors.muted),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.muted,
+                ),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
@@ -287,17 +318,57 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-          child: FilledButton.icon(
-            onPressed: _saving ? null : _save,
-            icon: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.cloud_upload_outlined),
-            label: Text(_saved ? l10n.saveBanner : l10n.save),
-          ),
+          child: _saved
+              ? LayoutBuilder(
+                  builder: (context, constraints) {
+                    final saveButton = OutlinedButton.icon(
+                      onPressed: _saving ? null : _save,
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text(
+                        l10n.save,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                    final backButton = FilledButton.icon(
+                      onPressed: () => exitGemFlow(context),
+                      icon: const Icon(Icons.arrow_back),
+                      label: Text(
+                        l10n.backToHiddenGems,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                    if (constraints.maxWidth < 420) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(width: double.infinity, child: saveButton),
+                          const SizedBox(height: 8),
+                          SizedBox(width: double.infinity, child: backButton),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: saveButton),
+                        const SizedBox(width: 12),
+                        Expanded(child: backButton),
+                      ],
+                    );
+                  },
+                )
+              : FilledButton.icon(
+                  onPressed: _saving ? null : _save,
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.cloud_upload_outlined),
+                  label: Text(l10n.save),
+                ),
         ),
       ),
     );
@@ -323,7 +394,10 @@ class _PhotoPreview extends ConsumerWidget {
       borderRadius: BorderRadius.circular(18),
       child: first.when(
         data: (file) => file == null
-            ? const SizedBox(height: 220, child: Icon(Icons.image_outlined, size: 48))
+            ? const SizedBox(
+                height: 220,
+                child: Icon(Icons.image_outlined, size: 48),
+              )
             : Image.file(
                 file,
                 width: double.infinity,
@@ -334,7 +408,10 @@ class _PhotoPreview extends ConsumerWidget {
           height: 220,
           child: Center(child: CircularProgressIndicator()),
         ),
-        error: (_, _) => const SizedBox(height: 220, child: Icon(Icons.broken_image_outlined)),
+        error: (_, _) => const SizedBox(
+          height: 220,
+          child: Icon(Icons.broken_image_outlined),
+        ),
       ),
     );
   }

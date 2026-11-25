@@ -42,6 +42,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get back => 'Back';
 
   @override
+  String get backToHiddenGems => 'Back to Hidden Gems';
+
+  @override
   String get onboardingOneTitle => 'Explore living heritage';
 
   @override
@@ -181,6 +184,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaderboard => 'Leaderboard';
+
+  @override
+  String get leaderboardEmpty =>
+      'No rankings yet — start exploring to earn XP!';
+
+  @override
+  String get leaderboardOptInHint =>
+      'Opt in to Progress to see your rank here.';
+
+  @override
+  String get leaderboardUnavailable => 'Leaderboard is unavailable right now.';
 
   @override
   String get buyTickets => 'Buy Tickets';

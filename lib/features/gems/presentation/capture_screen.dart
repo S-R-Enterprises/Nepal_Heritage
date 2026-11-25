@@ -116,7 +116,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         ref.invalidate(gemPhotosProvider(widget.existingUuid!));
         Navigator.of(context).pop();
       } else {
-        context.go('/gems/new/$id/details');
+        // Keep the dashboard (or My Submissions) underneath this step so the
+        // details screen always has somewhere to go back to.
+        context.pushReplacement('/gems/new/$id/details');
       }
     } on Object catch (error) {
       if (mounted) _toast(errorText(error, l10n));
@@ -171,7 +173,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
               child: Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: AppColors.surfaceDeep.withValues(alpha: 0.8),
+                    backgroundColor: AppColors.surfaceDeep.withValues(
+                      alpha: 0.8,
+                    ),
                     child: IconButton(
                       tooltip: l10n.back,
                       onPressed: () {
@@ -215,9 +219,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                     child: Text(
                       l10n.captureGuidance,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.textSecondary),
                     ),
                   ),
                   if (_weakTimerElapsed && !_weakAllowed) ...[
@@ -232,8 +235,10 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                     stream: _location.fixes,
                     initialData: _location.current,
                     builder: (context, snapshot) {
-                      final good = snapshot.data != null &&
-                          snapshot.data!.accuracyM <= LocationService.goodEnoughM;
+                      final good =
+                          snapshot.data != null &&
+                          snapshot.data!.accuracyM <=
+                              LocationService.goodEnoughM;
                       return ShutterButton(
                         enabled: good || _weakAllowed,
                         busy: _busy,

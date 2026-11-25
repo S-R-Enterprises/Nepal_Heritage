@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/admin_data.dart';
@@ -46,14 +47,12 @@ class _AdminEventsScreenState extends ConsumerState<AdminEventsScreen> {
       await ref.read(adminRepositoryProvider).updateEvent(event.id, changes);
       ref.invalidate(adminEventsProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.adminEventUpdated)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.adminEventUpdated)));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
     }
   }
 
@@ -175,7 +174,9 @@ class _EventCard extends StatelessWidget {
                   icon: event.active
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined,
-                  label: event.active ? l10n.siteActive : l10n.ticketTypeInactive,
+                  label: event.active
+                      ? l10n.siteActive
+                      : l10n.ticketTypeInactive,
                   color: event.active ? AppColors.success : AppColors.danger,
                 ),
               ],
@@ -219,9 +220,8 @@ class _EventCard extends StatelessWidget {
               event.verifiedBy == null || event.verifiedBy!.isEmpty
                   ? l10n.adminEventUnverified
                   : l10n.adminEventVerifiedByValue(event.verifiedBy!),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.muted,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
@@ -300,7 +300,7 @@ class _EventEditDialogState extends State<_EventEditDialog> {
     return AlertDialog(
       title: Text(l10n.adminEventEditTitle),
       content: SizedBox(
-        width: 480,
+        width: Responsive.dialogWidth(context, 480),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
