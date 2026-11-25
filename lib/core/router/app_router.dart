@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import '../../features/admin/admin_users_screen.dart';
 import '../../features/auth/data/auth_controller.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/auth/models/app_user.dart';
 import '../../features/bookings/booking_screen.dart';
 import '../../features/bookings/payment_screen.dart';
 import '../../features/bookings/ticket_qr_screen.dart';
@@ -44,6 +46,18 @@ import '../../features/treks/trek_detail_screen.dart';
 import '../../features/treks/treks_screen.dart';
 import '../network/api_client.dart';
 import '../storage/app_preferences.dart';
+
+/// A failed profile sync is not a sign-out. Only redirect to login when
+/// Firebase no longer holds a session, so a cold start with a sleeping API
+/// cannot park an already signed-in user on the login screen.
+bool shouldShowLogin({
+  required AsyncValue<AppUser?> auth,
+  required bool firebaseSignedIn,
+}) {
+  if (auth.value != null) return false;
+  if (auth.hasError) return !firebaseSignedIn;
+  return true;
+}
 
 class _RouterRefresh extends ChangeNotifier {
   _RouterRefresh(Ref ref) {
@@ -78,6 +92,14 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (user == null) {
         if (!seenOnboarding) return onWelcome ? null : '/welcome';
+        if (!shouldShowLogin(
+          auth: auth,
+          firebaseSignedIn: FirebaseAuth.instance.currentUser != null,
+        )) {
+          return location == '/splash' || onWelcome || onAuth
+              ? '/home'
+              : null;
+        }
         return onWelcome || onAuth ? null : '/login';
       }
 
