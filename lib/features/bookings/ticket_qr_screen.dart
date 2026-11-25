@@ -107,7 +107,7 @@ class _TicketView extends ConsumerWidget {
           ],
           Container(
             decoration: BoxDecoration(
-              color: AppColors.creamLight,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(26),
               border: Border.all(color: AppColors.outline),
             ),
@@ -197,11 +197,11 @@ class _TicketView extends ConsumerWidget {
                                 backgroundColor: Colors.white,
                                 eyeStyle: const QrEyeStyle(
                                   eyeShape: QrEyeShape.square,
-                                  color: AppColors.ink,
+                                  color: AppColors.onGold,
                                 ),
                                 dataModuleStyle: const QrDataModuleStyle(
                                   dataModuleShape: QrDataModuleShape.square,
-                                  color: AppColors.ink,
+                                  color: AppColors.onGold,
                                 ),
                                 errorCorrectionLevel: QrErrorCorrectLevel.M,
                               )
