@@ -48,4 +48,19 @@ class AppUser {
       createdAt: asDate(json['createdAt']),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'email': email,
+    'phone': phone,
+    'countryCode': countryCode,
+    'role': role,
+    'nickname': nickname,
+    'leaderboardOptIn': leaderboardOptIn,
+    'language': language,
+    'totalXp': totalXp,
+    'levelNo': levelNo,
+    'createdAt': createdAt?.toIso8601String(),
+  };
 }

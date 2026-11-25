@@ -55,7 +55,7 @@ class AppNetworkImage extends StatelessWidget {
       child: Center(
         child: Icon(
           placeholderIcon,
-          color: AppColors.forest.withValues(alpha: 0.55),
+          color: AppColors.onGold.withValues(alpha: 0.55),
           size: 32,
         ),
       ),

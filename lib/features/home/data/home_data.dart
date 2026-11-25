@@ -101,6 +101,34 @@ final homeProvider = FutureProvider.autoDispose<HomeData>((ref) async {
   final api = ref.watch(apiClientProvider);
   final response = await api.get('/home');
   final data = asMap(asMap(response)['data']);
+
+  // /home only returns festivals whose startDate is still ahead. When a deployed
+  // database only has past festival dates, its festival carousel would be empty.
+  // The events endpoint already supports `when=all`, so use it as a fallback.
+  if (asMapList(data['festivals']).isEmpty) {
+    try {
+      final eventsResponse = asMap(
+        await api.get('/events', query: {'when': 'all', 'pageSize': 4}),
+      );
+      final events = asMapList(eventsResponse['data']);
+      data['festivals'] = events;
+
+      if (data['upcomingEvent'] == null) {
+        final now = DateTime.now();
+        final startOfToday = DateTime(now.year, now.month, now.day);
+        for (final event in events) {
+          final start = asDate(event['startDate']);
+          if (start != null && !start.isBefore(startOfToday)) {
+            data['upcomingEvent'] = event;
+            break;
+          }
+        }
+      }
+    } catch (_) {
+      // A failed festival fallback must not take down the rest of Home.
+    }
+  }
+
   if (user != null &&
       asString(data['user'] is Map ? asMap(data['user'])['name'] : null)
           .isEmpty) {

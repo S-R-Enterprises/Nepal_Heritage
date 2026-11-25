@@ -11,6 +11,8 @@ import '../../l10n/generated/app_localizations.dart';
 import 'application/providers.dart';
 import 'data/gems_data.dart';
 import 'data/queue_repository.dart';
+import '../progress/data/progress_data.dart';
+import '../progress/widgets/level_progress_card.dart';
 import 'presentation/widgets/sync_status_chip.dart';
 
 class GemsScreen extends ConsumerWidget {
@@ -45,11 +47,82 @@ class GemsScreen extends ConsumerWidget {
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => context.push('/gems/new'),
           backgroundColor: AppColors.purple,
-          foregroundColor: AppColors.creamLight,
-          icon: const Icon(Icons.camera_alt_outlined),
-          label: Text(l10n.gemCaptureTitle),
+          foregroundColor: AppColors.onGold,
+          icon: const Icon(Icons.diamond_outlined),
+          label: Text(l10n.submitGem),
         ),
-        body: const TabBarView(children: [_AllGemsTab(), _MyGemsTab()]),
+      ),
+    );
+  }
+}
+
+/// Hidden Gems now hosts the level/XP summary instead of the compact
+/// leaderboard. The full leaderboard remains available in the passport screen.
+class _GemProgressCard extends ConsumerWidget {
+  const _GemProgressCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final progress = ref.watch(progressProvider);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: progress.when(
+        loading: () => SizedBox(
+          height: 170,
+          child: Center(
+            child: CircularProgressIndicator(
+              color: AppColors.purple,
+              strokeWidth: 2,
+            ),
+          ),
+        ),
+        error: (error, _) => _ProgressCardMessage(
+          message: errorText(error, l10n),
+          onRetry: () => ref.invalidate(progressProvider),
+          retryLabel: l10n.retry,
+        ),
+        data: (data) => LevelProgressCard(data: data),
+      ),
+    );
+  }
+}
+
+class _ProgressCardMessage extends StatelessWidget {
+  const _ProgressCardMessage({
+    required this.message,
+    required this.retryLabel,
+    required this.onRetry,
+  });
+
+  final String message;
+  final String retryLabel;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.creamLight,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.outline),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+            ),
+          ),
+          const SizedBox(width: 10),
+          TextButton(onPressed: onRetry, child: Text(retryLabel)),
+        ],
       ),
     );
   }
@@ -68,10 +141,10 @@ class _AllGemsTabState extends ConsumerState<_AllGemsTab> {
   bool _locating = false;
 
   GemFilter get _filter => GemFilter(
-        category: _category,
-        lat: _position?.latitude,
-        lng: _position?.longitude,
-      );
+    category: _category,
+    lat: _position?.latitude,
+    lng: _position?.longitude,
+  );
 
   Future<void> _toggleNearMe() async {
     final l10n = AppLocalizations.of(context);
@@ -100,9 +173,8 @@ class _AllGemsTabState extends ConsumerState<_AllGemsTab> {
       setState(() => _position = position);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.locationDenied)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.locationDenied)));
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -195,8 +267,7 @@ class _AllGemsTabState extends ConsumerState<_AllGemsTab> {
                 },
                 child: GridView.builder(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 100),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
@@ -241,16 +312,16 @@ class _GemFilterChip extends StatelessWidget {
       avatar: icon == null
           ? null
           : busy
-              ? const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(icon, size: 16),
+          ? const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(icon, size: 16),
       selectedColor: AppColors.forest,
       checkmarkColor: AppColors.gold,
       labelStyle: TextStyle(
-        color: selected ? AppColors.creamLight : AppColors.ink,
+        color: selected ? AppColors.onGold : AppColors.muted,
       ),
       onSelected: busy ? null : (_) => onTap(),
     );
@@ -270,7 +341,7 @@ class _GemGridCard extends StatelessWidget {
     final color = AppColors.forCategory(gem.category);
 
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -307,6 +378,8 @@ class _GemGridCard extends StatelessWidget {
                         ),
                         child: Text(
                           gemCategoryLabel(gem.category, l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: AppColors.white,
                             fontSize: 9,
@@ -340,13 +413,17 @@ class _GemGridCard extends StatelessWidget {
                           ),
                         ),
                         if (showDistance && gem.distanceKm != null)
-                          Text(
-                            l10n.distanceAway(
-                              gem.distanceKm!.toStringAsFixed(1),
-                            ),
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.purple,
-                              fontSize: 9,
+                          Flexible(
+                            child: Text(
+                              l10n.distanceAway(
+                                gem.distanceKm!.toStringAsFixed(1),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: AppColors.purple,
+                                fontSize: 9,
+                              ),
                             ),
                           ),
                       ],
@@ -428,7 +505,7 @@ class _LocalSubmissionTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -475,8 +552,11 @@ class _LocalSubmissionTile extends StatelessWidget {
                     Text(
                       '${submission.lat.toStringAsFixed(4)}, '
                       '${submission.lng.toStringAsFixed(4)}',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: AppColors.muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -489,4 +569,3 @@ class _LocalSubmissionTile extends StatelessWidget {
     );
   }
 }
-

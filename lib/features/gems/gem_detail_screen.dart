@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -37,7 +38,7 @@ class GemDetailScreen extends ConsumerWidget {
               pinned: true,
               expandedHeight: 300,
               backgroundColor: AppColors.forest,
-              foregroundColor: AppColors.creamLight,
+              foregroundColor: AppColors.onGold,
               leading: IconButton(
                 tooltip: l10n.back,
                 onPressed: () {
@@ -113,7 +114,7 @@ class GemDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 22),
                   Material(
-                    color: AppColors.creamLight,
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(18),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(18),
@@ -231,13 +232,13 @@ class GemDetailScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 10),
                     SizedBox(
-                      height: 130,
+                      height: Responsive.scaled(context, 130),
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: data.photos.length,
                         separatorBuilder: (_, _) => const SizedBox(width: 10),
                         itemBuilder: (context, index) => SizedBox(
-                          width: 170,
+                          width: Responsive.cardWidth(context, 170),
                           child: AppNetworkImage(
                             url: data.photos[index].url,
                             borderRadius: 14,

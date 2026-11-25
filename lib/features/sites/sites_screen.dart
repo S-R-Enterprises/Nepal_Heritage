@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -66,7 +67,7 @@ class _SitesScreenState extends ConsumerState<SitesScreen> {
                 label: Text(l10n.unesco),
                 avatar: const Icon(Icons.verified_outlined, size: 16),
                 selectedColor: AppColors.gold.withValues(alpha: 0.35),
-                checkmarkColor: AppColors.forest,
+                checkmarkColor: AppColors.onGold,
                 onSelected: (value) => setState(() => _unescoOnly = value),
               ),
             ),
@@ -129,7 +130,7 @@ class _SiteListCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -146,7 +147,7 @@ class _SiteListCard extends StatelessWidget {
                 children: [
                   AppNetworkImage(
                     url: site.photoUrl,
-                    height: 150,
+                    height: Responsive.scaled(context, 150),
                     width: double.infinity,
                     borderRadius: 19,
                     placeholderIcon: Icons.account_balance_outlined,
@@ -167,7 +168,7 @@ class _SiteListCard extends StatelessWidget {
                         child: Text(
                           'UNESCO',
                           style: theme.textTheme.labelMedium?.copyWith(
-                            color: AppColors.forest,
+                            color: AppColors.onGold,
                             fontSize: 9,
                             letterSpacing: 0.6,
                           ),
