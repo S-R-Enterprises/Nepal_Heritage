@@ -5,6 +5,7 @@ import { conflict, forbidden, notFound, serviceUnavailable } from '../../common/
 import type { AuthenticatedUser } from '../../common/types/auth';
 import { newQrToken } from '../../common/utils/qr';
 import { prisma } from '../../db/prisma';
+import { esewaSettings, paymentConfig, type PaymentFlow } from './payments.config';
 import { gatewayAdapter, isMockPayments } from './gateways';
 import type { GatewayPaymentState } from './gateways/gateway.interface';
 import { signEsewaPayload, verifyCheckoutToken } from './gateways/esewa.adapter';
@@ -15,6 +16,7 @@ export interface PaymentView {
   bookingId: bigint;
   gateway: Gateway;
   status: Payment['status'];
+  flow: PaymentFlow;
   amountNpr: number;
   gatewayTxnId: string | null;
   createdAt: Date;
@@ -26,6 +28,7 @@ function mapPayment(payment: Payment): PaymentView {
     bookingId: payment.bookingId,
     gateway: payment.gateway,
     status: payment.status,
+    flow: payment.flow === 'intent' ? 'intent' : 'epay',
     amountNpr: Number(payment.amountNpr),
     gatewayTxnId: payment.gatewayTxnId,
     createdAt: payment.createdAt,
@@ -60,7 +63,9 @@ export async function initiatePayment(
   gateway: Gateway,
   bookingId: bigint,
   idempotencyKey?: string,
+  flow?: PaymentFlow,
 ) {
+  const effectiveFlow = flow ?? paymentConfig().defaultFlow;
   if (idempotencyKey) {
     const existing = await prisma.payment.findUnique({
       where: { idempotencyKey },
@@ -122,6 +127,7 @@ export async function initiatePayment(
       idempotencyKey: key,
       amountNpr: booking.totalNpr,
       status: 'initiated',
+      flow: effectiveFlow,
     },
   });
 
@@ -138,6 +144,7 @@ export async function initiatePayment(
       description: `${siteName} tickets`,
       customerName: user.name,
       customerEmail: user.email,
+      flow: effectiveFlow,
     });
 
     const updated = await prisma.payment.update({
@@ -250,6 +257,7 @@ export async function confirmPayment(user: AuthenticatedUser, gateway: Gateway, 
     bookingId: payment.bookingId,
     amountNpr: Number(payment.amountNpr),
     providerRef: payment.gatewayTxnId,
+    flow: payment.flow === 'intent' ? 'intent' : 'epay',
   });
 
   await logPaymentEvent(payment.id, `confirm:${result.state}`, result.raw, true);
@@ -271,6 +279,10 @@ export async function confirmPayment(user: AuthenticatedUser, gateway: Gateway, 
         data: { status: 'cancelled' },
       }),
     ]);
+    if (gateway === 'esewa' && payment.flow === 'intent') {
+      // Best effort: release the authorisation if the gateway did not finish.
+      await gatewayAdapter(gateway).cancel?.(payment.gatewayTxnId);
+    }
     throw conflict('PAYMENT_FAILED', 'The payment was not completed. Please try again.');
   }
 
@@ -338,6 +350,7 @@ export async function handlePaymentWebhook(
     bookingId: payment.bookingId,
     amountNpr: Number(payment.amountNpr),
     providerRef,
+    flow: payment.flow === 'intent' ? 'intent' : 'epay',
   });
 
   if (result.state === 'paid') {
@@ -356,6 +369,9 @@ export async function handlePaymentWebhook(
         data: { status: 'cancelled' },
       }),
     ]);
+    if (gateway === 'esewa' && payment.flow === 'intent') {
+      await adapter.cancel?.(providerRef);
+    }
   }
 
   return { received: true, processed: true, state: result.state };
@@ -411,7 +427,8 @@ export async function esewaCheckoutPage(paymentId: bigint, token?: string) {
       'Payments are in mock mode. Confirm the payment from the app instead.',
     );
   }
-  if (!env.ESEWA_MERCHANT_ID || !env.ESEWA_SECRET) {
+  const settings = esewaSettings();
+  if (!settings.merchantId || !settings.secret) {
     throw serviceUnavailable('ESEWA_NOT_CONFIGURED', 'eSewa is not configured yet.');
   }
 
@@ -443,7 +460,7 @@ export async function esewaCheckoutPage(paymentId: bigint, token?: string) {
   if (!transactionUuid) throw conflict('PAYMENT_NOT_READY', 'The payment is not ready yet.');
 
   const amount = Number(payment.amountNpr).toFixed(2);
-  const signature = signEsewaPayload(amount, transactionUuid, env.ESEWA_MERCHANT_ID);
+  const signature = signEsewaPayload(amount, transactionUuid, settings.merchantId);
   const siteName = payment.booking.items[0]?.ticketType.site.name ?? 'Nepal Heritage';
   const successUrl = `${env.PUBLIC_API_URL}/payments/esewa/return?status=success`;
   const failureUrl = `${env.PUBLIC_API_URL}/payments/esewa/return?status=failure`;
@@ -452,7 +469,7 @@ export async function esewaCheckoutPage(paymentId: bigint, token?: string) {
     tax_amount: '0',
     total_amount: amount,
     transaction_uuid: transactionUuid,
-    product_code: env.ESEWA_MERCHANT_ID,
+    product_code: settings.merchantId,
     product_service_charge: '0',
     product_delivery_charge: '0',
     success_url: successUrl,
@@ -472,7 +489,7 @@ export async function esewaCheckoutPage(paymentId: bigint, token?: string) {
     `<h1>Pay with eSewa</h1>
      <p>${escapeHtml(siteName)} · Booking #${payment.bookingId.toString()}</p>
      <p class="amount">Rs ${escapeHtml(amount)}</p>
-     <form method="post" action="${escapeHtml(env.ESEWA_FORM_URL)}">
+     <form method="post" action="${escapeHtml(settings.formUrl)}">
        ${inputs}
        <button type="submit">Continue to eSewa</button>
      </form>

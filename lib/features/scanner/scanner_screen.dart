@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/scan_data.dart';
 
@@ -197,14 +198,23 @@ class _ScanFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = busy ? AppColors.gold : Colors.white.withValues(alpha: 0.85);
+    final preferred = Responsive.scaled(context, 260);
     return Center(
-      child: Container(
-        width: 260,
-        height: 260,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: color, width: 3),
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final available = constraints.biggest.shortestSide - 24;
+          final size = available < preferred ? available : preferred;
+          return SizedBox(
+            width: size,
+            height: size,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: color, width: 3),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -310,7 +320,7 @@ class _ErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.creamLight,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -332,11 +342,17 @@ class _ErrorCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              TextButton(
-                onPressed: onManual,
-                child: Text(l10n.scannerManualTitle),
+              Flexible(
+                child: TextButton(
+                  onPressed: onManual,
+                  child: Text(
+                    l10n.scannerManualTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               FilledButton(onPressed: onRetry, child: Text(l10n.retry)),
             ],
           ),

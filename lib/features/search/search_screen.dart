@@ -164,7 +164,7 @@ class _TypeChip extends StatelessWidget {
       selectedColor: AppColors.purple,
       checkmarkColor: AppColors.gold,
       labelStyle: TextStyle(
-        color: selected ? AppColors.onGold : AppColors.muted,
+        color: selected ? AppColors.creamLight : AppColors.ink,
       ),
       onSelected: (_) => onTap(),
     );
@@ -187,7 +187,7 @@ class _ResultTile extends StatelessWidget {
     };
 
     return Material(
-      color: AppColors.surface,
+      color: AppColors.creamLight,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),

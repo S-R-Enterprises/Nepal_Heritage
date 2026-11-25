@@ -25,6 +25,8 @@ class PaymentScreen extends ConsumerStatefulWidget {
 class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   Timer? _timer;
   String _gateway = 'esewa';
+  String _flow = 'intent';
+  bool _developerMode = false;
   PaymentInitiation? _initiation;
   PaymentRecord? _activePayment;
   Booking? _result;
@@ -57,6 +59,21 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     });
   }
 
+  void _resetInitiation() {
+    setState(() {
+      _initiation = null;
+      _activePayment = null;
+      _idempotencyKey = null;
+      _awaitingBrowser = false;
+    });
+  }
+
+  void _selectFlow(String flow) {
+    if (_flow == flow) return;
+    setState(() => _flow = flow);
+    _resetInitiation();
+  }
+
   Future<void> _startPayment(Booking booking) async {
     if (_busy) return;
     final l10n = AppLocalizations.of(context);
@@ -70,6 +87,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             gateway: _gateway,
             bookingId: booking.id,
             idempotencyKey: _idempotencyKey!,
+            flow: _gateway == 'esewa' && _developerMode ? _flow : null,
           );
       if (!mounted) return;
       setState(() {
@@ -104,13 +122,22 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
       final checkoutUrl = initiation.checkoutUrl;
       if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
-        final opened = await launchUrl(
-          Uri.parse(checkoutUrl),
-          mode: LaunchMode.externalApplication,
-        );
-        if (!opened && mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(l10n.genericError)));
+        final uri = Uri.parse(checkoutUrl);
+        final canOpen = await canLaunchUrl(uri);
+        if (!canOpen) {
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l10n.esewaAppMissing)));
+          }
+        } else {
+          final opened = await launchUrl(
+            uri,
+            mode: LaunchMode.externalApplication,
+          );
+          if (!opened && mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l10n.genericError)));
+          }
         }
       }
       if (mounted) setState(() => _awaitingBrowser = true);
@@ -242,6 +269,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final config = ref.watch(paymentConfigProvider).value;
+    final esewaTest = config?.isEsewaTest ?? true;
     final pendingPayment = _activePayment ?? booking.latestInitiatedPayment;
     final holdActive = booking.isHoldActive;
     final hasPayment = pendingPayment != null;
@@ -354,11 +383,63 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               ),
             ],
           ),
+          if (_gateway == 'esewa') ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.creamLight,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.outline),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _developerMode,
+                    onChanged: _busy
+                        ? null
+                        : (value) {
+                            setState(() => _developerMode = value);
+                            _resetInitiation();
+                          },
+                    title: Text(l10n.esewaTestMode),
+                    subtitle: Text(
+                      esewaTest
+                          ? l10n.esewaTestModeBody
+                          : l10n.developerFlowHint,
+                    ),
+                  ),
+                  if (_developerMode) ...[
+                    const SizedBox(height: 2),
+                    SegmentedButton<String>(
+                      segments: [
+                        ButtonSegment(
+                          value: 'intent',
+                          label: Text(l10n.esewaFlowIntent),
+                          icon: const Icon(Icons.smartphone_outlined, size: 16),
+                        ),
+                        ButtonSegment(
+                          value: 'epay',
+                          label: Text(l10n.esewaFlowEpay),
+                          icon: const Icon(Icons.language_outlined, size: 16),
+                        ),
+                      ],
+                      selected: {_flow},
+                      onSelectionChanged: (selection) =>
+                          _selectFlow(selection.first),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 22),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.creamLight,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: AppColors.outline),
             ),
@@ -584,7 +665,7 @@ class _BookingSummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.creamLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.outline),
       ),
@@ -618,16 +699,22 @@ class _BookingSummaryCard extends StatelessWidget {
                     const SizedBox(height: 5),
                     Row(
                       children: [
-                        _StatusChip(
-                          label: bookingStatusLabel(booking.status, l10n),
-                          color: booking.isPaid
-                              ? AppColors.success
-                              : AppColors.goldDeep,
+                        Flexible(
+                          child: _StatusChip(
+                            label: bookingStatusLabel(booking.status, l10n),
+                            color: booking.isPaid
+                                ? AppColors.success
+                                : AppColors.goldDeep,
+                          ),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          formatDate(booking.visitDate, locale),
-                          style: theme.textTheme.bodySmall,
+                        Flexible(
+                          child: Text(
+                            formatDate(booking.visitDate, locale),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
                         ),
                       ],
                     ),
@@ -808,7 +895,7 @@ class _TicketRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Material(
-      color: AppColors.surface,
+      color: AppColors.creamLight,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -830,7 +917,7 @@ class _TicketRow extends StatelessWidget {
                 ),
                 child: const Icon(
                   Icons.qr_code_2,
-                  color: AppColors.onGold,
+                  color: AppColors.forest,
                   size: 20,
                 ),
               ),
@@ -883,8 +970,9 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: color, fontSize: 10),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
       ),
     );
   }

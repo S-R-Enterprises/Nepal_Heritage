@@ -1538,4 +1538,140 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get gemSavedNoPhotos => 'यो रत्नका लागि कुनै फोटो भेटिएन।';
+
+  @override
+  String get clear => 'खाली गर्नुहोस्';
+
+  @override
+  String get gemSearchHint => 'लुकेका रत्न खोज्नुहोस्...';
+
+  @override
+  String get gemFilters => 'फिल्टर';
+
+  @override
+  String get gemFilterCategory => 'श्रेणी';
+
+  @override
+  String get leaderboardTopTravelers => 'शीर्ष यात्री';
+
+  @override
+  String get leaderboardViewAll => 'लिडरबोर्ड हेर्नुहोस्';
+
+  @override
+  String get calendarTitle => 'चाडपर्व क्यालेण्डर';
+
+  @override
+  String get calendarClearFilter => 'सबै चाडपर्व देखाउनुहोस्';
+
+  @override
+  String get calendarNoEventsOnDay => 'यस दिन कुनै चाडपर्व छैन';
+
+  @override
+  String calendarEventCount(int count) {
+    return '$count चाडपर्व';
+  }
+
+  @override
+  String get friendsTitle => 'साथीहरू';
+
+  @override
+  String get friendsSubtitle => 'सँगै यात्रा गर्नुहोस् र स्थल बाँड्नुहोस्।';
+
+  @override
+  String get addFriend => 'साथी थप्नुहोस्';
+
+  @override
+  String get addFriendHint => 'नाम, उपनाम वा इमेल';
+
+  @override
+  String get incomingRequests => 'अनुरोधहरू';
+
+  @override
+  String get noFriends => 'अझै साथी छैन';
+
+  @override
+  String get noFriendsBody => 'कुरा गर्न र यात्रा बाँड्न साथी थप्नुहोस्।';
+
+  @override
+  String get accept => 'स्वीकार गर्नुहोस्';
+
+  @override
+  String get decline => 'अस्वीकार गर्नुहोस्';
+
+  @override
+  String get removeFriend => 'साथी हटाउनुहोस्';
+
+  @override
+  String get chatTitle => 'सन्देशहरू';
+
+  @override
+  String get noConversations => 'अझै कुराकानी छैन';
+
+  @override
+  String get noConversationsBody =>
+      'कुराकानी सुरु गर्न साथीहरूबाट साथी खोल्नुहोस्।';
+
+  @override
+  String get messageHint => 'सन्देश लेख्नुहोस्...';
+
+  @override
+  String get send => 'पठाउनुहोस्';
+
+  @override
+  String get shareSite => 'स्थल बाँड्नुहोस्';
+
+  @override
+  String get shareTrek => 'ट्रेक बाँड्नुहोस्';
+
+  @override
+  String get shareEvent => 'चाडपर्व बाँड्नुहोस्';
+
+  @override
+  String get friendAdded => 'साथी थपियो।';
+
+  @override
+  String get friendRequestSent => 'साथी अनुरोध पठाइयो।';
+
+  @override
+  String get requestAccepted => 'साथी अनुरोध स्वीकार गरियो।';
+
+  @override
+  String get requestDeclined => 'साथी अनुरोध अस्वीकार गरियो।';
+
+  @override
+  String get friendRemoved => 'साथी हटाइयो।';
+
+  @override
+  String get chatWithFriend => 'कुराकानी';
+
+  @override
+  String get viewTrip => 'खोल्नुहोस्';
+
+  @override
+  String get esewaTestMode => 'eSewa परीक्षण मोड';
+
+  @override
+  String get esewaTestModeBody =>
+      'डेभलपर मोड सक्रिय छ। eSewa ID 9711111111, पासवर्ड Nepal@123 र MPIN 1122 प्रयोग गर्नुहोस्।';
+
+  @override
+  String get esewaAppMissing => 'eSewa एप भेटिएन। वेब चेकआउट खोल्दै।';
+
+  @override
+  String get shareTrip => 'स्थल बाँड्नुहोस्';
+
+  @override
+  String get sharedTrip => 'बाँडिएको स्थल';
+
+  @override
+  String get openShared => 'बाँडिएको स्थल खोल्नुहोस्';
+
+  @override
+  String get esewaFlowIntent => 'eSewa एप';
+
+  @override
+  String get esewaFlowEpay => 'वेब चेकआउट';
+
+  @override
+  String get developerFlowHint => 'डेभलपर चेकआउट कसरी खोल्ने चयन गर्नुहोस्।';
 }

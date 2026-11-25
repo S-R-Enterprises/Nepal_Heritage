@@ -55,13 +55,18 @@ class VerifiedBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.verified, size: 14, color: AppColors.onGold),
+          const Icon(Icons.verified, size: 14, color: AppColors.gold),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.onGold,
-              fontSize: compact ? 10 : 11,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  (compact
+                          ? Theme.of(context).textTheme.labelSmall
+                          : Theme.of(context).textTheme.labelMedium)
+                      ?.copyWith(color: AppColors.creamLight),
             ),
           ),
         ],
@@ -135,7 +140,7 @@ class EmptyState extends StatelessWidget {
                 color: AppColors.gold.withValues(alpha: 0.3),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 34, color: AppColors.onGold),
+              child: Icon(icon, size: 34, color: AppColors.forest),
             ),
             const SizedBox(height: 18),
             Text(

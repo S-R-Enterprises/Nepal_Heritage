@@ -297,6 +297,26 @@ class PaymentInitiation {
   final bool reused;
 }
 
+class PaymentConfig {
+  const PaymentConfig({
+    required this.paymentsMode,
+    required this.esewaMode,
+    required this.defaultFlow,
+  });
+
+  final String paymentsMode;
+  final String esewaMode;
+  final String defaultFlow;
+
+  bool get isEsewaTest => esewaMode == 'test';
+
+  factory PaymentConfig.fromJson(Map<String, dynamic> json) => PaymentConfig(
+    paymentsMode: asString(json['paymentsMode'], 'live'),
+    esewaMode: asString(json['esewaMode'], 'test'),
+    defaultFlow: asString(json['defaultFlow'], 'intent'),
+  );
+}
+
 class TicketSite {
   const TicketSite({
     required this.id,
@@ -593,12 +613,15 @@ class BookingsRepository {
     required String gateway,
     required int bookingId,
     required String idempotencyKey,
+    String? flow,
   }) async {
+    final body = <String, dynamic>{'bookingId': bookingId};
+    if (flow != null && flow.isNotEmpty) body['flow'] = flow;
     final response = asMap(
       await _api.post(
         '/payments/$gateway/initiate',
         headers: {'Idempotency-Key': idempotencyKey},
-        body: {'bookingId': bookingId},
+        body: body,
       ),
     );
     final data = asMap(response['data']);
@@ -636,6 +659,23 @@ class BookingsRepository {
 final bookingsRepositoryProvider = Provider<BookingsRepository>(
   (ref) => BookingsRepository(ref.watch(apiClientProvider)),
 );
+
+/// Public endpoint; falls back to safe defaults while the API is cold.
+final paymentConfigProvider = FutureProvider<PaymentConfig>((ref) async {
+  try {
+    final response = await ref.watch(apiClientProvider).get('/payments/config');
+    final data = response is Map && response['data'] is Map
+        ? asMap(response['data'])
+        : asMap(response);
+    return PaymentConfig.fromJson(data);
+  } catch (_) {
+    return const PaymentConfig(
+      paymentsMode: 'live',
+      esewaMode: 'test',
+      defaultFlow: 'intent',
+    );
+  }
+});
 
 final bookingsLocalStoreProvider = Provider<BookingsLocalStore>(
   (ref) => BookingsLocalStore(ref.watch(sharedPreferencesProvider)),

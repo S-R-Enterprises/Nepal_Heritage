@@ -7,12 +7,32 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/events_data.dart';
+import 'widgets/festival_calendar.dart';
 
-class EventsScreen extends ConsumerWidget {
+class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EventsScreen> createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends ConsumerState<EventsScreen> {
+  DateTime? _selectedDate;
+
+  bool _matchesSelectedDay(HeritageEvent event) {
+    final day = _selectedDate;
+    if (day == null) return true;
+    final start = event.startDate;
+    final end = event.endDate ?? start;
+    if (start == null) return false;
+    final normalized = DateTime(day.year, day.month, day.day);
+    final from = DateTime(start.year, start.month, start.day);
+    final to = DateTime(end!.year, end.month, end.day);
+    return !normalized.isBefore(from) && !normalized.isAfter(to);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final events = ref.watch(eventsProvider);
 
@@ -35,12 +55,7 @@ class EventsScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(eventsProvider),
         ),
         data: (items) {
-          if (items.isEmpty) {
-            return EmptyState(
-              icon: Icons.celebration_outlined,
-              title: l10n.noResults,
-            );
-          }
+          final visible = items.where(_matchesSelectedDay).toList();
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(eventsProvider);
@@ -48,10 +63,25 @@ class EventsScreen extends ConsumerWidget {
             },
             child: ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              itemCount: items.length,
+              itemCount: visible.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 16),
-              itemBuilder: (context, index) =>
-                  _EventCard(event: items[index], index: index),
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return FestivalCalendar(
+                    events: items,
+                    selectedDate: _selectedDate,
+                    onDateSelected: (date) =>
+                        setState(() => _selectedDate = date),
+                  );
+                }
+                if (visible.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.celebration_outlined,
+                    title: l10n.calendarNoEventsOnDay,
+                  );
+                }
+                return _EventCard(event: visible[index - 1], index: index - 1);
+              },
             ),
           );
         },
@@ -75,7 +105,7 @@ class _EventCard extends StatelessWidget {
       const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+        colors: [AppColors.purple, Color(0xFF6A3C86)],
       ),
       const LinearGradient(
         begin: Alignment.topLeft,
@@ -85,7 +115,7 @@ class _EventCard extends StatelessWidget {
       const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColors.goldDark, AppColors.gold],
+        colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)],
       ),
     ];
 
@@ -106,31 +136,37 @@ class _EventCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.creamLight.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.place_outlined,
-                            size: 13,
-                            color: AppColors.gold,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            event.city,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.creamLight,
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.creamLight.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.place_outlined,
+                              size: 13,
+                              color: AppColors.gold,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                event.city,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: AppColors.creamLight,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const Spacer(),
@@ -153,10 +189,14 @@ class _EventCard extends StatelessWidget {
                       color: AppColors.gold,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      formatDateRange(event.startDate, event.endDate, locale),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.gold,
+                    Expanded(
+                      child: Text(
+                        formatDateRange(event.startDate, event.endDate, locale),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.gold,
+                        ),
                       ),
                     ),
                   ],
