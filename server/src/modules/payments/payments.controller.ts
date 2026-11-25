@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
 import type { z } from 'zod';
-import { env } from '../../config/env';
 import { asyncHandler } from '../../common/utils/asyncHandler';
 import { unauthorized } from '../../common/errors/AppError';
+import { esewaSettings, paymentConfig } from './payments.config';
 import {
   confirmPayment,
   esewaCheckoutPage,
@@ -25,10 +25,22 @@ function gatewayOf(req: Request): 'esewa' | 'khalti' {
   return (req.params as z.infer<typeof gatewayParams>).gateway;
 }
 
+/** Public developer-mode flags for the app (no credentials are returned). */
+export const config = asyncHandler(async (_req: Request, res: Response) => {
+  const data = paymentConfig();
+  res.json({ data, ...data });
+});
+
 export const initiate = asyncHandler(async (req: Request, res: Response) => {
   const user = requireUser(req);
   const body = req.body as z.infer<typeof paymentInitiateSchema>;
-  const result = await initiatePayment(user, gatewayOf(req), body.bookingId, req.idempotencyKey);
+  const result = await initiatePayment(
+    user,
+    gatewayOf(req),
+    body.bookingId,
+    req.idempotencyKey,
+    body.flow,
+  );
   res.json({
     data: {
       payment: result.payment,
@@ -70,7 +82,7 @@ export const checkout = asyncHandler(async (req: Request, res: Response) => {
   }
 
   const html = await esewaCheckoutPage(paymentId, token);
-  const formOrigin = new URL(env.ESEWA_FORM_URL).origin;
+  const formOrigin = new URL(esewaSettings().formUrl).origin;
   res
     .status(200)
     .type('html')

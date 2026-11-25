@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { readIdempotencyKey } from '../../common/middleware/idempotency';
 import { publicRateLimit } from '../../common/middleware/rateLimit';
 import { validate } from '../../common/middleware/validate';
-import { checkout, confirm, gatewayReturn, initiate, webhook } from './payments.controller';
+import { checkout, config, confirm, gatewayReturn, initiate, webhook } from './payments.controller';
 import {
   checkoutParams,
   gatewayParams,
@@ -12,6 +12,8 @@ import {
 
 /** Public: gateway webhooks and hosted checkout pages. */
 export const paymentsPublicRoutes = Router();
+
+paymentsPublicRoutes.get('/payments/config', config);
 
 paymentsPublicRoutes.post(
   '/payments/:gateway/webhook',

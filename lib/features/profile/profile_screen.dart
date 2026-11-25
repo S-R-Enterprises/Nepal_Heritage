@@ -54,8 +54,7 @@ class ProfileScreen extends ConsumerWidget {
                       backgroundColor: AppColors.gold,
                       child: Text(
                         initialsOf(user.displayName),
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(color: AppColors.onGold),
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -158,6 +157,28 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _QuickAction(
+                  icon: Icons.people_outline,
+                  label: l10n.friendsTitle,
+                  color: AppColors.goldDeep,
+                  onTap: () => context.push('/friends'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _QuickAction(
+                  icon: Icons.chat_bubble_outline,
+                  label: l10n.chatTitle,
+                  color: AppColors.purpleAccent,
+                  onTap: () => context.push('/chat'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _QuickAction(
                   icon: Icons.settings_outlined,
                   label: l10n.profileSettings,
                   color: AppColors.forest,
@@ -238,8 +259,14 @@ class ProfileScreen extends ConsumerWidget {
         final queue = await ref.read(queueRepositoryProvider.future);
         final rows = await queue.watchAll(uid).first;
         unsent = rows
-            .where((row) => const {'draft', 'pending', 'uploading', 'failed'}
-                .contains(row.status))
+            .where(
+              (row) => const {
+                'draft',
+                'pending',
+                'uploading',
+                'failed',
+              }.contains(row.status),
+            )
             .length;
       } on Object {
         // If the local queue is unavailable, keep the normal sign-out dialog.
@@ -251,9 +278,11 @@ class ProfileScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.signOut),
-        content: Text(unsent > 0
-            ? '${l10n.signOutConfirm}\n\n${l10n.signOutUnsentWarning(unsent)}'
-            : l10n.signOutConfirm),
+        content: Text(
+          unsent > 0
+              ? '${l10n.signOutConfirm}\n\n${l10n.signOutUnsentWarning(unsent)}'
+              : l10n.signOutConfirm,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -328,7 +357,7 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: AppColors.creamLight,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),

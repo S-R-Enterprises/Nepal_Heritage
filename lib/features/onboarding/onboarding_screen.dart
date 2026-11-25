@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/storage/app_preferences.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/responsive.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -68,49 +69,61 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   itemCount: pages.length,
                   onPageChanged: (value) => setState(() => _page = value),
                   itemBuilder: (context, index) {
-                    return Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 180,
-                          height: 180,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: index == 1
-                                ? const LinearGradient(
-                                    colors: [
-                                      AppColors.purple,
-                                      AppColors.purpleAccent,
-                                    ],
-                                  )
-                                : AppColors.sunriseGradient,
-                          ),
-                          child: Icon(
-                            _icons[index],
-                            size: 70,
-                            color: index == 1
-                                ? AppColors.creamLight
-                                : AppColors.forest,
-                          ),
-                        ),
-                        const SizedBox(height: 40),
-                        Text(
-                          pages[index].$1,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.displaySmall,
-                        ),
-                        const SizedBox(height: 14),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: Text(
-                            pages[index].$2,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: AppColors.muted,
+                    return SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: Responsive.scaled(
+                              context,
+                              Responsive.isCompact(context) ? 140 : 180,
+                            ),
+                            height: Responsive.scaled(
+                              context,
+                              Responsive.isCompact(context) ? 140 : 180,
+                            ),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: index == 1
+                                  ? const LinearGradient(
+                                      colors: [
+                                        AppColors.purple,
+                                        AppColors.purpleAccent,
+                                      ],
+                                    )
+                                  : AppColors.sunriseGradient,
+                            ),
+                            child: Icon(
+                              _icons[index],
+                              size: Responsive.scaled(
+                                context,
+                                Responsive.isCompact(context) ? 56 : 70,
+                              ),
+                              color: index == 1
+                                  ? AppColors.creamLight
+                                  : AppColors.forest,
                             ),
                           ),
-                        ),
-                      ],
+                          SizedBox(height: Responsive.scaled(context, 40)),
+                          Text(
+                            pages[index].$1,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.displaySmall,
+                          ),
+                          const SizedBox(height: 14),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
+                            child: Text(
+                              pages[index].$2,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),
