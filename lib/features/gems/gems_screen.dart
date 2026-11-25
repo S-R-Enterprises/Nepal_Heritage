@@ -44,28 +44,12 @@ class GemsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        floatingActionButton: MediaQuery.sizeOf(context).width < 360
-            ? FloatingActionButton(
-                tooltip: l10n.gemCaptureTitle,
-                onPressed: () => context.push('/gems/new'),
-                backgroundColor: AppColors.purple,
-                foregroundColor: AppColors.creamLight,
-                child: const Icon(Icons.camera_alt_outlined),
-              )
-            : FloatingActionButton.extended(
-                onPressed: () => context.push('/gems/new'),
-                backgroundColor: AppColors.purple,
-                foregroundColor: AppColors.creamLight,
-                icon: const Icon(Icons.camera_alt_outlined),
-                label: Text(l10n.gemCaptureTitle),
-              ),
-        body: Column(
-          children: [
-            const _GemProgressCard(),
-            const Expanded(
-              child: TabBarView(children: [_AllGemsTab(), _MyGemsTab()]),
-            ),
-          ],
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => context.push('/gems/new'),
+          backgroundColor: AppColors.purple,
+          foregroundColor: AppColors.onGold,
+          icon: const Icon(Icons.diamond_outlined),
+          label: Text(l10n.submitGem),
         ),
       ),
     );
@@ -337,7 +321,7 @@ class _GemFilterChip extends StatelessWidget {
       selectedColor: AppColors.forest,
       checkmarkColor: AppColors.gold,
       labelStyle: TextStyle(
-        color: selected ? AppColors.creamLight : AppColors.ink,
+        color: selected ? AppColors.onGold : AppColors.muted,
       ),
       onSelected: busy ? null : (_) => onTap(),
     );
@@ -357,7 +341,7 @@ class _GemGridCard extends StatelessWidget {
     final color = AppColors.forCategory(gem.category);
 
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -521,7 +505,7 @@ class _LocalSubmissionTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Material(
-      color: AppColors.creamLight,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),

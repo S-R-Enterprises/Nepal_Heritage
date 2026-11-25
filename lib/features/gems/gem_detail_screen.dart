@@ -38,7 +38,7 @@ class GemDetailScreen extends ConsumerWidget {
               pinned: true,
               expandedHeight: 300,
               backgroundColor: AppColors.forest,
-              foregroundColor: AppColors.creamLight,
+              foregroundColor: AppColors.onGold,
               leading: IconButton(
                 tooltip: l10n.back,
                 onPressed: () {
@@ -114,7 +114,7 @@ class GemDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 22),
                   Material(
-                    color: AppColors.creamLight,
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(18),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(18),
