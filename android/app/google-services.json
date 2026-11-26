@@ -1,41 +1,41 @@
 {
   "project_info": {
-    "project_number": "991845540837",
-    "project_id": "mind-sathi-71fee",
-    "storage_bucket": "mind-sathi-71fee.firebasestorage.app"
+    "project_number": "347772264160",
+    "project_id": "nepal-herotage",
+    "storage_bucket": "nepal-herotage.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:991845540837:android:20fb0222e824753c54c50c",
+        "mobilesdk_app_id": "1:347772264160:android:fd81acc945730804053a85",
         "android_client_info": {
           "package_name": "com.example.nepal_heritage"
         }
       },
       "oauth_client": [
         {
-          "client_id": "991845540837-od7mdjih0t2gi5up5pab902um4jhmmcu.apps.googleusercontent.com",
+          "client_id": "347772264160-bvq6djc3253j74vh94uriul1d1bkdmpn.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.example.nepal_heritage",
-            "certificate_hash": "56a3192561fe8f625478111d3d0b607734b65845"
+            "certificate_hash": "7a9ce7abd37efa2839548609d09dd4f57b65335e"
           }
         },
         {
-          "client_id": "991845540837-tlnhh3ojpfbvddsslbf890u53qclhd6b.apps.googleusercontent.com",
+          "client_id": "347772264160-kigh9vjreo9aprh2ic5462nsl7am2kr7.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyB9g2pWqMNPqX_PiirOrXd-PJniGhOgVhU"
+          "current_key": "AIzaSyDYRA5pgR3Uk8yBWFT1CSpPmhuXZ-AvKDw"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "991845540837-tlnhh3ojpfbvddsslbf890u53qclhd6b.apps.googleusercontent.com",
+              "client_id": "347772264160-kigh9vjreo9aprh2ic5462nsl7am2kr7.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

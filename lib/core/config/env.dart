@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 abstract final class Env {
   static const _apiOverride = String.fromEnvironment('API_BASE_URL');
   static const _googleServerClientIdFallback =
-      '991845540837-tlnhh3ojpfbvddsslbf890u53qclhd6b.apps.googleusercontent.com';
+      '347772264160-kigh9vjreo9aprh2ic5462nsl7am2kr7.apps.googleusercontent.com';
   static const googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
     defaultValue: _googleServerClientIdFallback,
