@@ -30,6 +30,15 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
   bool _saved = false;
   String? _error;
   bool _initialised = false;
+  late final Future<bool> _onlineFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    // One connectivity check for this screen. Recreating the future on every
+    // rebuild restarts a platform channel and drops the previous result.
+    _onlineFuture = deviceIsOnline();
+  }
 
   @override
   void dispose() {
@@ -103,15 +112,19 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(errorText(error, l10n))),
         data: (items) {
-          final submission = items
-              .where((row) => row.localUuid == widget.localUuid)
-              .toList();
-          if (submission.isEmpty) {
+          GemSubmission? current;
+          for (final row in items) {
+            if (row.localUuid == widget.localUuid) {
+              current = row;
+              break;
+            }
+          }
+          if (current == null) {
             return Center(child: Text(l10n.gemSavedNoPhotos));
           }
-          _load(submission.first);
-          final lat = submission.first.adjLat ?? submission.first.lat;
-          final lng = submission.first.adjLng ?? submission.first.lng;
+          _load(current);
+          final lat = current.adjLat ?? current.lat;
+          final lng = current.adjLng ?? current.lng;
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
@@ -254,7 +267,7 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '±${submission.first.accuracyM.toStringAsFixed(0)} m',
+                            '±${current.accuracyM.toStringAsFixed(0)} m',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppColors.muted,
                             ),
@@ -263,15 +276,15 @@ class _GemDetailsScreenState extends ConsumerState<GemDetailsScreen> {
                       ),
                     ),
                     SyncStatusChip(
-                      status: submission.first.status,
-                      serverStatus: submission.first.serverStatus,
+                      status: current.status,
+                      serverStatus: current.serverStatus,
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 8),
               FutureBuilder<bool>(
-                future: deviceIsOnline(),
+                future: _onlineFuture,
                 builder: (context, snapshot) {
                   final online = snapshot.data ?? false;
                   return Column(
@@ -398,11 +411,21 @@ class _PhotoPreview extends ConsumerWidget {
                 height: 220,
                 child: Icon(Icons.image_outlined, size: 48),
               )
-            : Image.file(
-                file,
-                width: double.infinity,
-                height: 220,
-                fit: BoxFit.cover,
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+                  final decodeWidth = constraints.maxWidth.isFinite
+                      ? (constraints.maxWidth * pixelRatio).round().clamp(1, 2048)
+                      : 2048;
+                  return Image.file(
+                    file,
+                    width: double.infinity,
+                    height: 220,
+                    fit: BoxFit.cover,
+                    cacheWidth: decodeWidth,
+                    cacheHeight: (220 * pixelRatio).round().clamp(1, 2048),
+                  );
+                },
               ),
         loading: () => const SizedBox(
           height: 220,
