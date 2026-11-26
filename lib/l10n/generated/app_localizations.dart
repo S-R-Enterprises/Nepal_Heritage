@@ -290,6 +290,12 @@ abstract class AppLocalizations {
   /// **'Continue with Google'**
   String get signInWithGoogle;
 
+  /// No description provided for @signInWithFacebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Facebook'**
+  String get signInWithFacebook;
+
   /// No description provided for @noAccount.
   ///
   /// In en, this message translates to:

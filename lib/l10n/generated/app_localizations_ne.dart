@@ -110,6 +110,9 @@ class AppLocalizationsNe extends AppLocalizations {
   String get signInWithGoogle => 'Google बाट जारी राख्नुहोस्';
 
   @override
+  String get signInWithFacebook => 'Facebook बाट जारी राख्नुहोस्';
+
+  @override
   String get noAccount => 'नयाँ हुनुहुन्छ?';
 
   @override
