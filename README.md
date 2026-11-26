@@ -225,7 +225,7 @@ a developer setup screen instead of crashing.
 
 The app automatically uses:
 
-- Android: `https://nepal-heritage.onrender.com/api/v1` (hosted Render API)
+- Android: `https://nepal-heritage-p9q9.onrender.com/api/v1` (hosted Render API)
 - Web/desktop: `http://localhost:8080/api/v1`
 
 A previous default of `http://10.0.2.2:8080/api/v1` only worked inside the
@@ -238,7 +238,7 @@ testing against a local backend:
 flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080/api/v1
 
 # Hosted API (Render)
-flutter run --dart-define=API_BASE_URL=https://nepal-heritage.onrender.com/api/v1
+flutter run --dart-define=API_BASE_URL=https://nepal-heritage-p9q9.onrender.com/api/v1
 ```
 
 Build an APK with the same define:
