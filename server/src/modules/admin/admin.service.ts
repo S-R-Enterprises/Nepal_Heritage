@@ -51,8 +51,7 @@ const adminGemInclude = {
 type AdminGemRow = Prisma.GemGetPayload<{ include: typeof adminGemInclude }>;
 
 export function mapAdminGem(gem: AdminGemRow) {
-  const hasOriginal =
-    gem.originalLatitude !== null && gem.originalLongitude !== null;
+  const hasOriginal = gem.originalLatitude !== null && gem.originalLongitude !== null;
   const pinMovedM = hasOriginal
     ? Math.round(
         distanceMeters(
@@ -164,9 +163,7 @@ export async function reviewGem(
   const existing = await prisma.gem.findUnique({ where: { id: gemId } });
   if (!existing) throw notFound('GEM_NOT_FOUND', 'That hidden gem was not found.');
 
-  const clearedFlags = input.clearAllFlags
-    ? [...existing.flags]
-    : (input.clearFlags ?? []);
+  const clearedFlags = input.clearAllFlags ? [...existing.flags] : (input.clearFlags ?? []);
   const remainingFlags = unclearedFlags(existing.flags, clearedFlags);
   const canAward = awardsGemXp(existing.status, input.decision, existing.flags, clearedFlags);
 
@@ -179,8 +176,7 @@ export async function reviewGem(
         reviewedBy: admin.id,
         reviewedAt: new Date(),
         flags: { set: remainingFlags },
-        publishedAt:
-          input.decision === 'approved' ? (existing.publishedAt ?? new Date()) : null,
+        publishedAt: input.decision === 'approved' ? (existing.publishedAt ?? new Date()) : null,
       },
       include: adminGemInclude,
     });
@@ -697,17 +693,11 @@ export async function listAdminEvents(query: AdminEventQueryInput, pagination: P
   return paginated(rows.map(mapAdminEvent), pagination, total);
 }
 
-export async function listAdminSites(
-  query: AdminSiteQueryInput,
-  pagination: Pagination,
-) {
+export async function listAdminSites(query: AdminSiteQueryInput, pagination: Pagination) {
   const where = {
     ...(query.q
       ? {
-          OR: [
-            { name: { contains: query.q } },
-            { nameNe: { contains: query.q } },
-          ],
+          OR: [{ name: { contains: query.q } }, { nameNe: { contains: query.q } }],
         }
       : {}),
   };

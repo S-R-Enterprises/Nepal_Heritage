@@ -126,9 +126,7 @@ export async function checkGemPhoto(key: string): Promise<GemPhotoProblem> {
   const client = getStorageClient();
   let head;
   try {
-    head = await client.send(
-      new HeadObjectCommand({ Bucket: env.STORAGE_BUCKET, Key: key }),
-    );
+    head = await client.send(new HeadObjectCommand({ Bucket: env.STORAGE_BUCKET, Key: key }));
   } catch (error) {
     const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
     const name = (error as { name?: string }).name;

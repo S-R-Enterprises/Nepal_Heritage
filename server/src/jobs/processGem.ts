@@ -39,11 +39,7 @@ export function parseJpegDimensions(bytes: Buffer): { width: number; height: num
     const length = bytes.readUInt16BE(offset + 2);
     if (length < 2) break;
     const isSof =
-      marker >= 0xc0 &&
-      marker <= 0xcf &&
-      marker !== 0xc4 &&
-      marker !== 0xc8 &&
-      marker !== 0xcc;
+      marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
     if (isSof) {
       return { height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7) };
     }
@@ -173,7 +169,11 @@ export async function processIncomingGemPhotos(batchSize = 10): Promise<number> 
         'Gem photo processing failed',
       );
       const reason = error instanceof Error ? error.message : 'processing_failed';
-      if (reason === 'photo_wrong_type' || reason === 'photo_too_large' || reason === 'photo_not_decodable') {
+      if (
+        reason === 'photo_wrong_type' ||
+        reason === 'photo_too_large' ||
+        reason === 'photo_not_decodable'
+      ) {
         await prisma.gemPhoto.update({ where: { id: photo.id }, data: { status: 'rejected' } });
       }
       // Network errors stay 'incoming' and are retried on the next tick.

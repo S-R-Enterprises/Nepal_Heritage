@@ -1,4 +1,8 @@
-import { firebaseAuth, hasFirebaseAdminCredentials, isFirebaseConfigured } from '../../config/firebase';
+import {
+  firebaseAuth,
+  hasFirebaseAdminCredentials,
+  isFirebaseConfigured,
+} from '../../config/firebase';
 import { prisma } from '../../db/prisma';
 import { serviceUnavailable, unauthorized } from '../errors/AppError';
 import { asyncHandler } from '../utils/asyncHandler';

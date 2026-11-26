@@ -40,7 +40,8 @@ export const gemUploadRateLimit = rateLimit({
   limit: env.UPLOAD_HOURLY_LIMIT,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  keyGenerator: (req) => `uploads:${req.user?.id.toString() ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
+  keyGenerator: (req) =>
+    `uploads:${req.user?.id.toString() ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
   message,
 });
 

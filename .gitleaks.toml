@@ -1,0 +1,17 @@
+title = "Nepal Heritage secret scan configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = """
+Known public client identifiers and sandbox credentials. Firebase web API keys
+in google-services.json / firebase_options.dart are public by design, and the
+eSewa EPAYTEST credentials are documented sandbox values used by unit tests.
+"""
+paths = [
+  '''lib/firebase_options.dart''',
+  '''android/app/google-services.json''',
+  '''server/src/modules/payments/payments.config.ts''',
+  '''server/test/payments.config.test.ts''',
+]

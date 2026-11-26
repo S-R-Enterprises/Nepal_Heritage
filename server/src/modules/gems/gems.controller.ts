@@ -4,14 +4,7 @@ import { asyncHandler } from '../../common/utils/asyncHandler';
 import { parsePagination } from '../../common/utils/pagination';
 import { badRequest, unauthorized } from '../../common/errors/AppError';
 import { makeGemUploadSlots } from '../uploads/uploads.service';
-import {
-  createGem,
-  createIdempotentGem,
-  getGem,
-  listGems,
-  mineGems,
-  myGems,
-} from './gems.service';
+import { createGem, createIdempotentGem, getGem, listGems, mineGems, myGems } from './gems.service';
 import type { CreateGemInput, gemListQuery } from './gems.schemas';
 
 function requireUser(req: Request) {

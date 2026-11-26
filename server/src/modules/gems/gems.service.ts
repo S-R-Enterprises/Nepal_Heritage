@@ -11,11 +11,7 @@ import {
   type CreateGemInput,
   type gemListQuery,
 } from './gems.schemas';
-import {
-  checkGemPhoto,
-  isStorageConfigured,
-  publicUrlFor,
-} from '../uploads/uploads.service';
+import { checkGemPhoto, isStorageConfigured, publicUrlFor } from '../uploads/uploads.service';
 
 type GemQuery = z.infer<typeof gemListQuery>;
 
@@ -70,12 +66,7 @@ export function mapGem(gem: {
 }
 
 /** Haversine distance in metres; shared by flag computation and tests. */
-export function distanceMeters(
-  aLat: number,
-  aLng: number,
-  bLat: number,
-  bLng: number,
-): number {
+export function distanceMeters(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const toRad = (value: number) => (value * Math.PI) / 180;
   const radius = 6_371_000;
   const dLat = toRad(bLat - aLat);

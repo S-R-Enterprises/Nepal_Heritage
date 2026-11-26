@@ -15,12 +15,7 @@ export const gemsRoutes = Router();
 
 gemsRoutes.get('/gems', validate(gemListQuery, 'query'), gems);
 // Specific paths must precede /gems/:id.
-gemsRoutes.post(
-  '/gems/uploads',
-  gemUploadRateLimit,
-  validate(gemUploadsSchema),
-  gemUploadSlots,
-);
+gemsRoutes.post('/gems/uploads', gemUploadRateLimit, validate(gemUploadsSchema), gemUploadSlots);
 gemsRoutes.get('/gems/mine', mineGemList);
 gemsRoutes.get('/gems/:id', validate(gemIdParams, 'params'), gemDetail);
 gemsRoutes.post('/gems', gemCreateRateLimit, validate(createGemSchema), submitGem);

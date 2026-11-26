@@ -54,9 +54,7 @@ if (isProduction && !hasServiceAccount && !hasGoogleCredentials) {
 
 if (!getApps().length) {
   initializeApp({
-    ...(hasServiceAccount || hasGoogleCredentials
-      ? { credential: loadCredential() }
-      : {}),
+    ...(hasServiceAccount || hasGoogleCredentials ? { credential: loadCredential() } : {}),
     projectId: env.FIREBASE_PROJECT_ID || undefined,
   });
 }
