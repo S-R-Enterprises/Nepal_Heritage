@@ -53,10 +53,10 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyB9g2pWqMNPqX_PiirOrXd-PJniGhOgVhU',
-    appId: '1:991845540837:android:20fb0222e824753c54c50c',
-    messagingSenderId: '991845540837',
-    projectId: 'mind-sathi-71fee',
-    storageBucket: 'mind-sathi-71fee.firebasestorage.app',
+    apiKey: 'AIzaSyDYRA5pgR3Uk8yBWFT1CSpPmhuXZ-AvKDw',
+    appId: '1:347772264160:android:fd81acc945730804053a85',
+    messagingSenderId: '347772264160',
+    projectId: 'nepal-herotage',
+    storageBucket: 'nepal-herotage.firebasestorage.app',
   );
 }

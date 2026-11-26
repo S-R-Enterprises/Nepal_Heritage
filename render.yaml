@@ -16,7 +16,7 @@ services:
     buildCommand: npm ci --include=dev && npx prisma generate && npm run build
     startCommand: npm run start:prod
     plan: free
-    region: singapore
+    region: oregon
     healthCheckPath: /api/v1/health
     autoDeploy: true
     envVars:
@@ -29,13 +29,13 @@ services:
       - key: FIREBASE_SERVICE_ACCOUNT
         sync: false
       - key: FIREBASE_PROJECT_ID
-        value: mind-sathi-71fee
+        value: nepal-herotage
       - key: PUBLIC_API_URL
         value: https://nepal-heritage.onrender.com/api/v1
       - key: CORS_ORIGINS
         value: https://nepal-heritage.onrender.com,https://nepal-heritage.s-r-enterprises.bond,https://nepal-heritage-api.onrender.com
       - key: ADMIN_EMAILS
-        value: rohan0maske@gmail.com
+        value: rohan15december2005shrestha@gmail.com
       - key: QR_HMAC_SECRET
         generateValue: true
       - key: PAYMENTS_MODE
