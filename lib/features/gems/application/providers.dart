@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/convex_upload_client.dart';
 import '../../auth/data/auth_controller.dart';
 import '../data/gems_api.dart';
 import '../data/local/database_provider.dart';
@@ -55,6 +56,7 @@ final syncServiceProvider = FutureProvider<SyncService>((ref) async {
   return SyncService(
     queue,
     ref.watch(gemsApiProvider),
+    ref.watch(convexUploadClientProvider),
     isOnline: deviceIsOnline,
     currentUid: () => ref.read(gemOwnerUidProvider),
   );

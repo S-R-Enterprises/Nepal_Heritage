@@ -12,6 +12,8 @@ import {
   refund,
   setHotelVerification,
   setUserRole,
+  sites,
+  updateSitePhotos,
   summary,
   users,
 } from './admin.controller';
@@ -25,10 +27,13 @@ import {
   adminGemQuery,
   adminHotelIdParams,
   adminHotelQuery,
+  adminSiteIdParams,
+  adminSiteQuery,
   adminUserIdParams,
   adminUserQuery,
   assignRoleSchema,
   refundBookingSchema,
+  replaceSitePhotosSchema,
   reviewGemSchema,
   updateEventSchema,
   verifyHotelSchema,
@@ -70,6 +75,14 @@ adminRoutes.patch(
   validate(adminHotelIdParams, 'params'),
   validate(verifyHotelSchema),
   setHotelVerification,
+);
+
+adminRoutes.get('/admin/sites', validate(adminSiteQuery, 'query'), sites);
+adminRoutes.patch(
+  '/admin/sites/:id/photos',
+  validate(adminSiteIdParams, 'params'),
+  validate(replaceSitePhotosSchema),
+  updateSitePhotos,
 );
 
 adminRoutes.get('/admin/events', validate(adminEventQuery, 'query'), events);

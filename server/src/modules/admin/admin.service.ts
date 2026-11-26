@@ -14,8 +14,10 @@ import type {
   AdminBookingQueryInput,
   AdminEventQueryInput,
   AdminHotelQueryInput,
+  AdminSiteQueryInput,
   AdminUserQueryInput,
   AssignRoleInput,
+  ReplaceSitePhotosInput,
   ReviewGemInput,
   UpdateEventInput,
 } from './admin.schemas';
@@ -693,6 +695,84 @@ export async function listAdminEvents(query: AdminEventQueryInput, pagination: P
   ]);
 
   return paginated(rows.map(mapAdminEvent), pagination, total);
+}
+
+export async function listAdminSites(
+  query: AdminSiteQueryInput,
+  pagination: Pagination,
+) {
+  const where = {
+    ...(query.q
+      ? {
+          OR: [
+            { name: { contains: query.q } },
+            { nameNe: { contains: query.q } },
+          ],
+        }
+      : {}),
+  };
+
+  const [rows, total] = await Promise.all([
+    prisma.site.findMany({
+      where,
+      include: { photos: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { name: 'asc' },
+      skip: pagination.skip,
+      take: pagination.take,
+    }),
+    prisma.site.count({ where }),
+  ]);
+
+  return paginated(
+    rows.map((site) => ({
+      id: site.id,
+      name: site.name,
+      nameNe: site.nameNe,
+      heritageType: site.heritageType,
+      active: site.active,
+      photos: site.photos.map((photo) => ({
+        id: photo.id,
+        url: photo.url,
+        sortOrder: photo.sortOrder,
+      })),
+    })),
+    pagination,
+    total,
+  );
+}
+
+export async function replaceSitePhotos(
+  admin: AuthenticatedUser,
+  siteId: bigint,
+  input: ReplaceSitePhotosInput,
+) {
+  const existing = await prisma.site.findUnique({
+    where: { id: siteId },
+    select: { id: true },
+  });
+  if (!existing) throw notFound('SITE_NOT_FOUND', 'That heritage site was not found.');
+
+  return prisma.$transaction(async (tx) => {
+    await tx.sitePhoto.deleteMany({ where: { siteId } });
+    await tx.sitePhoto.createMany({
+      data: input.photos.map((photo, index) => ({
+        siteId,
+        url: photo.url,
+        sortOrder: photo.sortOrder ?? index,
+      })),
+    });
+    await writeAudit(tx, {
+      actorId: admin.id,
+      action: 'admin.site.photos.update',
+      targetType: 'site',
+      targetId: siteId,
+      details: { count: input.photos.length },
+    });
+    return tx.site.findUnique({
+      where: { id: siteId },
+      include: { photos: { orderBy: { sortOrder: 'asc' } } },
+    });
+  });
 }
 
 export async function updateAdminEvent(

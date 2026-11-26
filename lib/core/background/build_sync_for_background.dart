@@ -8,6 +8,7 @@ import '../../features/gems/data/queue_repository.dart';
 import '../../features/gems/data/sync_service.dart';
 import '../../firebase_options.dart';
 import '../config/env.dart';
+import '../network/convex_upload_client.dart';
 
 /// A background isolate shares no memory with the app, so it rebuilds its own
 /// Firebase app, Dio client and database handle before running a sync.
@@ -31,7 +32,7 @@ Future<SyncService> buildSyncServiceForBackground() async {
   dio.interceptors.add(_BackgroundTokenInterceptor());
   final api = GemsApi(dio);
 
-  return SyncService(queue, api);
+  return SyncService(queue, api, ConvexUploadClient());
 }
 
 class _BackgroundTokenInterceptor extends Interceptor {
