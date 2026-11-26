@@ -12,8 +12,6 @@ import '../../l10n/generated/app_localizations.dart';
 import 'application/providers.dart';
 import 'data/gems_data.dart';
 import 'data/queue_repository.dart';
-import '../progress/data/progress_data.dart';
-import '../progress/widgets/level_progress_card.dart';
 import 'presentation/widgets/sync_status_chip.dart';
 import 'widgets/gems_leaderboard_card.dart';
 
@@ -61,88 +59,7 @@ class GemsScreen extends ConsumerWidget {
                 icon: const Icon(Icons.camera_alt_outlined),
                 label: Text(l10n.gemCaptureTitle),
               ),
-        body: Column(
-          children: [
-            const _GemProgressCard(),
-            const Expanded(
-              child: TabBarView(children: [_AllGemsTab(), _MyGemsTab()]),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Hidden Gems hosts the level/XP summary; the discover tab adds an improved
-/// compact leaderboard with a shortcut to the full passport leaderboard.
-class _GemProgressCard extends ConsumerWidget {
-  const _GemProgressCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final progress = ref.watch(progressProvider);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: progress.when(
-        loading: () => SizedBox(
-          height: Responsive.scaled(context, 170),
-          child: Center(
-            child: CircularProgressIndicator(
-              color: AppColors.purple,
-              strokeWidth: 2,
-            ),
-          ),
-        ),
-        error: (error, _) => _ProgressCardMessage(
-          message: errorText(error, l10n),
-          onRetry: () => ref.invalidate(progressProvider),
-          retryLabel: l10n.retry,
-        ),
-        data: (data) => LevelProgressCard(data: data),
-      ),
-    );
-  }
-}
-
-class _ProgressCardMessage extends StatelessWidget {
-  const _ProgressCardMessage({
-    required this.message,
-    required this.retryLabel,
-    required this.onRetry,
-  });
-
-  final String message;
-  final String retryLabel;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.creamLight,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.outline),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              message,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: AppColors.muted,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          TextButton(onPressed: onRetry, child: Text(retryLabel)),
-        ],
+        body: const TabBarView(children: [_AllGemsTab(), _MyGemsTab()]),
       ),
     );
   }

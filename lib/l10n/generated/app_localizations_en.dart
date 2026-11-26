@@ -111,6 +111,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInWithGoogle => 'Continue with Google';
 
   @override
+  String get signInWithFacebook => 'Continue with Facebook';
+
+  @override
   String get noAccount => 'New here?';
 
   @override

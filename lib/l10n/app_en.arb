@@ -32,6 +32,7 @@
   "phoneOptional": "Phone (optional)",
   "forgotPassword": "Forgot password?",
   "signInWithGoogle": "Continue with Google",
+  "signInWithFacebook": "Continue with Facebook",
   "noAccount": "New here?",
   "haveAccount": "Already have an account?",
   "or": "or",
