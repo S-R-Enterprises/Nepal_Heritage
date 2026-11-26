@@ -26,13 +26,60 @@ class FestivalCalendar extends StatefulWidget {
 
 class _FestivalCalendarState extends State<FestivalCalendar> {
   late DateTime _month;
+  late DateTime _today;
+  late List<String> _weekdayLabels;
+
+  // Built once per event-list change instead of scanning every event for all
+  // 28-31 visible cells on every rebuild (including every date tap).
+  final Map<DateTime, int> _eventCounts = <DateTime, int>{};
 
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
     _month = DateTime(now.year, now.month);
+    _today = DateTime(now.year, now.month, now.day);
+    _buildEventCounts();
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Recomputed only when dependencies (e.g. locale) change, not per frame.
+    final locale = Localizations.localeOf(context).toString();
+    _weekdayLabels = List.generate(
+      7,
+      (index) => DateFormat.E(locale).format(DateTime(2023, 1, 2 + index)),
+    );
+    _today = DateTime.now();
+  }
+
+  @override
+  void didUpdateWidget(FestivalCalendar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.events, widget.events)) {
+      _buildEventCounts();
+    }
+  }
+
+  void _buildEventCounts() {
+    _eventCounts.clear();
+    for (final event in widget.events) {
+      final start = event.startDate;
+      if (start == null) continue;
+      final end = event.endDate ?? start;
+      var day = DateTime(start.year, start.month, start.day);
+      final last = DateTime(end.year, end.month, end.day);
+      while (!day.isAfter(last)) {
+        final key = DateTime(day.year, day.month, day.day);
+        _eventCounts[key] = (_eventCounts[key] ?? 0) + 1;
+        day = DateTime(day.year, day.month, day.day + 1);
+      }
+    }
+  }
+
+  int _countOn(DateTime day) =>
+      _eventCounts[DateTime(day.year, day.month, day.day)] ?? 0;
 
   void _changeMonth(int delta) {
     setState(() {
@@ -40,32 +87,15 @@ class _FestivalCalendarState extends State<FestivalCalendar> {
     });
   }
 
-  List<HeritageEvent> _eventsOn(DateTime day) {
-    final normalized = DateTime(day.year, day.month, day.day);
-    return widget.events.where((event) {
-      final start = event.startDate;
-      final end = event.endDate ?? start;
-      if (start == null) return false;
-      final from = DateTime(start.year, start.month, start.day);
-      final to = DateTime(end!.year, end.month, end.day);
-      return !normalized.isBefore(from) && !normalized.isAfter(to);
-    }).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toString();
-    final today = DateTime.now();
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
     final leading = (DateTime(_month.year, _month.month, 1).weekday - 1) % 7;
-    final weekdays = List.generate(
-      7,
-      (index) => DateFormat.E(locale).format(DateTime(2023, 1, 2 + index)),
-    );
     final selected = widget.selectedDate;
-    final selectedCount = selected == null ? 0 : _eventsOn(selected).length;
+    final selectedCount = selected == null ? 0 : _countOn(selected);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -109,7 +139,10 @@ class _FestivalCalendarState extends State<FestivalCalendar> {
                 icon: const Icon(Icons.restore, size: 20),
                 onPressed: () {
                   final now = DateTime.now();
-                  setState(() => _month = DateTime(now.year, now.month));
+                  setState(() {
+                    _month = DateTime(now.year, now.month);
+                    _today = DateTime(now.year, now.month, now.day);
+                  });
                   widget.onDateSelected(null);
                 },
               ),
@@ -124,54 +157,56 @@ class _FestivalCalendarState extends State<FestivalCalendar> {
             ],
           ),
           const SizedBox(height: 8),
-          GridView.count(
-            crossAxisCount: 7,
+          GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1,
-            children: [
-              ...weekdays.map(
-                (label) => Center(
+            itemCount: 7 + leading + daysInMonth,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 7,
+              mainAxisSpacing: 0,
+              crossAxisSpacing: 0,
+              childAspectRatio: 1,
+            ),
+            itemBuilder: (context, index) {
+              if (index < 7) {
+                return Center(
                   child: Text(
-                    label,
+                    _weekdayLabels[index],
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: AppColors.muted,
                     ),
                   ),
+                );
+              }
+              final cell = index - 7;
+              if (cell < leading) return const SizedBox.shrink();
+
+              final day = cell - leading + 1;
+              final picked = DateTime(_month.year, _month.month, day);
+              return _DayCell(
+                day: day,
+                eventCount: _countOn(picked),
+                isToday:
+                    _today.year == _month.year &&
+                    _today.month == _month.month &&
+                    _today.day == day,
+                isSelected:
+                    selected != null &&
+                    selected.year == _month.year &&
+                    selected.month == _month.month &&
+                    selected.day == day,
+                onTap: () => widget.onDateSelected(
+                  selected != null &&
+                          selected.year == picked.year &&
+                          selected.month == picked.month &&
+                          selected.day == picked.day
+                      ? null
+                      : picked,
                 ),
-              ),
-              for (var index = 0; index < leading; index++)
-                const SizedBox.shrink(),
-              for (var day = 1; day <= daysInMonth; day++)
-                _DayCell(
-                  day: day,
-                  eventCount: _eventsOn(
-                    DateTime(_month.year, _month.month, day),
-                  ).length,
-                  isToday:
-                      today.year == _month.year &&
-                      today.month == _month.month &&
-                      today.day == day,
-                  isSelected:
-                      selected != null &&
-                      selected.year == _month.year &&
-                      selected.month == _month.month &&
-                      selected.day == day,
-                  onTap: () {
-                    final picked = DateTime(_month.year, _month.month, day);
-                    widget.onDateSelected(
-                      selected != null &&
-                              selected.year == picked.year &&
-                              selected.month == picked.month &&
-                              selected.day == picked.day
-                          ? null
-                          : picked,
-                    );
-                  },
-                ),
-            ],
+              );
+            },
           ),
           if (selected != null) ...[
             const SizedBox(height: 8),

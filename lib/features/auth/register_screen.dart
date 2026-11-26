@@ -8,6 +8,8 @@ import '../../l10n/generated/app_localizations.dart';
 import 'auth_errors.dart';
 import 'data/auth_controller.dart';
 
+final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
 const _countries = <({String code, String name})>[
   (code: 'NP', name: 'Nepal'),
   (code: 'IN', name: 'India'),
@@ -167,8 +169,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     validator: (value) {
                       final text = value?.trim() ?? '';
                       if (text.isEmpty) return l10n.emailRequired;
-                      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                          .hasMatch(text)) {
+                      if (!_emailPattern.hasMatch(text)) {
                         return l10n.emailInvalid;
                       }
                       return null;

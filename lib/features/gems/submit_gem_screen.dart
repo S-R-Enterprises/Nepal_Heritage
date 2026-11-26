@@ -276,6 +276,10 @@ class _SubmitGemScreenState extends ConsumerState<SubmitGemScreen> {
                             width: 110,
                             height: 110,
                             fit: BoxFit.cover,
+                            // Source bytes can be ~2000px; only a 110px
+                            // thumbnail is on screen.
+                            cacheWidth: 220,
+                            cacheHeight: 220,
                           ),
                         ),
                         Positioned(
