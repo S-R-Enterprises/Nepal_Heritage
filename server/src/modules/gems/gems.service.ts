@@ -277,8 +277,12 @@ export async function createIdempotentGem(
 
   if (fields.source !== 'manual') {
     assertCaptureTime(fields.capturedAt, now);
-    assertGemPhotoKeys(userId, clientUuid, fields.photoKeys);
-    await verifyUploadedPhotos(fields.photoKeys);
+    // Convex uploads arrive as public HTTPS URLs in fields.legacyPhotos.
+    // Old queued clients may still send S3 keys; those keep the S3 checks.
+    if (fields.photoKeys.length) {
+      assertGemPhotoKeys(userId, clientUuid, fields.photoKeys);
+      await verifyUploadedPhotos(fields.photoKeys);
+    }
   }
 
   const flags = computeGemFlags(fields, now);
@@ -311,15 +315,21 @@ export async function createIdempotentGem(
     // An existing gem keeps its editor-adjusted flags and review status.
     if (inserted === 0) return { id: row.id, status: row.status, created: false };
 
-    if (fields.photoKeys.length > 0) {
-      await tx.gemPhoto.createMany({
-        data: fields.photoKeys.map((key) => ({
-          gemId: row.id,
-          url: publicUrlFor(key),
-          storageKey: key,
-          status: 'incoming',
-        })),
-      });
+    const photoRows = [
+      ...fields.photoKeys.map((key) => ({
+        gemId: row.id,
+        url: publicUrlFor(key),
+        storageKey: key,
+        status: 'incoming',
+      })),
+      ...fields.legacyPhotos.map((url) => ({
+        gemId: row.id,
+        url,
+        status: 'ready',
+      })),
+    ];
+    if (photoRows.length > 0) {
+      await tx.gemPhoto.createMany({ data: photoRows });
     }
     await tx.gemStatusEvent.create({
       data: { gemId: row.id, fromStatus: null, toStatus: 'pending' },

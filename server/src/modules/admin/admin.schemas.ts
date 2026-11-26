@@ -81,6 +81,12 @@ export const adminEventQuery = z.object({
   q: z.string().trim().max(120).optional(),
 });
 
+export const adminSiteQuery = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  pageSize: z.coerce.number().int().positive().max(50).optional(),
+  q: z.string().trim().max(120).optional(),
+});
+
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 const latitude = z.coerce.number().min(-90).max(90);
 const longitude = z.coerce.number().min(-180).max(180);
@@ -94,6 +100,10 @@ const url = z.string().trim().url().max(500);
 const sitePhotoSchema = z.object({
   url,
   sortOrder: z.coerce.number().int().min(0).max(100).optional(),
+});
+
+export const replaceSitePhotosSchema = z.object({
+  photos: z.array(sitePhotoSchema).max(20),
 });
 
 const siteFields = {
@@ -274,6 +284,8 @@ export type AdminUserQueryInput = z.infer<typeof adminUserQuery>;
 export type AssignRoleInput = z.infer<typeof assignRoleSchema>;
 export type AdminHotelQueryInput = z.infer<typeof adminHotelQuery>;
 export type AdminEventQueryInput = z.infer<typeof adminEventQuery>;
+export type AdminSiteQueryInput = z.infer<typeof adminSiteQuery>;
+export type ReplaceSitePhotosInput = z.infer<typeof replaceSitePhotosSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type CreateEventDayInput = z.infer<typeof createEventDaySchema>;

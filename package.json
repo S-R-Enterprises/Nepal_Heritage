@@ -1,0 +1,14 @@
+{
+  "name": "nepal-heritage-convex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Convex file-storage functions for Nepal Heritage images",
+  "scripts": {
+    "convex:deploy": "convex deploy",
+    "convex:dev": "convex dev"
+  },
+  "devDependencies": {
+    "convex": "^1.51.0",
+    "typescript": "^5.9.3"
+  }
+}

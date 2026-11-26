@@ -106,6 +106,13 @@ class AdminHubScreen extends ConsumerWidget {
               onTap: () => context.push('/admin/hotels'),
             ),
             _AdminTile(
+              icon: Icons.account_balance_outlined,
+              color: AppColors.goldDeep,
+              title: l10n.adminSites,
+              subtitle: l10n.adminSitesSubtitle,
+              onTap: () => context.push('/admin/sites'),
+            ),
+            _AdminTile(
               icon: Icons.people_outline,
               color: AppColors.forestLight,
               title: l10n.adminUsers,
