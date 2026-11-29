@@ -1158,6 +1158,33 @@ class AppLocalizationsNe extends AppLocalizations {
   String get adminGemsSubtitle => 'आगन्तुक पेशकश समीक्षा गर्नुहोस्';
 
   @override
+  String get adminSites => 'सम्पदा स्थलहरू';
+
+  @override
+  String get adminSitesSubtitle => 'प्रत्येक स्थलको तस्बिर अपलोड गर्नुहोस्';
+
+  @override
+  String get adminSiteSearchHint => 'स्थल खोज्नुहोस्...';
+
+  @override
+  String get adminSiteNoSites => 'कुनै सम्पदा स्थल भेटिएन।';
+
+  @override
+  String get adminSiteAddPhoto => 'तस्बिर थप्नुहोस्';
+
+  @override
+  String get adminSitePhotos => 'तस्बिरहरू';
+
+  @override
+  String get adminSiteNoPhotos => 'अहिले कुनै तस्बिर छैन।';
+
+  @override
+  String get adminSitePhotoAdded => 'तस्बिर अपलोड भयो।';
+
+  @override
+  String get adminSitePhotoRemoved => 'तस्बिर हटाइयो।';
+
+  @override
   String get adminGemQueueEmpty => 'यो सूचीमा कुनै रत्न छैन।';
 
   @override

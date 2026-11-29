@@ -2210,6 +2210,60 @@ abstract class AppLocalizations {
   /// **'Review visitor submissions'**
   String get adminGemsSubtitle;
 
+  /// No description provided for @adminSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Heritage places'**
+  String get adminSites;
+
+  /// No description provided for @adminSitesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload photos for each place'**
+  String get adminSitesSubtitle;
+
+  /// No description provided for @adminSiteSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search places...'**
+  String get adminSiteSearchHint;
+
+  /// No description provided for @adminSiteNoSites.
+  ///
+  /// In en, this message translates to:
+  /// **'No heritage places found.'**
+  String get adminSiteNoSites;
+
+  /// No description provided for @adminSiteAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get adminSiteAddPhoto;
+
+  /// No description provided for @adminSitePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get adminSitePhotos;
+
+  /// No description provided for @adminSiteNoPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos yet.'**
+  String get adminSiteNoPhotos;
+
+  /// No description provided for @adminSitePhotoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo uploaded.'**
+  String get adminSitePhotoAdded;
+
+  /// No description provided for @adminSitePhotoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo removed.'**
+  String get adminSitePhotoRemoved;
+
   /// No description provided for @adminGemQueueEmpty.
   ///
   /// In en, this message translates to:

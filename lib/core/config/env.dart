@@ -11,6 +11,10 @@ abstract final class Env {
   static const googleWebClientId = String.fromEnvironment(
     'GOOGLE_WEB_CLIENT_ID',
   );
+  static const convexSiteUrl = String.fromEnvironment(
+    'CONVEX_SITE_URL',
+    defaultValue: 'https://grateful-opossum-376.ap-southeast-2.convex.site',
+  );
 
   static String get apiBaseUrl {
     if (_apiOverride.isNotEmpty) return _apiOverride;

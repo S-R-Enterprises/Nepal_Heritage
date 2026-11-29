@@ -127,8 +127,12 @@ export const createGemSchema = z
       if (!value.localUuid) {
         ctx.addIssue({ code: 'custom', path: ['localUuid'], message: 'Camera submissions need a localUuid.' });
       }
-      if (!value.photoKeys?.length) {
-        ctx.addIssue({ code: 'custom', path: ['photoKeys'], message: 'At least one photo key is required.' });
+      if (!value.photoKeys?.length && !value.photos?.length) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['photoKeys'],
+          message: 'At least one photo key or photo URL is required.',
+        });
       }
     }
 

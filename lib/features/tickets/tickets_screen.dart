@@ -36,6 +36,133 @@ class TicketsScreen extends ConsumerWidget {
         .where((ticket) => ticket.status == 'valid')
         .length;
 
+    // Bookings and sites are unbounded, so build only the rows on screen.
+    // Fixed headers/states use SliverToBoxAdapter and keep the same spacing.
+    final content = <Widget>[
+      SliverToBoxAdapter(
+        child: _BookingsHero(validTickets: validTickets, pending: pending.length),
+      ),
+      if (snapshot?.isOffline ?? false) ...[
+        const SliverToBoxAdapter(child: SizedBox(height: 10)),
+        SliverToBoxAdapter(child: _OfflineBanner(message: l10n.offlineBookings)),
+      ],
+      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+      if (bookings.isLoading && snapshot == null)
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 34),
+            child: LoadingState(),
+          ),
+        )
+      else if (bookings.hasError && snapshot == null)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: ErrorState(
+              message: errorText(bookings.error!, l10n),
+              retryLabel: l10n.retry,
+              onRetry: () => ref.invalidate(myBookingsProvider),
+            ),
+          ),
+        )
+      else if (bookingsList.isEmpty)
+        SliverToBoxAdapter(
+          child: EmptyState(
+            icon: Icons.confirmation_number_outlined,
+            title: l10n.noBookings,
+            body: l10n.noBookingsBody,
+            action: FilledButton.icon(
+              onPressed: () => context.push('/sites'),
+              icon: const Icon(Icons.account_balance_outlined, size: 18),
+              label: Text(l10n.bookTickets),
+            ),
+          ),
+        )
+      else ...[
+        if (pending.isNotEmpty) ...[
+          SliverToBoxAdapter(child: SectionHeader(title: l10n.statusAwaitingPayment)),
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+          SliverList.builder(
+            itemCount: pending.length,
+            itemBuilder: (context, index) {
+              final booking = pending[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _BookingCard(
+                  booking: booking,
+                  onTap: () => context.push('/bookings/${booking.id}/pay'),
+                ),
+              );
+            },
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        ],
+        if (paid.isNotEmpty) ...[
+          SliverToBoxAdapter(child: SectionHeader(title: l10n.yourTickets)),
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+          SliverList.builder(
+            itemCount: paid.length,
+            itemBuilder: (context, index) {
+              final booking = paid[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _BookingCard(
+                  booking: booking,
+                  onTap: booking.tickets.isEmpty
+                      ? null
+                      : () => _openFirstTicket(context, booking),
+                ),
+              );
+            },
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        ],
+        if (history.isNotEmpty) ...[
+          SliverToBoxAdapter(child: SectionHeader(title: l10n.bookingHistory)),
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+          SliverList.builder(
+            itemCount: history.length,
+            itemBuilder: (context, index) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _BookingCard(
+                booking: history[index],
+                compact: true,
+                onTap: null,
+              ),
+            ),
+          ),
+        ],
+      ],
+      const SliverToBoxAdapter(child: SizedBox(height: 18)),
+      SliverToBoxAdapter(child: SectionHeader(title: l10n.buyTickets)),
+      const SliverToBoxAdapter(child: SizedBox(height: 10)),
+      sites.when(
+        loading: () => const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 30),
+            child: LoadingState(),
+          ),
+        ),
+        error: (error, _) => SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: ErrorState(
+              message: errorText(error, l10n),
+              retryLabel: l10n.retry,
+              onRetry: () => ref.invalidate(sitesProvider),
+            ),
+          ),
+        ),
+        data: (items) => SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _TicketSiteTile(site: items[index]),
+          ),
+        ),
+      ),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.tickets),
@@ -53,109 +180,12 @@ class TicketsScreen extends ConsumerWidget {
           ref.invalidate(sitesProvider);
           await ref.read(myBookingsProvider.future);
         },
-        child: ListView(
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: [
-            _BookingsHero(validTickets: validTickets, pending: pending.length),
-            if (snapshot?.isOffline ?? false) ...[
-              const SizedBox(height: 10),
-              _OfflineBanner(message: l10n.offlineBookings),
-            ],
-            const SizedBox(height: 24),
-            if (bookings.isLoading && snapshot == null)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 34),
-                child: LoadingState(),
-              )
-            else if (bookings.hasError && snapshot == null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: ErrorState(
-                  message: errorText(bookings.error!, l10n),
-                  retryLabel: l10n.retry,
-                  onRetry: () => ref.invalidate(myBookingsProvider),
-                ),
-              )
-            else if (bookingsList.isEmpty)
-              EmptyState(
-                icon: Icons.confirmation_number_outlined,
-                title: l10n.noBookings,
-                body: l10n.noBookingsBody,
-                action: FilledButton.icon(
-                  onPressed: () => context.push('/sites'),
-                  icon: const Icon(Icons.account_balance_outlined, size: 18),
-                  label: Text(l10n.bookTickets),
-                ),
-              )
-            else ...[
-              if (pending.isNotEmpty) ...[
-                SectionHeader(title: l10n.statusAwaitingPayment),
-                const SizedBox(height: 8),
-                for (final booking in pending)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _BookingCard(
-                      booking: booking,
-                      onTap: () => context.push('/bookings/${booking.id}/pay'),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-              ],
-              if (paid.isNotEmpty) ...[
-                SectionHeader(title: l10n.yourTickets),
-                const SizedBox(height: 8),
-                for (final booking in paid)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _BookingCard(
-                      booking: booking,
-                      onTap: booking.tickets.isEmpty
-                          ? null
-                          : () => _openFirstTicket(context, booking),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-              ],
-              if (history.isNotEmpty) ...[
-                SectionHeader(title: l10n.bookingHistory),
-                const SizedBox(height: 8),
-                for (final booking in history)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _BookingCard(
-                      booking: booking,
-                      compact: true,
-                      onTap: null,
-                    ),
-                  ),
-              ],
-            ],
-            const SizedBox(height: 18),
-            SectionHeader(title: l10n.buyTickets),
-            const SizedBox(height: 10),
-            sites.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 30),
-                child: LoadingState(),
-              ),
-              error: (error, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: ErrorState(
-                  message: errorText(error, l10n),
-                  retryLabel: l10n.retry,
-                  onRetry: () => ref.invalidate(sitesProvider),
-                ),
-              ),
-              data: (items) => Column(
-                children: [
-                  for (final site in items)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _TicketSiteTile(site: site),
-                    ),
-                ],
-              ),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              sliver: SliverMainAxisGroup(slivers: content),
             ),
           ],
         ),
