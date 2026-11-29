@@ -1,11 +1,12 @@
 import { logger } from '../common/utils/logger';
 import { env } from '../config/env';
 import { expireStaleBookings } from '../modules/bookings/bookings.service';
-import { processIncomingGemPhotos } from './processGem';
+import { deleteExpiredGemArchives, processIncomingGemPhotos } from './processGem';
 import { runDailyReconciliation } from './reconcile.job';
 
 const INTERVAL_MS = 60_000;
 const RECONCILE_CHECK_MS = 30 * 60_000;
+const ARCHIVE_CLEANUP_MS = 60 * 60_000;
 
 async function processGemPhotos() {
   try {
@@ -13,6 +14,15 @@ async function processGemPhotos() {
     if (ready > 0) logger.info({ ready }, 'Processed incoming gem photos');
   } catch (error) {
     logger.error({ err: error }, 'Failed to process gem photos');
+  }
+}
+
+async function cleanExpiredArchives() {
+  try {
+    const deleted = await deleteExpiredGemArchives();
+    if (deleted > 0) logger.info({ deleted }, 'Deleted expired gem photo archives');
+  } catch (error) {
+    logger.error({ err: error }, 'Failed to clean gem photo archives');
   }
 }
 
@@ -48,7 +58,7 @@ async function reconcileOnce() {
   }
 }
 
-/** Starts the hold-expiry, gem-photo and reconciliation jobs. Returns a stop function. */
+/** Starts hold-expiry, gem-photo, archive cleanup and reconciliation jobs. Returns a stop function. */
 export function startScheduler(): () => void {
   void expireHolds();
   const holdTimer = setInterval(() => void expireHolds(), INTERVAL_MS);
@@ -59,6 +69,10 @@ export function startScheduler(): () => void {
   const gemTimer = setInterval(() => void processGemPhotos(), env.GEM_PROCESS_INTERVAL_MS);
   gemTimer.unref();
 
+  void cleanExpiredArchives();
+  const archiveTimer = setInterval(() => void cleanExpiredArchives(), ARCHIVE_CLEANUP_MS);
+  archiveTimer.unref();
+
   const reconcileTimer = setInterval(() => void reconcileOnce(), RECONCILE_CHECK_MS);
   reconcileTimer.unref();
   const firstReconcile = setTimeout(() => void reconcileOnce(), 15_000);
@@ -67,6 +81,7 @@ export function startScheduler(): () => void {
   return () => {
     clearInterval(holdTimer);
     clearInterval(gemTimer);
+    clearInterval(archiveTimer);
     clearInterval(reconcileTimer);
     clearTimeout(firstReconcile);
   };

@@ -63,6 +63,7 @@ dependencies:
   flutter_image_compress: ^2.5.1
   uuid: ^4.6.0
   permission_handler: ^13.0.2
+  gal: ^3.0.1
 
 dev_dependencies:
   flutter_test:

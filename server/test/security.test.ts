@@ -145,6 +145,11 @@ describe('production environment guards', () => {
     PUBLIC_API_URL: 'https://api.nepalheritage.example/api/v1',
     CORS_ORIGINS: 'https://admin.nepalheritage.example',
     QR_HMAC_SECRET: 'a-production-secret-with-32-characters',
+    STORAGE_ENDPOINT: 'https://example.r2.cloudflarestorage.com',
+    STORAGE_BUCKET: 'nepal-heritage-test',
+    STORAGE_ACCESS_KEY: 'test-access-key',
+    STORAGE_SECRET_KEY: 'test-secret-key',
+    STORAGE_PUBLIC_BASE_URL: 'https://cdn.example.com',
   };
 
   it('accepts a complete mock-mode production config', () => {

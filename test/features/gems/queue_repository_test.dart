@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'package:nepal_heritage/features/gems/data/models/captured_fix.dart';
 import 'package:nepal_heritage/features/gems/data/queue_repository.dart';
@@ -84,6 +87,27 @@ void main() {
     expect(row.isSacred, isTrue);
     expect(row.note, 'A hidden place');
     expect(row.adjLat, 27.72);
+  });
+
+  test('markPending clears a previous failure so Send can retry immediately',
+      () async {
+    await draft('u1');
+    await (db.update(db.gemSubmissions)
+          ..where((t) => t.localUuid.equals('u1')))
+        .write(
+      GemSubmissionsCompanion(
+        attempts: const Value(4),
+        nextRetryAt: Value(DateTime.now().add(const Duration(hours: 1))),
+        lastError: const Value('HTTP 500'),
+      ),
+    );
+
+    await repo.markPending('u1');
+    final row = await repo.find('u1');
+    expect(row!.status, 'pending');
+    expect(row.attempts, 0);
+    expect(row.nextRetryAt, isNull);
+    expect(row.lastError, isNull);
   });
 
   test('claimDue is scoped to the owner and respects the limit', () async {
@@ -176,6 +200,39 @@ void main() {
     expect((await repo.find('u1'))!.serverStatus, 'published');
     expect((await repo.find('u2'))!.serverStatus, 'not_accepted');
     expect((await repo.find('u3'))!.serverStatus, 'in_review');
+  });
+
+  test('terminal editor decisions delete local JPEGs but keep the status row',
+      () async {
+    final directory = await Directory.systemTemp.createTemp('nepal_gems');
+    addTearDown(() async {
+      if (await directory.exists()) await directory.delete(recursive: true);
+    });
+    final fileRepo = QueueRepository(
+      db,
+      storageDirectory: () async => directory,
+    );
+    await fileRepo.createDraft(
+      localUuid: 'terminal',
+      ownerUid: 'uid-1',
+      photoRelPath: 'gems/terminal/photo_1.jpg',
+      fix: fix,
+    );
+    final photo = File(
+      p.join(directory.path, 'gems', 'terminal', 'photo_1.jpg'),
+    );
+    await photo.parent.create(recursive: true);
+    await photo.writeAsBytes(const [1, 2, 3]);
+
+    await fileRepo.applyServerStatuses([
+      {'localUuid': 'terminal', 'status': 'approved', 'id': '31'},
+    ]);
+
+    expect(await photo.exists(), isFalse);
+    final row = (await fileRepo.find('terminal'))!;
+    expect(row.status, 'draft');
+    expect(row.serverStatus, 'published');
+    expect(row.serverId, '31');
   });
 
   test('watchAll only streams rows for the given owner', () async {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart' as latlong;
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
@@ -31,16 +33,25 @@ class _AdminGemsScreenState extends ConsumerState<AdminGemsScreen> {
 
   Future<void> _review(AdminGem gem, String decision) async {
     final l10n = AppLocalizations.of(context);
-    final note = await showDialog<String>(
+    final result = await showDialog<_ReviewFormResult>(
       context: context,
-      builder: (context) => _ReviewDialog(decision: decision),
+      builder: (context) => _ReviewDialog(gem: gem, decision: decision),
     );
-    if (note == null) return;
+    if (result == null) return;
 
     try {
-      await ref
-          .read(adminRepositoryProvider)
-          .reviewGem(gem.id, decision: decision, reviewNote: note);
+      await ref.read(adminRepositoryProvider).reviewGem(
+            gem.id,
+            decision: decision,
+            reviewNote: result.note,
+            name: result.name,
+            description: result.description,
+            category: result.category,
+            latitude: result.latitude,
+            longitude: result.longitude,
+            isSacred: result.isSacred,
+            clearFlags: result.clearFlags,
+          );
       ref.invalidate(adminGemsProvider(_filter));
       ref.invalidate(adminSummaryProvider);
       if (!mounted) return;
@@ -337,9 +348,32 @@ class _GemCard extends StatelessWidget {
   }
 }
 
-class _ReviewDialog extends StatefulWidget {
-  const _ReviewDialog({required this.decision});
+class _ReviewFormResult {
+  const _ReviewFormResult({
+    required this.note,
+    required this.name,
+    required this.description,
+    required this.category,
+    required this.latitude,
+    required this.longitude,
+    required this.isSacred,
+    required this.clearFlags,
+  });
 
+  final String note;
+  final String name;
+  final String description;
+  final String category;
+  final double? latitude;
+  final double? longitude;
+  final bool isSacred;
+  final List<String> clearFlags;
+}
+
+class _ReviewDialog extends StatefulWidget {
+  const _ReviewDialog({required this.gem, required this.decision});
+
+  final AdminGem gem;
   final String decision;
 
   @override
@@ -347,13 +381,32 @@ class _ReviewDialog extends StatefulWidget {
 }
 
 class _ReviewDialogState extends State<_ReviewDialog> {
+  static const _categories = ['viewpoint', 'temple', 'eatery', 'trail', 'other'];
+
   final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _name =
+      TextEditingController(text: widget.gem.name);
+  late final TextEditingController _description =
+      TextEditingController(text: widget.gem.description);
+  late latlong.LatLng _pin = latlong.LatLng(
+    widget.gem.latitude ?? 27.7172,
+    widget.gem.longitude ?? 85.3240,
+  );
+  final Set<String> _clearedFlags = <String>{};
   final _note = TextEditingController();
+  late String _category = _categories.contains(widget.gem.category)
+      ? widget.gem.category
+      : 'other';
+  late bool _isSacred =
+      widget.gem.isSacred || widget.gem.flags.contains('sacred_or_private');
 
   bool get _requireNote => widget.decision != 'approved';
+  bool get _requireDetails => widget.decision == 'approved';
 
   @override
   void dispose() {
+    _name.dispose();
+    _description.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -361,6 +414,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     return AlertDialog(
       title: Text(switch (widget.decision) {
         'approved' => l10n.adminGemApprove,
@@ -368,33 +422,139 @@ class _ReviewDialogState extends State<_ReviewDialog> {
         _ => l10n.adminGemNeedsChanges,
       }),
       content: SizedBox(
-        width: Responsive.dialogWidth(context, 440),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.adminGemReviewBody,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _note,
-                minLines: 2,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  labelText: l10n.adminGemReviewNote,
-                  helperText: _requireNote
-                      ? l10n.adminGemReviewNoteRequired
-                      : l10n.adminGemReviewNoteHint,
+        width: Responsive.dialogWidth(context, 520),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.editorDetailsHint,
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
-                validator: (value) =>
-                    _requireNote && (value ?? '').trim().length < 3
-                    ? l10n.adminGemReviewNoteRequired
-                    : null,
-              ),
-            ],
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _name,
+                  decoration: InputDecoration(labelText: l10n.editorPlaceName),
+                  validator: (value) => _requireDetails && (value ?? '').trim().isEmpty
+                      ? l10n.editorDetailsRequired
+                      : null,
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: _category,
+                  decoration: InputDecoration(labelText: l10n.category),
+                  items: [
+                    for (final category in _categories)
+                      DropdownMenuItem(value: category, child: Text(category)),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _category = value);
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _description,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: InputDecoration(labelText: l10n.editorDescription),
+                ),
+                const SizedBox(height: 8),
+                Text(l10n.adjustPinHint, style: theme.textTheme.bodySmall),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 200,
+                    child: FlutterMap(
+                      options: MapOptions(
+                        initialCenter: _pin,
+                        initialZoom: 17,
+                        onTap: (_, position) {
+                          if (mounted) setState(() => _pin = position);
+                        },
+                      ),
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.nepalheritage.app',
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: _pin,
+                              width: 40,
+                              height: 40,
+                              child: const Icon(
+                                Icons.pin_drop,
+                                color: AppColors.goldBright,
+                                size: 36,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${l10n.latitude}: ${_pin.latitude.toStringAsFixed(6)}   '
+                  '${l10n.longitude}: ${_pin.longitude.toStringAsFixed(6)}',
+                  style: theme.textTheme.bodySmall,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.sacredPrivate),
+                  subtitle: Text(l10n.sacredPrivateHint),
+                  value: _isSacred,
+                  onChanged: (value) => setState(() => _isSacred = value),
+                ),
+                if (widget.gem.flags.isNotEmpty) ...[
+                  Text(l10n.editorClearFlags, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final flag in widget.gem.flags)
+                        FilterChip(
+                          label: Text(flag.replaceAll('_', ' ')),
+                          selected: _clearedFlags.contains(flag),
+                          onSelected: (selected) => setState(() {
+                            if (selected) {
+                              _clearedFlags.add(flag);
+                            } else {
+                              _clearedFlags.remove(flag);
+                            }
+                            if (flag == 'sacred_or_private' && selected) {
+                              _isSacred = false;
+                            }
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _note,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    labelText: l10n.adminGemReviewNote,
+                    helperText: _requireNote
+                        ? l10n.adminGemReviewNoteRequired
+                        : l10n.adminGemReviewNoteHint,
+                  ),
+                  validator: (value) =>
+                      _requireNote && (value ?? '').trim().length < 3
+                          ? l10n.adminGemReviewNoteRequired
+                          : null,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -406,7 +566,18 @@ class _ReviewDialogState extends State<_ReviewDialog> {
         FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
-            Navigator.of(context).pop(_note.text.trim());
+            Navigator.of(context).pop(
+              _ReviewFormResult(
+                note: _note.text.trim(),
+                name: _name.text.trim(),
+                description: _description.text.trim(),
+                category: _category,
+                latitude: _pin.latitude,
+                longitude: _pin.longitude,
+                isSacred: _isSacred,
+                clearFlags: _clearedFlags.toList(),
+              ),
+            );
           },
           child: Text(l10n.adminConfirmDecision),
         ),

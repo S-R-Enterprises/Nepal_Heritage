@@ -51,7 +51,7 @@ the data-safety answers in sync with `docs/legal/PRIVACY.md`.
 | Question | Answer |
 | --- | --- |
 | Does the app collect or share user data? | Yes |
-| Data types collected | Name, email, phone (optional), country, approximate location (optional), photos, app interactions, device or other IDs |
+| Data types collected | Name, email, phone (optional), country, approximate and precise location (optional), photos, app interactions, device or other IDs |
 | Data shared with third parties | Name/ticket status with site operators; booking reference and amount with payment gateways; crash/log data with infrastructure providers |
 | Is data encrypted in transit? | Yes (HTTPS) |
 | Can users request deletion? | Yes, in-app and by email |

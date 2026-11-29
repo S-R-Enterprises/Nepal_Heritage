@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
 import { isProduction } from '../../config/env';
 import { AppError } from '../errors/AppError';
-import { logger } from '../utils/logger';
+import { logger, safeLogPath } from '../utils/logger';
 
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   if (error instanceof AppError) {
@@ -43,7 +43,10 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     }
   }
 
-  logger.error({ err: error, path: req.originalUrl, method: req.method }, 'Unhandled error');
+  logger.error(
+    { err: error, path: safeLogPath(req.originalUrl), method: req.method },
+    'Unhandled error',
+  );
 
   res.status(500).json({
     error: {

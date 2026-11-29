@@ -374,10 +374,16 @@ model GemPhoto {
   bytes        Int?
   sha256       String?  @db.Char(64)
 
+  // The original is moved out of the private incoming prefix after the clean
+  // copy is published, then deleted after the retention window.
+  archivedKey  String?  @map("archived_key") @db.VarChar(500)
+  archivedAt   DateTime? @map("archived_at")
+
   gem Gem @relation(fields: [gemId], references: [id], onDelete: Cascade)
 
   @@index([gemId])
   @@index([status], name: "gem_photos_status_idx")
+  @@index([archivedAt], name: "gem_photos_archived_at_idx")
   @@map("gem_photos")
 }
 

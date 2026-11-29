@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:nepal_heritage/core/network/api_exception.dart';
 import 'package:nepal_heritage/features/gems/data/gems_api.dart';
 import 'package:nepal_heritage/features/gems/data/queue_repository.dart';
 import 'package:nepal_heritage/features/gems/data/sync_service.dart';
@@ -266,5 +267,23 @@ void main() {
     ];
     await build().refreshStatuses();
     expect(queue.appliedStatuses, api.mineItems);
+  });
+
+  test('describeSyncError exposes the code and validation field', () {
+    final error = ApiException(
+      code: 'VALIDATION_ERROR',
+      message: 'Check the request and try again.',
+      statusCode: 400,
+      details: {
+        'fieldErrors': {
+          'latitude': ['outside_nepal'],
+        },
+      },
+    );
+
+    expect(
+      describeSyncError(error),
+      'VALIDATION_ERROR: latitude outside_nepal',
+    );
   });
 }

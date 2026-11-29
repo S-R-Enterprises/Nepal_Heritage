@@ -8,7 +8,7 @@ import { authenticate } from './common/middleware/authenticate';
 import { apiRateLimit } from './common/middleware/rateLimit';
 import { errorHandler } from './common/middleware/errorHandler';
 import { notFoundHandler } from './common/middleware/notFoundHandler';
-import { logger } from './common/utils/logger';
+import { logger, safeLogPath } from './common/utils/logger';
 import { authRoutes } from './modules/auth/auth.routes';
 import { usersRoutes } from './modules/users/users.routes';
 import { homeRoutes } from './modules/home/home.routes';
@@ -81,6 +81,13 @@ app.use(
     logger,
     autoLogging: {
       ignore: (req) => req.url === '/api/v1/health',
+    },
+    // Log a pathname plus gem id, never a raw query string with coordinates.
+    serializers: {
+      req: (req) => ({
+        method: req.method,
+        url: safeLogPath(req.url),
+      }),
     },
   }),
 );

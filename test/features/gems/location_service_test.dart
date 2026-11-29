@@ -28,6 +28,7 @@ class FakeFacade implements GeolocatorFacade {
       StreamController<Position>.broadcast();
   bool openedAppSettings = false;
   bool openedLocationSettings = false;
+  int permissionRequests = 0;
 
   @override
   Future<bool> isLocationServiceEnabled() async => serviceEnabled;
@@ -36,7 +37,10 @@ class FakeFacade implements GeolocatorFacade {
   Future<LocationPermission> checkPermission() async => permission;
 
   @override
-  Future<LocationPermission> requestPermission() async => permission;
+  Future<LocationPermission> requestPermission() async {
+    permissionRequests++;
+    return permission;
+  }
 
   @override
   Stream<Position> positionStream(LocationSettings settings) => positions.stream;
@@ -119,6 +123,26 @@ void main() {
   test('carries the mocked flag through to the captured fix', () async {
     await emit(fixAt(now, 8, isMocked: true));
     expect(service.snapshotForShutter()!.isMocked, isTrue);
+  });
+
+  test('checkStatus never shows a system dialog', () async {
+    facade.permission = LocationPermission.denied;
+    expect(await service.checkStatus(), LocationStatus.denied);
+    expect(facade.permissionRequests, 0);
+
+    facade.serviceEnabled = false;
+    expect(await service.checkStatus(), LocationStatus.serviceOff);
+    expect(facade.permissionRequests, 0);
+  });
+
+  test('requestPermission is explicit and re-reads the final status', () async {
+    facade.permission = LocationPermission.denied;
+    expect(await service.requestPermission(), LocationStatus.denied);
+    expect(facade.permissionRequests, 1);
+
+    facade.permission = LocationPermission.whileInUse;
+    expect(await service.requestPermission(), LocationStatus.ready);
+    expect(facade.permissionRequests, 2);
   });
 
   test('ensurePermission reports service off, denial and readiness', () async {

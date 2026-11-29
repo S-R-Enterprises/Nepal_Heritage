@@ -36,7 +36,7 @@ Future<void> initBackgroundSync() async {
   );
 }
 
-/// Call right after the user taps Save on the details form.
+/// Call right after the user taps Send to Hidden Gems.
 Future<void> scheduleGemSyncNow() async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
   await Workmanager().registerOneOffTask(

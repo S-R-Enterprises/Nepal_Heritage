@@ -30,6 +30,24 @@ services:
         sync: false
       - key: FIREBASE_PROJECT_ID
         value: nepal-herotage
+      # Private bucket for gems/incoming and a public CDN/base URL that serves
+      # only gems/processed. Set these in the Render dashboard; never commit keys.
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ACCESS_KEY
+        sync: false
+      - key: STORAGE_SECRET_KEY
+        sync: false
+      - key: STORAGE_PUBLIC_BASE_URL
+        sync: false
+      - key: GEM_ARCHIVE_RETENTION_DAYS
+        value: "30"
+      - key: GEM_PROCESS_INTERVAL_MS
+        value: "60000"
+      # Set GEM_GEOCODE_URL_TEMPLATE in the dashboard only if the chosen provider's
+      # licence permits storing reverse-geocoded place names.
       - key: PUBLIC_API_URL
         value: https://nepal-heritage-p9q9.onrender.com/api/v1
       - key: CORS_ORIGINS

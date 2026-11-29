@@ -7,6 +7,7 @@ import { makeGemUploadSlots } from '../uploads/uploads.service';
 import {
   createGem,
   createIdempotentGem,
+  deleteOwnPendingGem,
   getGem,
   listGems,
   mineGems,
@@ -67,4 +68,14 @@ export const mineGemList = asyncHandler(async (req: Request, res: Response) => {
 export const myGemList = asyncHandler(async (req: Request, res: Response) => {
   const user = requireUser(req);
   res.json({ data: await myGems(user.id) });
+});
+
+/** DELETE /gems/:id: withdraw a gem that is still awaiting review. */
+export const withdrawGem = asyncHandler(async (req: Request, res: Response) => {
+  const user = requireUser(req);
+  const result = await deleteOwnPendingGem(
+    user,
+    req.params.id as unknown as bigint,
+  );
+  res.json({ data: result, ...result });
 });

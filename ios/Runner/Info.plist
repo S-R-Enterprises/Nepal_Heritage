@@ -65,6 +65,8 @@
 	<string>The camera photographs hidden gems and scans ticket QR codes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select a photo to include with your hidden gem submission.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>We save the photos you choose to keep to your gallery.</string>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

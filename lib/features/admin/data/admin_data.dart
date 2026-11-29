@@ -45,6 +45,10 @@ class AdminGem {
     this.isMocked = false,
     this.isSacred = false,
     this.source,
+    this.latitude,
+    this.longitude,
+    this.originalLatitude,
+    this.originalLongitude,
     this.pinMovedM,
   });
 
@@ -66,6 +70,10 @@ class AdminGem {
   final bool isMocked;
   final bool isSacred;
   final String? source;
+  final double? latitude;
+  final double? longitude;
+  final double? originalLatitude;
+  final double? originalLongitude;
   final double? pinMovedM;
 
   String? get coverUrl => photoUrls.isEmpty ? null : photoUrls.first;
@@ -94,6 +102,10 @@ class AdminGem {
     isMocked: asBool(json['isMocked']),
     isSacred: asBool(json['isSacred']),
     source: json['source']?.toString(),
+    latitude: asDoubleOrNull(json['latitude']),
+    longitude: asDoubleOrNull(json['longitude']),
+    originalLatitude: asDoubleOrNull(json['originalLatitude']),
+    originalLongitude: asDoubleOrNull(json['originalLongitude']),
     pinMovedM: asDoubleOrNull(json['pinMovedM']),
   );
 }
@@ -438,13 +450,28 @@ class AdminRepository {
     int gemId, {
     required String decision,
     String? reviewNote,
+    String? name,
+    String? description,
+    String? category,
+    double? latitude,
+    double? longitude,
+    bool? isSacred,
+    List<String>? clearFlags,
   }) async {
     final response = asMap(
       await _api.patch(
         '/admin/gems/$gemId',
         body: {
           'decision': decision,
-          if (reviewNote != null && reviewNote.isNotEmpty) 'reviewNote': reviewNote,
+          ?reviewNote: reviewNote.trim().isEmpty ? null : reviewNote,
+          ?name: name.trim().isEmpty ? null : name,
+          ?description: description,
+          ?category: category.trim().isEmpty ? null : category,
+          ?latitude: latitude,
+          ?longitude: longitude,
+          ?isSacred: isSacred,
+          if (clearFlags != null && clearFlags.isNotEmpty)
+            'clearFlags': clearFlags,
         },
       ),
     );

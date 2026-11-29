@@ -10,6 +10,7 @@ vi.mock('../src/modules/uploads/uploads.service', () => ({
   checkGemPhoto: vi.fn(),
   isStorageConfigured: vi.fn(() => false),
   publicUrlFor: vi.fn((key: string) => key),
+  privatePhotoUrlFor: vi.fn((key: string) => `private://${key}`),
   makeGemUploadSlots: vi.fn(),
 }));
 
@@ -170,7 +171,14 @@ describe('createIdempotentGem', () => {
     expect(result).toEqual({ id: 42n, status: 'pending', created: true });
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
     expect(tx.gemPhoto.createMany).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ gemId: 42n, storageKey: KEY, status: 'incoming' })],
+      data: [
+        expect.objectContaining({
+          gemId: 42n,
+          storageKey: KEY,
+          status: 'incoming',
+          url: `private://${KEY}`,
+        }),
+      ],
     });
     expect(tx.gemStatusEvent.create).toHaveBeenCalledTimes(1);
   });

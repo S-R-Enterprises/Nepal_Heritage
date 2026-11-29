@@ -1,5 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
+import sharp from 'sharp';
 import { env } from '../config/env';
 import { logger } from '../common/utils/logger';
 import { prisma } from '../db/prisma';
@@ -11,45 +18,133 @@ import {
   publicUrlFor,
 } from '../modules/uploads/uploads.service';
 
+export const PROCESSED_GEM_MAX_DIMENSION = 1600;
+const PROCESSED_GEM_QUALITY = 82;
+
+export interface ProcessedGemPhoto {
+  bytes: Buffer;
+  width: number;
+  height: number;
+  sha256: string;
+}
+
 /**
- * Reads basic JPEG dimensions without a decoder dependency. Returns null for
- * anything that is not a baseline/progressive SOF-tagged JPEG.
+ * Decode, auto-orient and re-encode an incoming photo. Sharp drops EXIF and
+ * other metadata by default, so location/device details never reach the public
+ * copy even if a client uploaded them.
  */
-export function parseJpegDimensions(bytes: Buffer): { width: number; height: number } | null {
-  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
-    return null;
+export async function buildProcessedGemPhoto(input: Buffer): Promise<ProcessedGemPhoto> {
+  const processed = await sharp(input, { failOn: 'error', limitInputPixels: 50_000_000 })
+    .rotate()
+    .resize(PROCESSED_GEM_MAX_DIMENSION, PROCESSED_GEM_MAX_DIMENSION, {
+      fit: 'inside',
+      withoutEnlargement: true,
+    })
+    .jpeg({ quality: PROCESSED_GEM_QUALITY, mozjpeg: true })
+    .toBuffer({ resolveWithObject: true });
+
+  if (!processed.info.width || !processed.info.height) {
+    throw new Error('photo_not_decodable');
   }
-  let offset = 2;
-  while (offset + 9 < bytes.length) {
-    if (bytes[offset] !== 0xff) {
-      offset += 1;
-      continue;
-    }
-    let marker = bytes[offset + 1];
-    while (marker === 0xff) {
-      offset += 1;
-      marker = bytes[offset + 1];
-    }
-    if (marker === 0xd8 || marker === 0x01) {
-      offset += 2;
-      continue;
-    }
-    if (marker === 0xd9 || marker === 0xda) break;
-    if (marker === undefined) return null;
-    const length = bytes.readUInt16BE(offset + 2);
-    if (length < 2) break;
-    const isSof =
-      marker >= 0xc0 &&
-      marker <= 0xcf &&
-      marker !== 0xc4 &&
-      marker !== 0xc8 &&
-      marker !== 0xcc;
-    if (isSof) {
-      return { height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7) };
-    }
-    offset += 2 + length;
+
+  return {
+    bytes: processed.data,
+    width: processed.info.width,
+    height: processed.info.height,
+    sha256: createHash('sha256').update(processed.data).digest('hex'),
+  };
+}
+
+/**
+ * Move the private original out of gems/incoming/ after the clean copy is
+ * ready. A failure here is logged but never blocks the submission: the file
+ * remains in a private prefix either way.
+ */
+async function archiveIncomingOriginal(
+  photoId: bigint,
+  gemId: bigint,
+  incomingKey: string,
+): Promise<void> {
+  try {
+    const client = getStorageClient();
+    const bucket = env.STORAGE_BUCKET!;
+    const archiveKey = `gems/archive/${gemId.toString()}/${photoId.toString()}-${randomUUID()}.jpg`;
+    await client.send(
+      new CopyObjectCommand({
+        Bucket: bucket,
+        CopySource: `${bucket}/${incomingKey}`,
+        Key: archiveKey,
+        MetadataDirective: 'COPY',
+      }),
+    );
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: incomingKey }));
+    await prisma.gemPhoto.update({
+      where: { id: photoId },
+      data: { archivedKey: archiveKey, archivedAt: new Date() },
+    });
+  } catch (error) {
+    logger.warn(
+      { err: error, photoId: photoId.toString(), gemId: gemId.toString() },
+      'Could not archive incoming gem photo',
+    );
   }
-  return null;
+}
+
+/** Best-effort reverse geocoding; provider failures must not block processing. */
+export async function fillGemLocationNames(
+  gemId: bigint,
+  latitude: number,
+  longitude: number,
+): Promise<void> {
+  const template = env.GEM_GEOCODE_URL_TEMPLATE;
+  if (!template) return;
+  try {
+    const gem = await prisma.gem.findUnique({
+      where: { id: gemId },
+      select: { municipality: true, addressText: true },
+    });
+    if (!gem || (gem.municipality && gem.addressText)) return;
+
+    const url = template
+      .replace('{lat}', encodeURIComponent(latitude.toString()))
+      .replace('{lon}', encodeURIComponent(longitude.toString()));
+    const response = await fetch(url, {
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': env.GEM_GEOCODE_USER_AGENT,
+      },
+      signal: AbortSignal.timeout(4_000),
+    });
+    if (!response.ok) return;
+    const payload = (await response.json()) as {
+      display_name?: unknown;
+      address?: Record<string, unknown>;
+    };
+    const address = payload.address ?? {};
+    const municipality = [
+      address.municipality,
+      address.city,
+      address.town,
+      address.village,
+      address.county,
+    ].find((value): value is string => typeof value === 'string' && value.trim().length > 0);
+    const addressText =
+      typeof payload.display_name === 'string' ? payload.display_name.slice(0, 300) : null;
+
+    if (!municipality && !addressText) return;
+    await prisma.gem.update({
+      where: { id: gemId },
+      data: {
+        ...(municipality ? { municipality: municipality.slice(0, 120) } : {}),
+        ...(addressText ? { addressText } : {}),
+      },
+    });
+  } catch (error) {
+    logger.warn(
+      { err: error, gemId: gemId.toString() },
+      'Reverse geocoding unavailable; leaving place names empty',
+    );
+  }
 }
 
 /** Adds near_duplicate/duplicate_of once, using the SQL radius function. */
@@ -109,19 +204,16 @@ async function processOne(photo: {
   const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
   if (!object.Body) throw new Error('photo_missing');
   const bytes = Buffer.from(await object.Body.transformToByteArray());
-  const dimensions = parseJpegDimensions(bytes);
-  if (!dimensions) throw new Error('photo_not_decodable');
+  const processed = await buildProcessedGemPhoto(bytes);
 
-  // TODO(sharp): strip EXIF, auto-orient and resize to <= 1600 px. Until that
-  // is available, copy the already-re-encoded phone JPEG to a public key and
-  // keep the original under gems/incoming/ for the editor audit trail.
-  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  // Publish only the cleaned copy under gems/processed/. The original is moved
+  // to a private archive and deleted after the retention window.
   const processedKey = `gems/processed/${photo.gemId.toString()}/${randomUUID()}.jpg`;
   await client.send(
     new PutObjectCommand({
       Bucket: bucket,
       Key: processedKey,
-      Body: bytes,
+      Body: processed.bytes,
       ContentType: GEM_PHOTO_CONTENT_TYPE,
     }),
   );
@@ -129,17 +221,27 @@ async function processOne(photo: {
     where: { id: photo.id },
     data: {
       status: 'ready',
-      width: dimensions.width,
-      height: dimensions.height,
-      bytes: bytes.length,
-      sha256,
+      width: processed.width,
+      height: processed.height,
+      bytes: processed.bytes.length,
+      sha256: processed.sha256,
       processedKey,
       url: publicUrlFor(processedKey),
     },
   });
 
-  // TODO(geocoding): fill gems.municipality / address_text from a provider
-  // whose licence permits storage. A failure must never block the submission.
+  await archiveIncomingOriginal(photo.id, photo.gemId, key);
+  const gem = await prisma.gem.findUnique({
+    where: { id: photo.gemId },
+    select: { latitude: true, longitude: true },
+  });
+  if (gem) {
+    await fillGemLocationNames(
+      photo.gemId,
+      Number(gem.latitude),
+      Number(gem.longitude),
+    );
+  }
 
   const remaining = await prisma.gemPhoto.count({
     where: { gemId: photo.gemId, status: 'incoming' },
@@ -180,4 +282,42 @@ export async function processIncomingGemPhotos(batchSize = 10): Promise<number> 
     }
   }
   return ready;
+}
+
+/** Deletes archived originals once the private retention window has passed. */
+export async function deleteExpiredGemArchives(now = new Date()): Promise<number> {
+  if (!isStorageConfigured()) return 0;
+  const cutoff = new Date(
+    now.getTime() - env.GEM_ARCHIVE_RETENTION_DAYS * 24 * 60 * 60_000,
+  );
+  const expired = await prisma.gemPhoto.findMany({
+    where: { archivedKey: { not: null }, archivedAt: { lt: cutoff } },
+    select: { id: true, archivedKey: true },
+  });
+  if (expired.length === 0) return 0;
+
+  const client = getStorageClient();
+  let deleted = 0;
+  for (const photo of expired) {
+    if (!photo.archivedKey) continue;
+    try {
+      await client.send(
+        new DeleteObjectCommand({
+          Bucket: env.STORAGE_BUCKET,
+          Key: photo.archivedKey,
+        }),
+      );
+      await prisma.gemPhoto.update({
+        where: { id: photo.id },
+        data: { archivedKey: null, archivedAt: null },
+      });
+      deleted += 1;
+    } catch (error) {
+      logger.warn(
+        { err: error, photoId: photo.id.toString() },
+        'Could not delete an expired gem archive',
+      );
+    }
+  }
+  return deleted;
 }

@@ -3,32 +3,42 @@
 Source: `Hidden Gems Camera, GPS and Offline Sync Implementation Guide.docx` (19 Nov 2026).
 Target: this repository (`Nepal_Heritage`) — Flutter app at `lib/`, Express/Prisma API at `server/`.
 
-> Status: **feature code implemented; static and unit verification complete** (19 Nov 2026).
-> All items in the file map below exist in `lib/` and `server/`.
+> Status: **camera-first flow implemented; static and unit verification complete** (29 Nov 2026).
+> The guide's typing-based submit/details/pin screens were intentionally removed: the photographer
+> only captures, previews, then chooses Send / Save to phone / discard. Editors fill in the details.
 >
-> Verified: `flutter analyze` clean, `flutter test` 28/28 pass, API `npm run typecheck` clean,
-> `npm test` 63/63 pass. `flutter build apk --debug` succeeds and produces
-> `build/app/outputs/flutter-apk/app-debug.apk`. `android/app/build.gradle.kts` uses
-> `compileSdk = 37` because `permission_handler_android` 13 requires it (targetSdk is unchanged).
+> Verified after the final edits: `flutter analyze` clean, `flutter test` 68/68 pass, API
+> `npm run typecheck` clean, `npm test` 134/134 pass. `flutter build apk --debug` succeeded earlier;
+> `android/app/build.gradle.kts` uses `compileSdk = 37` because `permission_handler_android` 13
+> requires it (targetSdk is unchanged).
 >
-> Guide gaps closed during verification: the weak-location option is now gated behind the 45 s
-> timer (scenario 7), sign-out warns about unsent gems (16), expired signed URLs are renewed and
-> retried (12), and the editor queue now shows capture flags/accuracy (`AdminGem` + `_GemCard`).
+> Guide gaps closed: EXIF-free capture, worker-side EXIF stripping/auto-orient/resize, private
+> `gems/incoming/` photos hidden from public URLs with short-lived editor reads, private original
+> archive with 30-day cleanup, best-effort reverse geocoding, redacted request logs, sensitive-pin
+> rounding, editor edits with `moved_pin_far` and `sacred_or_private` flags and clearable flags,
+> review gating/audit trail, owner withdrawal of pending gems, account-deletion cleanup, local JPEG
+> cleanup after a terminal decision, one-time background-tip, location prompt only in onboarding or
+> via the camera help card, and Save-to-gallery independent of Send.
 >
 > Not yet done: the 18 on-device scenarios, the migration against a production DB copy, and the
 > Render/R2 credential setup. None of this work is committed yet.
 
 ## 1. Goal
 
-Replace the current "Submit a gem" form (name, description, manual lat/lng, gallery upload) with a
-camera-first flow:
+Replace the old "Submit a gem" form (name, description, manual lat/lng, gallery upload) with the
+guide's no-typing flow:
 
-1. Open camera → GPS accuracy chip → shutter enabled at ≤ 30 m (or after a 45 s weak-signal escape).
-2. On shutter: save compressed photo + GPS fix to a local SQLite queue **before any network call**.
-3. Fill a short optional form (name, category, note, sacred/private, optional pin adjust), tap Save.
-4. Row becomes `pending`; foreground sync, connectivity change, or Workmanager uploads it.
-5. Photo goes straight to S3/R2 with a signed URL; gem creation is idempotent via `local_uuid`.
-6. Editor reviews in the existing admin queue; app shows the decision in "My submissions".
+1. Ask for location permission only in first-launch onboarding, or from the camera help card.
+2. Open camera → GPS accuracy chip → shutter enabled at ≤ 30 m (or after a 45 s weak-signal escape,
+   capped at the API's 100 m maximum). Camera boot calls `checkStatus()` only.
+3. Shutter writes a temporary EXIF-free JPEG to cache. It is **not** queued.
+4. Preview offers **Send to Hidden Gems**, **Save to phone** and discard. Send copies the shot into
+   app storage, queues it as `pending` and triggers sync; Save uses the gallery independently.
+5. The worker uploads to private `gems/incoming/`, then cleans/resizes and publishes only the
+   `ready` copy. Creation is idempotent via `(submitted_by, client_uuid)`.
+6. An editor fills in name/category/description, the sacred/private switch and the final pin.
+   The server records `moved_pin_far` (> 500 m) and `sacred_or_private`, gates approval on photos
+   being `ready`, and shows the decision in "My submissions".
 
 **Acceptance criteria (from the guide):** airplane-mode capture saved < 2 s and survives restart;
 automatic upload when connectivity returns; retry/double-tap/drop never creates duplicate gems; editor
@@ -40,7 +50,7 @@ sees photo, coordinates, accuracy and suspicion flags.
 
 | Area | What exists now | What must change |
 |---|---|---|
-| Submit screen | `lib/features/gems/submit_gem_screen.dart`: name ≥3, description ≥20, manual lat/lng, gallery via `image_picker`, direct upload then `POST /gems` | Replace with camera capture flow; optional manual fallback decision below |
+| Submit screen | `lib/features/gems/submit_gem_screen.dart`: name ≥3, description ≥20, manual lat/lng, gallery via `image_picker`, direct upload then `POST /gems` | Deleted; replaced by camera → preview → Send/Save/discard. Editors fill in details. |
 | My submissions | `lib/features/gems/gems_screen.dart` `_MyGemsTab` reads `GET /me/gems` (online only) | Read local Drift DB with status chips; merge server decision on sync |
 | State | Riverpod 3, `go_router` 18 | Use existing stack; add providers, no new state package |
 | Network | `lib/core/network/api_client.dart`: Dio + Firebase ID token interceptor, `/api/v1` base | Add 2 min send timeout for signed PUT, raw Dio for PUT, keep auth interceptor |
@@ -65,18 +75,27 @@ sees photo, coordinates, accuracy and suspicion flags.
 3. **Categories:** current enum is `viewpoint, temple, eatery, trail, other`; the guide uses
    `viewpoint, temple, trail, food, craft, other`. Recommendation: keep `eatery` for compatibility and
    add `food`/`craft` only if the editor/admin UI is updated in the same change.
-4. **Manual fallback:** keep `submit_gem_screen.dart` as an online-only "Enter manually" path
-   (`source = manual`) or delete it. Recommendation: keep it as a fallback, hidden behind a link.
+4. **Manual fallback:** deleted intentionally. Guide `(1)` says the photographer types nothing;
+   `submit_gem_screen.dart`, `gem_details_form.dart` and `adjust_pin_screen.dart` were removed.
 5. **Job runner:** guide proposes `pg-boss` + separate Render background worker. This repo already has
    an in-process scheduler. Recommendation: add a DB-backed `process-gem` job to the existing scheduler
    first (no new infra); switch to pg-boss only if processing must survive web restarts independently.
-6. **Offline pin adjust:** no offline map tiles are bundled. Recommendation: show a plain grid with the
-   fix offline, and enable `flutter_map` drag-pin adjust only when online (guide's v1 suggestion).
+6. **Pin adjust:** moved to the editor. The photographer never edits the pin offline; the Flutter
+   admin review dialog moves it and the server flags a > 500 m shift as `moved_pin_far`.
 7. **Storage:** reuse existing `STORAGE_*` S3-compatible env vars. Incoming photos go to a **private**
    prefix `gems/incoming/<uid>/<localUuid>/`, processed public copies to `gems/processed/<gemId>/`.
    Signed PUTs: 15 min, `image/jpeg` only, size checked server-side with `HeadObject` (≤ 6 MB).
 8. **XP:** already awarded on admin approval. Extend the rule so `mocked_location` / `near_duplicate`
    gems do **not** award XP until an editor clears the flag on approval.
+9. **Private originals:** incoming rows store a `private://` marker in `gem_photos.url`; the public
+   mapper emits only `ready` photos, and editors receive short-lived signed GET URLs. After publishing
+   the clean copy, the original moves to `gems/archive/` and is deleted after 30 days.
+10. **Logging:** paths are logged with the gem id but without query strings, coordinates or object keys.
+11. **Withdrawal:** owners may `DELETE /gems/:id` only while `pending`; decided gems stay for audit.
+    Account deletion removes submitted gems, photo rows and their storage objects.
+12. **Local cleanup:** the app deletes queued JPEGs when sync reports `approved`/`rejected`; the status
+    row stays so "My submissions" still shows the editor decision. A one-time tip explains background
+    sync after the first successful Send.
 
 ## 4. File-by-file implementation map
 
@@ -87,20 +106,23 @@ sees photo, coordinates, accuracy and suspicion flags.
 - `lib/features/gems/data/location_service.dart` — permission handling, best-fix stream (last 10 s), 30 m gate, 20 s stale rule, 45 s weak override.
 - `lib/features/gems/data/local/app_database.dart` (+ generated `.g.dart`) — Drift tables `gem_submissions`, `gem_photos_local` per guide §5.
 - `lib/features/gems/data/local/database_provider.dart` — single shared opener, `gems.sqlite`, WAL mode, usable from background isolate.
-- `lib/features/gems/data/queue_repository.dart` — `createDraft`, `saveDetails`, `claimDue`, `markSent/Failed/Rejected`, `photosFor`, `setUploadedKey`, `watchAll`.
+- `lib/features/gems/data/queue_repository.dart` — `createDraft`, `markPending`, `claimDue`, `markSent/Failed/Rejected`, `photosFor`, `setUploadedKey`, `deleteSubmission`, `watchAll`.
 - `lib/features/gems/data/gems_api.dart` — `requestUploads`, `putPhoto`, `createGem`, `mine`.
 - `lib/features/gems/data/sync_service.dart` — one `runOnce()`: network check → signed URLs → PUT → create → status refresh.
-- `lib/features/gems/application/capture_controller.dart` — take picture, compress (EXIF off), copy to app documents, create draft row.
+- `lib/features/gems/application/capture_controller.dart` — `capture()` writes a temp EXIF-free JPEG;
+  `send()` copies it to app storage, queues a `pending` row and schedules sync; `discard()` deletes it.
 - `lib/features/gems/application/sync_trigger.dart` — start after login; connectivity + resume triggers.
 - `lib/features/gems/application/providers.dart` — Riverpod providers for all of the above.
-- `lib/features/gems/presentation/capture_screen.dart`, `gem_details_form.dart`, `adjust_pin_screen.dart`, `my_submissions_screen.dart`.
+- `lib/features/gems/presentation/capture_screen.dart`, `capture_preview_screen.dart`,
+  `location_onboarding_screen.dart`, `my_submissions_screen.dart`.
 - `lib/features/gems/presentation/widgets/accuracy_chip.dart`, `shutter_button.dart`, `sync_status_chip.dart`, `location_help_dialog.dart`.
 - `lib/core/background/background_sync.dart`, `lib/core/background/build_sync_for_background.dart` — Workmanager dispatcher + isolate-safe rebuild of Dio/DB/Firebase token source.
 
 **Modified**
 - `pubspec.yaml` — add `camera`, `drift`, `drift_dev`, `sqlite3_flutter_libs`, `path_provider`, `path`, `workmanager`, `flutter_image_compress`, `uuid`, `permission_handler` (keep current versions of Riverpod/GoRouter/Dio/Firebase).
 - `lib/main.dart` — `initBackgroundSync()` after Firebase init (guard when Firebase unavailable).
-- `lib/core/router/app_router.dart` — add `/gems/new`, `/gems/new/:id/details`, `/gems/new/:id/pin`, `/gems/mine`; keep `/gems/submit` for manual fallback.
+- `lib/core/router/app_router.dart` — routes `/gems/capture`, `/gems/new` (alias), `/gems/preview`,
+  `/gems/location-onboarding`, `/gems/mine`; removed `/gems/submit` and the old details/pin routes.
 - `lib/features/gems/gems_screen.dart` — route FAB to capture; `My submissions` tab uses local queue stream.
 - `lib/l10n/app_en.arb`, `app_ne.arb` + regenerated `lib/l10n/generated/*` — new strings (accuracy states, sync chips, help dialog, privacy line).
 - `android/app/src/main/AndroidManifest.xml` — add `ACCESS_NETWORK_STATE`, Workmanager `WAKE_LOCK` if required; `minSdk >= 21` in `android/app/build.gradle.kts`.
@@ -113,20 +135,29 @@ sees photo, coordinates, accuracy and suspicion flags.
 - `server/prisma/schema.prisma` — add the new fields/models matching the guide §8, preserving BigInt IDs and existing enums.
 - `server/src/modules/gems/gems.schemas.ts` — extend create schema (camera fields, `localUuid`, `photoKeys`, strict unknown-field rejection) + upload slot schema.
 - `server/src/modules/gems/gems.service.ts` — idempotent create (`ON CONFLICT DO NOTHING`, 409 with same id), flags, `mine()` status projection, distance helper.
-- `server/src/modules/gems/gems.controller.ts`, `gems.routes.ts` — `POST /gems/uploads`, updated `POST /gems`, `GET /gems/mine`, 201/409 responses.
-- `server/src/modules/uploads/uploads.service.ts` (+ schema/controller/routes) — 1–3 signed URLs/15 min, private key prefix, `HeadObject` checks.
-- `server/src/jobs/processGem.ts` — decode/re-encode with `sharp`, strip EXIF, resize ≤ 1600 px, save metadata/hash, near-duplicate via `gems_within_radius`, reverse geocode (non-blocking).
-- `server/src/jobs/scheduler.ts` (or new `boss.ts`/`worker.ts` if pg-boss chosen) — pick up `incoming` photos and process.
+- `server/src/modules/gems/gems.controller.ts`, `gems.routes.ts` — `POST /gems/uploads`, updated `POST /gems`, `GET /gems/mine`, owner-only `DELETE /gems/:id`, 201/409 responses.
+- `server/src/modules/uploads/uploads.service.ts` (+ schema/controller/routes) — 1–3 signed URLs/15 min, private key prefix, `HeadObject` checks, short-lived editor reads and object deletion helpers.
+- `server/src/jobs/processGem.ts` — decode/re-encode with `sharp`, strip EXIF, resize ≤ 1600 px, save
+  metadata/hash, near-duplicate via `gems_within_radius`, best-effort reverse geocoding, private original archive.
+- `server/src/jobs/scheduler.ts` — pick up `incoming` photos and delete archived originals after the retention window.
+- `server/prisma/migrations/20261129120000_gem_photo_archive/migration.sql` — re-runnable archive columns/index for the private original lifecycle.
+- `server/src/common/utils/logger.ts`, `server/src/app.ts`, `errorHandler.ts` — redact coordinates/storage keys and log only a safe pathname plus gem id.
 - `server/src/common/middleware/rateLimit.ts` — gem-specific 20/day + upload 30/hour limiters keyed by UID.
 - `server/src/modules/admin/admin.service.ts`, `admin.schemas.ts`, `admin.controller.ts` — queue includes accuracy, flags, original/adjusted pins, pin-moved distance; decision can clear a flag before XP award.
 - `server/src/modules/progress/xp.rules.ts` / `admin.rules.ts` — suppress XP for flagged gems unless cleared.
-- `server/src/config/envSchema.ts`, `render.yaml` — new env vars (limits, retention, job config; worker service only for pg-boss).
+- `server/src/config/envSchema.ts`, `render.yaml` — new env vars (limits, retention, job config, optional reverse-geocoder template).
+- `server/src/modules/users/users.service.ts` — account deletion removes submitted gems, photo rows and storage objects.
 - `packages/api-spec/openapi.yaml` — new endpoints, request/response schemas, 409 response.
 
 ### Tests & docs
-- Flutter: `test/features/gems/location_service_test.dart`, `queue_repository_test.dart`, `sync_service_test.dart`, `integration_test/offline_capture_test.dart`.
-- Server: `server/test/gems.create.test.ts`, `gems.idempotency.test.ts`.
-- `docs/legal/PRIVACY.md`, `docs/STORE_LISTING.md` — location/photo disclosure, Data safety form wording.
+- Flutter: `location_service_test.dart`, `location_onboarding_test.dart`, `gallery_service_test.dart`,
+  `location_help_card_test.dart`, `capture_controller_test.dart`, `capture_preview_screen_test.dart`,
+  `queue_repository_test.dart`, `sync_service_test.dart`.
+- Server: `gems.create.test.ts`, `gems.idempotency.test.ts`, `gems.process.test.ts`,
+  `gems.public.test.ts`, `gems.withdraw.test.ts`, `gems.privacy.test.ts`, `admin.review.test.ts`,
+  `payments.config.test.ts`, `security.test.ts`.
+- `docs/legal/PRIVACY.md`, `docs/STORE_LISTING.md` — precise location, private originals, 30-day archive,
+  exact-pin rounding, withdrawal/account deletion and Data safety form wording.
 
 ## 5. Phased build order
 
@@ -136,9 +167,9 @@ sees photo, coordinates, accuracy and suspicion flags.
 | 1. DB + contract | Prisma migration, schema, OpenAPI update | Migration runs on a **copy** of production; `npx prisma generate` and API typecheck pass |
 | 2. Backend | Upload slots, idempotent create, mine, rate limits, processing job, admin queue fields, XP rule | Vitest validation/idempotency tests pass; curl replay returns 201 then 409 with same id |
 | 3. Flutter foundations | Packages, permissions, Drift DB (WAL), queue repo, providers, token-aware API | `flutter analyze`; drift migration test; queue backoff unit tests |
-| 4. Camera + GPS + UI | LocationService, CaptureController, capture/details/pin/my-submissions screens + chips/dialogs | Real phone outdoors: chip green ≤ 15 m; shutter blocked > 30 m; 45 s override; permission/denied dialogs |
+| 4. Camera + GPS + UI | LocationService, CaptureController, capture/preview/onboarding/my-submissions screens + chips/dialogs | Real phone outdoors: chip green ≤ 15 m; shutter blocked > 30 m; 45 s override capped at 100 m; Send/Save/discard |
 | 5. Sync | GemsApi, SyncService, foreground triggers | Online full flow; airplane-mode capture then reconnect; drop after photo 1 of 3 |
-| 6. Background | Workmanager registration + isolate builder | One-off after Save; 15-min periodic; app-closed upload on Android |
+| 6. Background | Workmanager registration + isolate builder | One-off after Send; 15-min periodic; app-closed upload on Android |
 | 7. Hardening | All 18 guide scenarios, code cross-review, privacy/store docs | `flutter test`, `flutter analyze`, `npm test`, `npm run typecheck`, internal test build |
 
 ## 6. Test scenarios (from guide §12)
@@ -156,9 +187,9 @@ sees photo, coordinates, accuracy and suspicion flags.
 ## 7. Risks / open questions
 
 - Are R2/S3 credentials and a staging Render database available for end-to-end testing?
-- Confirm category set (`eatery` vs `food`/`craft`) and whether the manual-entry screen stays.
-- Confirm job runner: existing `scheduler.ts` vs new pg-boss Render worker.
-- Confirm whether offline pin adjustment is required for v1 (otherwise online-only).
+- Keep `eatery` for compatibility; the editor review dialog uses the existing category enum.
+- Existing in-process `scheduler.ts` is the agreed job runner; no pg-boss worker was added.
+- Pin adjustment is editor-only; the photographer never edits the pin or types details.
 - Confirm iOS scope (guide: next-app-open only; Workmanager is Android).
 
 ## 8. Definition of done

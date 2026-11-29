@@ -11,6 +11,7 @@ vi.mock('../src/modules/uploads/uploads.service', () => ({
   checkGemPhoto: vi.fn(),
   isStorageConfigured: vi.fn(() => false),
   publicUrlFor: vi.fn((key: string) => key),
+  privatePhotoUrlFor: vi.fn((key: string) => `private://${key}`),
   makeGemUploadSlots: vi.fn(),
 }));
 

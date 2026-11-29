@@ -1473,6 +1473,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewNotice => 'An editor reviews this before it is public.';
 
   @override
+  String get gotIt => 'Got it';
+
+  @override
+  String get backgroundTipTitle => 'Send gems in the background';
+
+  @override
+  String get backgroundTipBody =>
+      'Allow Heritage to run in the background so pending gems upload even when the app is closed.';
+
+  @override
+  String get editorClearFlags => 'Clear selected flags';
+
+  @override
+  String get deletePendingGem => 'Withdraw';
+
+  @override
+  String get deletePendingConfirm =>
+      'Delete this gem from the review queue? This cannot be undone.';
+
+  @override
   String get adjustPin => 'Adjust pin';
 
   @override
@@ -1681,4 +1701,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get developerFlowHint => 'Choose how the developer checkout opens.';
+
+  @override
+  String get locationOnboardingTitle => 'Location makes the photo useful';
+
+  @override
+  String get locationOnboardingBody =>
+      'We read your location only when you take a photo. Editors use it as the starting pin and can move it later. Choose \"While using the app\".';
+
+  @override
+  String get allowLocation => 'Allow location';
+
+  @override
+  String get maybeLater => 'Maybe later';
+
+  @override
+  String get previewLocationSaved => 'Location saved';
+
+  @override
+  String get saveToPhone => 'Save to phone';
+
+  @override
+  String get sendToHiddenGems => 'Send to Hidden Gems';
+
+  @override
+  String get sentToHiddenGems =>
+      'Sent to Hidden Gems. It will upload when you are online.';
+
+  @override
+  String get discardPhotoTitle => 'Discard this photo?';
+
+  @override
+  String get discardPhoto => 'Discard';
+
+  @override
+  String get photoSaved => 'Saved to your phone';
+
+  @override
+  String get photoSaveDenied =>
+      'Allow photo access in Settings to save to your phone.';
+
+  @override
+  String get photoSaveFailed => 'Could not save the photo. Try again.';
+
+  @override
+  String get capturePrivacyHint => 'Do not photograph faces or private places.';
+
+  @override
+  String get flash => 'Flash';
+
+  @override
+  String get flipCamera => 'Flip camera';
+
+  @override
+  String get editorDetailsHint =>
+      'Fill in the details from the photo and move the pin if the photo was taken from a distance.';
+
+  @override
+  String get editorPlaceName => 'Place name';
+
+  @override
+  String get editorDescription => 'Description';
+
+  @override
+  String get editorPin => 'Pin coordinates';
+
+  @override
+  String get editorDetailsRequired =>
+      'A name and category are required before publishing.';
 }

@@ -15,12 +15,9 @@ abstract final class Env {
   static String get apiBaseUrl {
     if (_apiOverride.isNotEmpty) return _apiOverride;
     if (kIsWeb) return 'http://localhost:8080/api/v1';
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      // Hosted API works from both physical devices and the emulator.
-      // Override with --dart-define=API_BASE_URL=... for local development.
-      return 'https://nepal-heritage-p9q9.onrender.com/api/v1';
-    }
-    return 'http://localhost:8080/api/v1';
+    // Hosted API works from physical devices, emulators and iOS. Override with
+    // --dart-define=API_BASE_URL=... for local development.
+    return 'https://nepal-heritage-p9q9.onrender.com/api/v1';
   }
 
   static bool get isAndroid =>

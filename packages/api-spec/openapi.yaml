@@ -734,6 +734,43 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Content]
+      summary: Withdraw a pending gem
+      description: |
+        Owner-only. Removes the gem, its photo rows and its private/public
+        storage objects. Once an editor has decided, the gem is retained for the
+        audit trail and this endpoint returns 409.
+      operationId: withdrawGem
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Withdrawn.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id:
+                    type: string
+                  data:
+                    type: object
+                    required: [id]
+                    properties:
+                      id:
+                        type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The gem has already been reviewed.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /me/gems:
     get:
@@ -1358,7 +1395,7 @@ paths:
             type: string
             enum: [pending, pending_review, approved, rejected, needs_changes]
             default: pending
-            description: `pending_review` is an alias for `pending` from the camera guide.
+            description: '`pending_review` is an alias for `pending` from the camera guide.'
         - name: q
           in: query
           required: false
@@ -4385,6 +4422,27 @@ components:
         reviewNote:
           type: string
           maxLength: 500
+          description: Required when rejecting or asking for changes.
+        name:
+          type: string
+          maxLength: 160
+          description: Place name filled by the editor; required to approve.
+        description:
+          type: string
+          maxLength: 4000
+        category:
+          type: string
+          enum: [viewpoint, temple, eatery, trail, other]
+        latitude:
+          type: number
+          format: double
+          description: Editor-adjusted pin; moving it over 500 m adds moved_pin_far.
+        longitude:
+          type: number
+          format: double
+        isSacred:
+          type: boolean
+          description: Editor switch; true adds sacred_or_private and hides the exact public pin.
         clearFlags:
           type: array
           description: Suspicion flags the editor verified and cleared.

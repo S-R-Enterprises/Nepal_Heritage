@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../../config/env';
 import { serviceUnavailable } from '../../common/errors/AppError';
@@ -58,6 +64,49 @@ export function publicUrlFor(key: string): string {
   // url column until a processed (public) copy exists.
   if (!env.STORAGE_ENDPOINT || !env.STORAGE_BUCKET) return key;
   return `${env.STORAGE_ENDPOINT.replace(/\/$/, '')}/${env.STORAGE_BUCKET}/${key}`;
+}
+
+/**
+ * A deliberately non-fetchable marker for an unprocessed camera photo. It is
+ * safe to store in the NOT NULL url column: nobody can turn it into a public
+ * URL, and privileged responses replace it with a short-lived signed URL.
+ */
+export function privatePhotoUrlFor(key: string): string {
+  return `private://${key}`;
+}
+
+/** Short-lived signed GET for an editor/owner to inspect a private original. */
+export async function signedReadUrlFor(
+  key: string,
+  expiresIn = GEM_PHOTO_TTL_SECONDS,
+): Promise<string> {
+  if (!isStorageConfigured()) return privatePhotoUrlFor(key);
+  const client = getStorageClient();
+  return getSignedUrl(
+    client,
+    new GetObjectCommand({ Bucket: env.STORAGE_BUCKET, Key: key }),
+    { expiresIn },
+  );
+}
+
+/** Removes private originals, processed copies and archived originals together. */
+export async function deleteGemStorageObjects(
+  keys: Array<string | null | undefined>,
+): Promise<void> {
+  if (!isStorageConfigured()) return;
+  const client = getStorageClient();
+  for (const key of keys) {
+    if (!key) continue;
+    try {
+      await client.send(new DeleteObjectCommand({ Bucket: env.STORAGE_BUCKET, Key: key }));
+    } catch (error) {
+      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata
+        ?.httpStatusCode;
+      const name = (error as { name?: string }).name;
+      if (status === 404 || name === 'NotFound' || name === 'NoSuchKey') continue;
+      throw error;
+    }
+  }
 }
 
 export async function createUploadUrl(userId: bigint, input: UploadInput) {

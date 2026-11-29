@@ -2762,6 +2762,42 @@ abstract class AppLocalizations {
   /// **'An editor reviews this before it is public.'**
   String get reviewNotice;
 
+  /// No description provided for @gotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get gotIt;
+
+  /// No description provided for @backgroundTipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send gems in the background'**
+  String get backgroundTipTitle;
+
+  /// No description provided for @backgroundTipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Heritage to run in the background so pending gems upload even when the app is closed.'**
+  String get backgroundTipBody;
+
+  /// No description provided for @editorClearFlags.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selected flags'**
+  String get editorClearFlags;
+
+  /// No description provided for @deletePendingGem.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get deletePendingGem;
+
+  /// No description provided for @deletePendingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this gem from the review queue? This cannot be undone.'**
+  String get deletePendingConfirm;
+
   /// No description provided for @adjustPin.
   ///
   /// In en, this message translates to:
@@ -3163,6 +3199,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose how the developer checkout opens.'**
   String get developerFlowHint;
+
+  /// No description provided for @locationOnboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location makes the photo useful'**
+  String get locationOnboardingTitle;
+
+  /// No description provided for @locationOnboardingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We read your location only when you take a photo. Editors use it as the starting pin and can move it later. Choose \"While using the app\".'**
+  String get locationOnboardingBody;
+
+  /// No description provided for @allowLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location'**
+  String get allowLocation;
+
+  /// No description provided for @maybeLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe later'**
+  String get maybeLater;
+
+  /// No description provided for @previewLocationSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Location saved'**
+  String get previewLocationSaved;
+
+  /// No description provided for @saveToPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to phone'**
+  String get saveToPhone;
+
+  /// No description provided for @sendToHiddenGems.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to Hidden Gems'**
+  String get sendToHiddenGems;
+
+  /// No description provided for @sentToHiddenGems.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to Hidden Gems. It will upload when you are online.'**
+  String get sentToHiddenGems;
+
+  /// No description provided for @discardPhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this photo?'**
+  String get discardPhotoTitle;
+
+  /// No description provided for @discardPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardPhoto;
+
+  /// No description provided for @photoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to your phone'**
+  String get photoSaved;
+
+  /// No description provided for @photoSaveDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow photo access in Settings to save to your phone.'**
+  String get photoSaveDenied;
+
+  /// No description provided for @photoSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the photo. Try again.'**
+  String get photoSaveFailed;
+
+  /// No description provided for @capturePrivacyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not photograph faces or private places.'**
+  String get capturePrivacyHint;
+
+  /// No description provided for @flash.
+  ///
+  /// In en, this message translates to:
+  /// **'Flash'**
+  String get flash;
+
+  /// No description provided for @flipCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip camera'**
+  String get flipCamera;
+
+  /// No description provided for @editorDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the details from the photo and move the pin if the photo was taken from a distance.'**
+  String get editorDetailsHint;
+
+  /// No description provided for @editorPlaceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Place name'**
+  String get editorPlaceName;
+
+  /// No description provided for @editorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get editorDescription;
+
+  /// No description provided for @editorPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin coordinates'**
+  String get editorPin;
+
+  /// No description provided for @editorDetailsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A name and category are required before publishing.'**
+  String get editorDetailsRequired;
 }
 
 class _AppLocalizationsDelegate
