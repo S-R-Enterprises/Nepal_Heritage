@@ -3035,8 +3035,56 @@ abstract class AppLocalizations {
   /// No description provided for @addFriendHint.
   ///
   /// In en, this message translates to:
-  /// **'Name, nickname or email'**
+  /// **'User ID, username or name'**
   String get addFriendHint;
+
+  /// No description provided for @searchUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a traveller'**
+  String get searchUsers;
+
+  /// No description provided for @searchUsersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'User ID, @username or name'**
+  String get searchUsersHint;
+
+  /// No description provided for @noUsersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No travellers found'**
+  String get noUsersFound;
+
+  /// No description provided for @confirmFriendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a friend request to this traveller?'**
+  String get confirmFriendRequest;
+
+  /// No description provided for @friendRequestPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the recipient before you send.'**
+  String get friendRequestPreview;
+
+  /// No description provided for @username.
+  ///
+  /// In en, this message translates to:
+  /// **'User ID'**
+  String get username;
+
+  /// No description provided for @usernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your unique handle. Friends can find you with it.'**
+  String get usernameHint;
+
+  /// No description provided for @usernameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 3-24 lowercase letters, numbers, dot or underscore.'**
+  String get usernameInvalid;
 
   /// No description provided for @incomingRequests.
   ///

@@ -207,6 +207,7 @@ class AuthController extends AsyncNotifier<AppUser?> {
     String? countryCode,
     String? language,
     String? nickname,
+    String? username,
     bool? leaderboardOptIn,
   }) async {
     final updated = await ref
@@ -217,6 +218,7 @@ class AuthController extends AsyncNotifier<AppUser?> {
           countryCode: countryCode,
           language: language,
           nickname: nickname,
+          username: username,
           leaderboardOptIn: leaderboardOptIn,
         );
     await _saveSession(updated);

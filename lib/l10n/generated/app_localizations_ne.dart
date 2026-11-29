@@ -238,7 +238,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get viewDetails => 'विवरण हेर्नुहोस्';
 
   @override
-  String get search => 'खोज';
+  String get search => 'खोज्नुहोस्';
 
   @override
   String get all => 'सबै';
@@ -1611,7 +1611,33 @@ class AppLocalizationsNe extends AppLocalizations {
   String get addFriend => 'साथी थप्नुहोस्';
 
   @override
-  String get addFriendHint => 'नाम, उपनाम वा इमेल';
+  String get addFriendHint => 'प्रयोगकर्ता आइडी, Username वा नाम';
+
+  @override
+  String get searchUsers => 'यात्री खोज्नुहोस्';
+
+  @override
+  String get searchUsersHint => 'प्रयोगकर्ता आइडी, @username वा नाम';
+
+  @override
+  String get noUsersFound => 'कुनै यात्री भेटिएन';
+
+  @override
+  String get confirmFriendRequest => 'यस यात्रीलाई साथी अनुरोध पठाउने?';
+
+  @override
+  String get friendRequestPreview => 'पठाउनु अघि प्राप्तकर्ता जाँच गर्नुहोस्।';
+
+  @override
+  String get username => 'प्रयोगकर्ता आइडी';
+
+  @override
+  String get usernameHint =>
+      'तपाईंको अद्वितीय पहिचान। साथीहरूले यसले तपाईंलाई खोज्न सक्छन्।';
+
+  @override
+  String get usernameInvalid =>
+      '३-२४ साना अक्षर, अंक, डट वा अन्डरस्कोर प्रयोग गर्नुहोस्।';
 
   @override
   String get incomingRequests => 'अनुरोधहरू';

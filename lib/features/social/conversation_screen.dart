@@ -106,7 +106,27 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final currentUserId = ref.watch(authControllerProvider).value?.id;
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.friend?.displayName ?? l10n.chatTitle)),
+      appBar: AppBar(
+        title: widget.friend == null || widget.friend!.username.isEmpty
+            ? Text(widget.friend?.displayName ?? l10n.chatTitle)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.friend!.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '@${widget.friend!.username}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+      ),
       body: Column(
         children: [
           Expanded(

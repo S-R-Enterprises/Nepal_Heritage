@@ -1,7 +1,8 @@
 import { Prisma, type Message, type User } from '@prisma/client';
-import { badRequest, forbidden, notFound } from '../../common/errors/AppError';
+import { badRequest, conflict, forbidden, notFound } from '../../common/errors/AppError';
+import { normalizeUsername } from '../../common/utils/username';
 import { prisma } from '../../db/prisma';
-import type { SendMessageInput } from './social.schemas';
+import type { AddFriendInput, SendMessageInput } from './social.schemas';
 
 /** Prisma BIGINT ids are converted here so no BigInt reaches JSON.stringify. */
 function id(value: bigint): number {
@@ -9,7 +10,9 @@ function id(value: bigint): number {
 }
 
 function pair(a: bigint, b: bigint) {
-  return a < b ? { userAId: a, userBId: b, userLowId: a, userHighId: b } : { userAId: b, userBId: a, userLowId: b, userHighId: a };
+  return a < b
+    ? { userAId: a, userBId: b, userLowId: a, userHighId: b }
+    : { userAId: b, userBId: a, userLowId: b, userHighId: a };
 }
 
 /** Deliberately small: a friend does not need another traveller's email/phone. */
@@ -19,6 +22,7 @@ export function socialUser(user: User) {
     name: user.name,
     displayName: user.nickname || user.name,
     nickname: user.nickname,
+    username: user.username,
     countryCode: user.countryCode,
     totalXp: user.totalXp,
     levelNo: user.levelNo,
@@ -60,7 +64,8 @@ function requireHandleTarget(target: User, viewerId: bigint) {
 }
 
 async function acceptRequestRow(row: RequestRow, userId: bigint) {
-  if (row.status !== 'pending') throw notFound('REQUEST_NOT_FOUND', 'That request is no longer pending.');
+  if (row.status !== 'pending')
+    throw notFound('REQUEST_NOT_FOUND', 'That request is no longer pending.');
   if (row.recipientId !== userId) {
     throw forbidden('NOT_REQUEST_RECIPIENT', 'Only the recipient can accept this request.');
   }
@@ -99,19 +104,42 @@ export async function listFriends(userId: bigint) {
   ]);
 
   return {
-    friends: friendships.map((row) =>
-      socialUser(row.userAId === userId ? row.userB : row.userA),
-    ),
+    friends: friendships.map((row) => socialUser(row.userAId === userId ? row.userB : row.userA)),
     requests: requests.map((row) => requestView(row, userId)),
   };
 }
 
 /**
- * Adds a friend by nickname/email. When the target already sent a pending
- * request, this call accepts it instead of creating a second row.
+ * Resolves a friend request target. A numeric id or an exact username is
+ * unambiguous; the legacy free-form handle is only accepted when exactly one
+ * user matches, so a request can never land on the wrong traveller.
  */
-export async function addFriend(userId: bigint, handle: string) {
-  const target = await prisma.user.findFirst({
+async function findFriendTarget(viewerId: bigint, input: AddFriendInput) {
+  if (input.userId !== undefined) {
+    const target = await prisma.user.findUnique({ where: { id: input.userId } });
+    if (!target || target.deletedAt) {
+      throw notFound('USER_NOT_FOUND', 'That traveller was not found.');
+    }
+    requireHandleTarget(target, viewerId);
+    return target;
+  }
+
+  const username = normalizeUsername(input.username ?? input.handle ?? '');
+  if (username) {
+    const target = await prisma.user.findUnique({ where: { username } });
+    if (target && !target.deletedAt) {
+      requireHandleTarget(target, viewerId);
+      return target;
+    }
+    if (target?.deletedAt) throw notFound('USER_NOT_FOUND', 'That traveller was not found.');
+    if (input.username !== undefined) {
+      throw notFound('USER_NOT_FOUND', 'No traveller uses that username.');
+    }
+  }
+
+  const handle = input.handle?.trim();
+  if (!handle) throw notFound('USER_NOT_FOUND', 'No traveller uses that handle.');
+  const matches = await prisma.user.findMany({
     where: {
       deletedAt: null,
       OR: [
@@ -119,9 +147,27 @@ export async function addFriend(userId: bigint, handle: string) {
         { email: { equals: handle, mode: 'insensitive' } },
       ],
     },
+    take: 2,
   });
+  if (matches.length === 0) throw notFound('USER_NOT_FOUND', 'No traveller uses that handle.');
+  if (matches.length > 1) {
+    throw conflict(
+      'AMBIGUOUS_HANDLE',
+      'That matches more than one traveller. Search by username to choose one.',
+    );
+  }
+  const [target] = matches;
   if (!target) throw notFound('USER_NOT_FOUND', 'No traveller uses that handle.');
-  requireHandleTarget(target, userId);
+  requireHandleTarget(target, viewerId);
+  return target;
+}
+
+/**
+ * Adds a friend by id or unique username. When the target already sent a
+ * pending request, this call accepts it instead of creating a second row.
+ */
+export async function addFriend(userId: bigint, input: AddFriendInput) {
+  const target = await findFriendTarget(userId, input);
 
   const keys = pair(userId, target.id);
   const friendship = await prisma.friendship.findUnique({
@@ -299,11 +345,7 @@ export async function listMessages(
   return { messages: messages.reverse().map(mapMessage) };
 }
 
-export async function sendMessage(
-  userId: bigint,
-  conversationId: bigint,
-  input: SendMessageInput,
-) {
+export async function sendMessage(userId: bigint, conversationId: bigint, input: SendMessageInput) {
   const conversation = await participantConversation(conversationId, userId);
   const recipient = otherParticipant(conversation, userId);
 

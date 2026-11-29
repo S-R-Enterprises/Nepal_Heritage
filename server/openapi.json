@@ -223,8 +223,8 @@
     "/friends/requests": {
       "post": {
         "tags": ["Social"],
-        "summary": "Add a friend by handle",
-        "description": "The handle is a nickname or email address. If the other traveller already sent a pending request, this call accepts it and creates the friendship immediately. Otherwise a single pending request is created or reused. A traveller can never add themselves.",
+        "summary": "Add a friend by id or unique username",
+        "description": "Prefer `userId` from a user search, or an exact `username`. A legacy `handle` is only accepted when it resolves to exactly one traveller. If the other traveller already sent a pending request, this call accepts it instead of creating a duplicate. A traveller can never add themselves.",
         "operationId": "addFriend",
         "requestBody": {
           "required": true,
@@ -232,14 +232,28 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["handle"],
                 "additionalProperties": false,
+                "minProperties": 1,
                 "properties": {
+                  "userId": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "Numeric id from the user search result. Unambiguous.",
+                    "example": 9
+                  },
+                  "username": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 24,
+                    "pattern": "^[a-z0-9_.]+$",
+                    "description": "Exact unique username.",
+                    "example": "asha"
+                  },
                   "handle": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 255,
-                    "description": "Nickname or email of the traveller to add.",
+                    "description": "Legacy nickname or email; must resolve unambiguously.",
                     "example": "asha"
                   }
                 }
@@ -266,6 +280,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -831,7 +848,16 @@
       },
       "PaymentView": {
         "type": "object",
-        "required": ["id", "bookingId", "gateway", "status", "flow", "amountNpr", "gatewayTxnId", "createdAt"],
+        "required": [
+          "id",
+          "bookingId",
+          "gateway",
+          "status",
+          "flow",
+          "amountNpr",
+          "gatewayTxnId",
+          "createdAt"
+        ],
         "properties": {
           "id": {
             "type": "integer",
@@ -869,7 +895,7 @@
       },
       "SocialUser": {
         "type": "object",
-        "required": ["id", "name", "displayName", "nickname", "totalXp", "levelNo"],
+        "required": ["id", "name", "displayName", "username", "totalXp", "levelNo"],
         "description": "Public traveller profile. Ids are numbers so Dart `int.tryParse` can read them.",
         "properties": {
           "id": {
@@ -889,6 +915,12 @@
           "nickname": {
             "type": "string",
             "nullable": true,
+            "example": "asha"
+          },
+          "username": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.]+$",
+            "description": "Unique handle used to confirm the recipient before sending a request.",
             "example": "asha"
           },
           "countryCode": {

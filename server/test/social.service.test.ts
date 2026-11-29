@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/db/prisma', () => ({
   prisma: {
-    user: { findFirst: vi.fn(), findUnique: vi.fn() },
+    user: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
     friendship: { findUnique: vi.fn(), findMany: vi.fn(), upsert: vi.fn(), delete: vi.fn() },
     friendRequest: {
       findUnique: vi.fn(),
@@ -44,6 +44,7 @@ function user(id: number, name = 'Asha', nickname: string | null = 'asha') {
     countryCode: 'NP',
     role: 'traveler' as const,
     nickname,
+    username: nickname ?? `user${id}`,
     leaderboardOptIn: false,
     language: 'en' as const,
     totalXp: 240,
@@ -130,12 +131,12 @@ beforeEach(() => {
 
 describe('friend requests', () => {
   it('creates one pending request and never emits a BigInt', async () => {
-    vi.mocked(prisma.user.findFirst).mockResolvedValue(user(9) as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(user(9) as never);
     vi.mocked(prisma.friendship.findUnique).mockResolvedValue(null);
     vi.mocked(prisma.friendRequest.findUnique).mockResolvedValue(null);
     vi.mocked(prisma.friendRequest.create).mockResolvedValue(request(7, 2, 9) as never);
 
-    const result = await addFriend(2n, 'asha');
+    const result = await addFriend(2n, { username: 'asha' });
 
     expect(result).toMatchObject({
       accepted: false,
@@ -155,12 +156,12 @@ describe('friend requests', () => {
   });
 
   it('accepts an incoming request immediately and creates the friendship', async () => {
-    vi.mocked(prisma.user.findFirst).mockResolvedValue(user(9) as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(user(9) as never);
     vi.mocked(prisma.friendship.findUnique).mockResolvedValue(null);
     vi.mocked(prisma.friendRequest.findUnique).mockResolvedValue(request(7, 9, 2) as never);
     vi.mocked(prisma.friendRequest.update).mockResolvedValue(request(7, 9, 2, 'accepted') as never);
 
-    const result = await addFriend(2n, 'asha');
+    const result = await addFriend(2n, { username: 'asha' });
 
     expect(result.accepted).toBe(true);
     expect(result.friend?.id).toBe(9);
@@ -172,11 +173,11 @@ describe('friend requests', () => {
   });
 
   it('reuses an outgoing pending request instead of inserting a duplicate', async () => {
-    vi.mocked(prisma.user.findFirst).mockResolvedValue(user(9) as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(user(9) as never);
     vi.mocked(prisma.friendship.findUnique).mockResolvedValue(null);
     vi.mocked(prisma.friendRequest.findUnique).mockResolvedValue(request(7, 2, 9) as never);
 
-    const result = await addFriend(2n, 'asha');
+    const result = await addFriend(2n, { username: 'asha' });
 
     expect(result).toMatchObject({
       accepted: false,
@@ -184,6 +185,43 @@ describe('friend requests', () => {
     });
     expect(prisma.friendRequest.create).not.toHaveBeenCalled();
     expect(prisma.friendRequest.update).not.toHaveBeenCalled();
+  });
+
+  it('sends the request to the exact id chosen from search results', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(user(9) as never);
+    vi.mocked(prisma.friendship.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.friendRequest.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.friendRequest.create).mockResolvedValue(request(7, 2, 9) as never);
+
+    const result = await addFriend(2n, { userId: 9n });
+
+    expect(result).toMatchObject({
+      request: { user: { id: 9, username: 'asha' } },
+    });
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: 9n } });
+  });
+
+  it('refuses an ambiguous legacy handle instead of guessing a recipient', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.findMany).mockResolvedValue([user(9), user(10)] as never);
+
+    await expect(addFriend(2n, { handle: 'same@name.test' })).rejects.toMatchObject({
+      status: 409,
+      code: 'AMBIGUOUS_HANDLE',
+    });
+    expect(prisma.friendRequest.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts a unique legacy nickname handle', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.findMany).mockResolvedValue([user(9)] as never);
+    vi.mocked(prisma.friendship.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.friendRequest.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.friendRequest.create).mockResolvedValue(request(7, 2, 9) as never);
+
+    await expect(addFriend(2n, { handle: 'asha' })).resolves.toMatchObject({
+      request: { user: { id: 9 } },
+    });
   });
 
   it('only lets the recipient accept or decline', async () => {
@@ -322,9 +360,9 @@ describe('conversations', () => {
       ...conversation(),
       participants: [participant(11, 2), participant(11, 9)],
     } as never);
-    await expect(sendMessage(7n, 11n, { body: 'hi', kind: 'text', payload: {} })).rejects.toMatchObject(
-      { status: 404 },
-    );
+    await expect(
+      sendMessage(7n, 11n, { body: 'hi', kind: 'text', payload: {} }),
+    ).rejects.toMatchObject({ status: 404 });
 
     await expect(markRead(2n, 11n)).resolves.toEqual({ ok: true });
     expect(prisma.conversationRead.update).toHaveBeenCalledWith({
@@ -336,9 +374,7 @@ describe('conversations', () => {
 
 describe('share validation', () => {
   it('requires type, id and title for shares and text for plain messages', () => {
-    expect(
-      sharePayloadSchema.safeParse({ type: 'trek', id: 3, title: 'ABC' }).success,
-    ).toBe(true);
+    expect(sharePayloadSchema.safeParse({ type: 'trek', id: 3, title: 'ABC' }).success).toBe(true);
     expect(sharePayloadSchema.safeParse({ type: 'gem', id: 'x', title: 'View' }).success).toBe(
       false,
     );

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
   const tx = {
-    user: { update: vi.fn(), create: vi.fn() },
+    user: { update: vi.fn(), create: vi.fn(), findUnique: vi.fn() },
     auditLog: { create: vi.fn() },
   };
   return {
@@ -31,6 +31,7 @@ const existing = {
   countryCode: 'NP',
   role: 'traveler' as const,
   nickname: null,
+  username: 'rohan',
   leaderboardOptIn: false,
   language: 'en' as const,
   totalXp: 0,
@@ -43,6 +44,8 @@ describe('syncUser sign-in method linking', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.prisma.user.findUnique.mockResolvedValue(null);
+    mocks.prisma.user.findFirst.mockResolvedValue(null);
+    mocks.tx.user.findUnique.mockResolvedValue(null);
     mocks.prisma.$transaction.mockImplementation(async (fn) => fn(mocks.tx));
   });
 
@@ -77,5 +80,26 @@ describe('syncUser sign-in method linking', () => {
       ),
     ).rejects.toMatchObject({ code: 'EMAIL_IN_USE', status: 409 });
     expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('gives a new traveller a unique username derived from their name', async () => {
+    mocks.tx.user.create.mockResolvedValue({ ...existing, username: 'sita_sharma' });
+
+    const result = await syncUser(
+      {
+        uid: 'new-uid',
+        email: 'sita@example.com',
+        name: 'Sita Sharma',
+        emailVerified: true,
+      },
+      { countryCode: 'NP', name: 'Sita Sharma' },
+    );
+
+    expect(result.created).toBe(true);
+    expect(mocks.tx.user.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ username: 'sita_sharma' }),
+      }),
+    );
   });
 });

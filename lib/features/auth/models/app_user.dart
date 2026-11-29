@@ -9,6 +9,7 @@ class AppUser {
     required this.countryCode,
     required this.role,
     required this.nickname,
+    this.username = '',
     required this.leaderboardOptIn,
     required this.language,
     required this.totalXp,
@@ -23,6 +24,8 @@ class AppUser {
   final String countryCode;
   final String role;
   final String? nickname;
+  /// Unique, case-insensitive handle used to find this traveller.
+  final String username;
   final bool leaderboardOptIn;
   final String language;
   final int totalXp;
@@ -41,6 +44,7 @@ class AppUser {
       countryCode: asString(json['countryCode'], 'NP'),
       role: asString(json['role'], 'traveler'),
       nickname: asStringOrNull(json['nickname']),
+      username: asString(json['username']),
       leaderboardOptIn: asBool(json['leaderboardOptIn']),
       language: asString(json['language'], 'en'),
       totalXp: asInt(json['totalXp']),
@@ -57,6 +61,7 @@ class AppUser {
     'countryCode': countryCode,
     'role': role,
     'nickname': nickname,
+    'username': username,
     'leaderboardOptIn': leaderboardOptIn,
     'language': language,
     'totalXp': totalXp,

@@ -41,7 +41,7 @@ export const friends = asyncHandler(async (req: Request, res: Response) => {
 
 export const add = asyncHandler(async (req: Request, res: Response) => {
   const body = req.body as z.infer<typeof addFriendSchema>;
-  const result = await addFriend(requireUser(req).id, body.handle);
+  const result = await addFriend(requireUser(req).id, body);
   res.json(result);
 });
 

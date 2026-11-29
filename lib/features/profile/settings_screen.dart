@@ -18,6 +18,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _nickname;
+  late final TextEditingController _username;
   late final TextEditingController _phone;
   late bool _optIn;
   late String _language;
@@ -29,6 +30,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final user = ref.read(authControllerProvider).value;
     _name = TextEditingController(text: user?.name ?? '');
     _nickname = TextEditingController(text: user?.nickname ?? '');
+    _username = TextEditingController(text: user?.username ?? '');
     _phone = TextEditingController(text: user?.phone ?? '');
     _optIn = user?.leaderboardOptIn ?? false;
     _language = user?.language ?? 'en';
@@ -38,6 +40,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void dispose() {
     _name.dispose();
     _nickname.dispose();
+    _username.dispose();
     _phone.dispose();
     super.dispose();
   }
@@ -53,6 +56,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           .updateProfile(
             name: _name.text,
             nickname: _nickname.text,
+            username: _username.text.trim().isEmpty
+                ? null
+                : _username.text.trim(),
             phone: _phone.text,
             language: _language,
             leaderboardOptIn: _optIn,
@@ -142,6 +148,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   helperText: l10n.nicknameHint,
                   prefixIcon: const Icon(Icons.alternate_email),
                 ),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _username,
+                textInputAction: TextInputAction.next,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: l10n.username,
+                  helperText: l10n.usernameHint,
+                  prefixText: '@',
+                ),
+                validator: (value) {
+                  final text = value?.trim().toLowerCase() ?? '';
+                  // Empty means "keep the generated username".
+                  if (text.isEmpty) return null;
+                  return RegExp(r'^[a-z0-9_.]{3,24}$').hasMatch(text)
+                      ? null
+                      : l10n.usernameInvalid;
+                },
               ),
               const SizedBox(height: 14),
               TextFormField(

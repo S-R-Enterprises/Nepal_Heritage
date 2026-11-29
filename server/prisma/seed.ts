@@ -38,6 +38,7 @@
 
 import { createHash } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
+import { usernameStem } from '../src/common/utils/username';
 
 const prisma = new PrismaClient();
 
@@ -760,6 +761,7 @@ async function main() {
         countryCode: u.countryCode,
         role: u.role ?? 'traveler',
         nickname: u.nickname ?? null,
+        username: usernameStem(u.nickname ?? u.email.split('@')[0] ?? u.name),
         leaderboardOptIn: u.leaderboardOptIn ?? false,
         language: u.language ?? 'en',
       },

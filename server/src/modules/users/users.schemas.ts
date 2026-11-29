@@ -7,9 +7,23 @@ const nickname = z
   .max(40)
   .regex(/^[\p{L}\p{N} ._-]+$/u, 'Use letters, numbers, spaces, dot, dash or underscore');
 
+const username = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3)
+  .max(24)
+  .regex(/^[a-z0-9_.]+$/, 'Use lowercase letters, numbers, dot or underscore');
+
+export const userSearchQuery = z.object({
+  // One digit is enough for a numeric user id.
+  q: z.string().trim().min(1).max(80),
+});
+
 export const updateMeSchema = z
   .object({
     name: z.string().trim().min(1).max(120).optional(),
+    username: username.optional(),
     phone: z.string().trim().max(20).nullable().optional(),
     countryCode: z
       .string()

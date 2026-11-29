@@ -128,6 +128,7 @@ class AuthRepository {
     String? countryCode,
     String? language,
     String? nickname,
+    String? username,
     bool? leaderboardOptIn,
   }) async {
     final response = await _api.patch(
@@ -139,6 +140,7 @@ class AuthRepository {
         'language': ?language,
         if (nickname != null)
           'nickname': nickname.trim().isEmpty ? null : nickname.trim(),
+        if (username != null) 'username': username.trim().toLowerCase(),
         'leaderboardOptIn': ?leaderboardOptIn,
       },
     );

@@ -136,6 +136,7 @@ model User {
   countryCode      String    @map("country_code") @db.Char(2)
   role             UserRole  @default(traveler)
   nickname         String?   @unique @db.VarChar(40)
+  username         String    @unique @db.VarChar(30)
   leaderboardOptIn Boolean   @default(false) @map("leaderboard_opt_in")
   language         Language  @default(en)
   totalXp          Int       @default(0) @map("total_xp") // cache; xp_events is the source of truth

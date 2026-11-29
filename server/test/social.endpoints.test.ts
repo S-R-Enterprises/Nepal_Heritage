@@ -47,6 +47,7 @@ const USER = {
   countryCode: 'NP',
   language: 'en' as const,
   nickname: 'rohan',
+  username: 'rohan',
   leaderboardOptIn: false,
   totalXp: 10,
   levelNo: 1,
@@ -57,6 +58,7 @@ const FRIEND = {
   name: 'Asha',
   displayName: 'asha',
   nickname: 'asha',
+  username: 'asha',
   totalXp: 240,
   levelNo: 3,
 };
@@ -97,14 +99,14 @@ describe('social endpoint response aliases', () => {
       accepted: false,
       request: { id: 7, direction: 'outgoing', status: 'pending', user: FRIEND },
     });
-    const pending = await invoke(add, request({ handle: 'asha' }));
+    const pending = await invoke(add, request({ userId: 9 }));
 
-    expect(addFriend).toHaveBeenCalledWith(2n, 'asha');
+    expect(addFriend).toHaveBeenCalledWith(2n, { userId: 9 });
     expect(pending).toMatchObject({ request: { id: 7, direction: 'outgoing', user: FRIEND } });
     expect(pending).not.toHaveProperty('data');
 
     vi.mocked(addFriend).mockResolvedValue({ accepted: true, friend: FRIEND });
-    const accepted = await invoke(add, request({ handle: 'asha' }));
+    const accepted = await invoke(add, request({ userId: 9 }));
     expect(accepted).toMatchObject({ accepted: true, friend: FRIEND });
   });
 

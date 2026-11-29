@@ -9,6 +9,7 @@ class SocialUser {
     required this.name,
     required this.displayName,
     required this.nickname,
+    this.username = '',
     required this.totalXp,
     required this.levelNo,
   });
@@ -17,6 +18,8 @@ class SocialUser {
   final String name;
   final String displayName;
   final String? nickname;
+  /// Unique handle used to address this traveller without ambiguity.
+  final String username;
   final int totalXp;
   final int levelNo;
 
@@ -28,9 +31,13 @@ class SocialUser {
       asString(json['name'], 'Traveller'),
     ),
     nickname: asStringOrNull(json['nickname']),
+    username: asString(json['username']),
     totalXp: asInt(json['totalXp']),
     levelNo: asInt(json['levelNo'], 1),
   );
+
+  /// The unambiguous label shown before a friend request is sent.
+  String get handleLabel => username.isEmpty ? displayName : '@$username';
 }
 
 class FriendRequestView {
@@ -169,9 +176,29 @@ class SocialRepository {
   Future<FriendsData> friends() async =>
       FriendsData.fromJson(_payload(await _api.get('/friends')));
 
-  Future<AddFriendResult> addFriend(String handle) async {
+  /// Searches public traveller profiles by user id, username or name.
+  Future<List<SocialUser>> searchUsers(String query) async {
     final response = _payload(
-      await _api.post('/friends/requests', body: {'handle': handle}),
+      await _api.get('/users/search', query: {'q': query}),
+    );
+    return asMapList(response['users']).map(SocialUser.fromJson).toList();
+  }
+
+  /// Sends the id chosen from a search result, never a guessed display name.
+  Future<AddFriendResult> addFriend({
+    int? userId,
+    String? username,
+    String? handle,
+  }) async {
+    final body = <String, dynamic>{
+      'userId': ?userId,
+      if (username != null && username.trim().isNotEmpty)
+        'username': username.trim().toLowerCase(),
+      if (handle != null && handle.trim().isNotEmpty)
+        'handle': handle.trim(),
+    };
+    final response = _payload(
+      await _api.post('/friends/requests', body: body),
     );
     final friend = response['friend'];
     return AddFriendResult(

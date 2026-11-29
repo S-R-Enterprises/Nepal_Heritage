@@ -1614,7 +1614,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addFriend => 'Add friend';
 
   @override
-  String get addFriendHint => 'Name, nickname or email';
+  String get addFriendHint => 'User ID, username or name';
+
+  @override
+  String get searchUsers => 'Find a traveller';
+
+  @override
+  String get searchUsersHint => 'User ID, @username or name';
+
+  @override
+  String get noUsersFound => 'No travellers found';
+
+  @override
+  String get confirmFriendRequest => 'Send a friend request to this traveller?';
+
+  @override
+  String get friendRequestPreview => 'Check the recipient before you send.';
+
+  @override
+  String get username => 'User ID';
+
+  @override
+  String get usernameHint =>
+      'Your unique handle. Friends can find you with it.';
+
+  @override
+  String get usernameInvalid =>
+      'Use 3-24 lowercase letters, numbers, dot or underscore.';
 
   @override
   String get incomingRequests => 'Requests';

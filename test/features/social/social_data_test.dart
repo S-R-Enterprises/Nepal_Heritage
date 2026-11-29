@@ -11,6 +11,7 @@ void main() {
           'name': 'Sita Sharma',
           'displayName': 'Sita',
           'nickname': 'sita',
+          'username': 'sita_sharma',
           'totalXp': 1200,
           'levelNo': 3,
         },
@@ -25,6 +26,7 @@ void main() {
             'id': 13,
             'name': 'Hari Thapa',
             'displayName': 'Hari',
+            'username': 'hari_thapa',
             'totalXp': 50,
             'levelNo': 1,
           },
@@ -34,9 +36,13 @@ void main() {
 
     expect(data.friends, hasLength(1));
     expect(data.friends.first.displayName, 'Sita');
+    expect(data.friends.first.username, 'sita_sharma');
+    // The preview shows the unique handle, not just a duplicateable name.
+    expect(data.friends.first.handleLabel, '@sita_sharma');
     expect(data.friends.first.levelNo, 3);
     expect(data.requests.first.direction, 'incoming');
     expect(data.requests.first.user.id, 13);
+    expect(data.requests.first.user.handleLabel, '@hari_thapa');
     expect(data.requests.first.createdAt, isNotNull);
   });
 

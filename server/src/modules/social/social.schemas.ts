@@ -14,10 +14,27 @@ export const conversationIdParam = z.object({
 
 export const addFriendSchema = z
   .object({
-    // A nickname or the email address of the traveller to add.
-    handle: z.string().trim().min(2).max(255),
+    /** The unambiguous target, taken from the user search result. */
+    userId: z.coerce.bigint().positive().optional(),
+    /** Exact unique username, accepted without a prior search. */
+    username: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(3)
+      .max(24)
+      .regex(/^[a-z0-9_.]+$/, 'Use lowercase letters, numbers, dot or underscore')
+      .optional(),
+    /** Legacy free-form value; only a unique nickname/email match is accepted. */
+    handle: z.string().trim().min(2).max(255).optional(),
   })
-  .strict();
+  .strict()
+  .refine((value) => Boolean(value.userId ?? value.username ?? value.handle), {
+    message: 'Provide a traveller to add.',
+    path: ['userId'],
+  });
+
+export type AddFriendInput = z.infer<typeof addFriendSchema>;
 
 /** Flutter sends `friendId`; `userId` is kept for older clients. */
 export const createConversationSchema = z

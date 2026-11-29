@@ -187,6 +187,67 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /users/search:
+    get:
+      tags: [Account]
+      summary: Find travellers by user id, username or name
+      description: |
+        Used by the friend picker. A numeric user id or an exact username is
+        unambiguous; name matches are candidates the user must confirm.
+      operationId: searchUsers
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Matching travellers (at most 20).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [id, name, displayName, username, totalXp, levelNo]
+                      properties:
+                        id:
+                          type: integer
+                          format: int64
+                        name:
+                          type: string
+                        displayName:
+                          type: string
+                        nickname:
+                          type: string
+                          nullable: true
+                        username:
+                          type: string
+                          pattern: '^[a-z0-9_.]+$'
+                        countryCode:
+                          type: string
+                        totalXp:
+                          type: integer
+                        levelNo:
+                          type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /me/export:
     get:
       tags: [Account]
@@ -2203,7 +2264,7 @@ components:
     User:
       type: object
       description: The public profile of a signed-in user.
-      required: [id, name, email, countryCode, role, leaderboardOptIn, language, totalXp, levelNo, createdAt]
+      required: [id, name, email, username, countryCode, role, leaderboardOptIn, language, totalXp, levelNo, createdAt]
       properties:
         id:
           type: integer
@@ -2232,6 +2293,13 @@ components:
           type: string
           maxLength: 40
           nullable: true
+        username:
+          type: string
+          minLength: 3
+          maxLength: 24
+          pattern: '^[a-z0-9_.]+$'
+          description: Unique case-insensitive handle used to find this traveller.
+          example: sita_sharma
         leaderboardOptIn:
           type: boolean
         language:
@@ -2300,6 +2368,12 @@ components:
           minLength: 2
           maxLength: 40
           nullable: true
+        username:
+          type: string
+          minLength: 3
+          maxLength: 24
+          pattern: '^[a-z0-9_.]+$'
+          description: Change the unique handle friends use to find you.
         leaderboardOptIn:
           type: boolean
 

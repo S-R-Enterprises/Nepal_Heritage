@@ -117,41 +117,54 @@ class FriendsScreen extends ConsumerWidget {
 
   Future<void> _showAddFriendDialog(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
-    final controller = TextEditingController();
-    final handle = await showDialog<String>(
+    // Search first, then confirm the exact account before sending anything.
+    final target = await showDialog<SocialUser>(
+      context: context,
+      builder: (_) => const _AddFriendDialog(),
+    );
+    if (target == null || !context.mounted) return;
+
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.addFriend),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: l10n.addFriendHint,
-            prefixIcon: const Icon(Icons.alternate_email),
-            border: const OutlineInputBorder(),
-          ),
-          textInputAction: TextInputAction.search,
+        title: Text(l10n.confirmFriendRequest),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              target.displayName,
+              style: Theme.of(dialogContext).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              target.handleLabel,
+              style: const TextStyle(color: AppColors.purple),
+            ),
+            const SizedBox(height: 12),
+            Text(l10n.friendRequestPreview),
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(l10n.cancel),
           ),
           FilledButton(
-            onPressed: () {
-              final value = controller.text.trim();
-              if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
-            },
+            onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(l10n.addFriend),
           ),
         ],
       ),
     );
-    controller.dispose();
-    if (handle == null || !context.mounted) return;
+    if (confirmed != true || !context.mounted) return;
 
     try {
-      final result = await ref.read(socialRepositoryProvider).addFriend(handle);
+      // The numeric id comes from the search result, so no name collision can
+      // redirect the request to a different traveller.
+      final result = await ref
+          .read(socialRepositoryProvider)
+          .addFriend(userId: target.id);
       ref.invalidate(friendsProvider);
       if (result.accepted) ref.invalidate(conversationsProvider);
       if (context.mounted) {
@@ -169,6 +182,133 @@ class FriendsScreen extends ConsumerWidget {
             .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
       }
     }
+  }
+}
+
+class _AddFriendDialog extends ConsumerStatefulWidget {
+  const _AddFriendDialog();
+
+  @override
+  ConsumerState<_AddFriendDialog> createState() => _AddFriendDialogState();
+}
+
+class _AddFriendDialogState extends ConsumerState<_AddFriendDialog> {
+  final _controller = TextEditingController();
+  List<SocialUser>? _results;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search() async {
+    final query = _controller.text.trim();
+    if (query.isEmpty || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final users = await ref
+          .read(socialRepositoryProvider)
+          .searchUsers(query);
+      if (mounted) setState(() => _results = users);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = errorText(error, AppLocalizations.of(context)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final results = _results ?? const <SocialUser>[];
+
+    return AlertDialog(
+      title: Text(l10n.searchUsers),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: l10n.searchUsersHint,
+                prefixIcon: const Icon(Icons.search),
+                border: const OutlineInputBorder(),
+              ),
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _search(),
+            ),
+            const SizedBox(height: 12),
+            if (_error != null)
+              Text(
+                _error!,
+                style: const TextStyle(color: AppColors.danger),
+              ),
+            if (_busy)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: CircularProgressIndicator(),
+              ),
+            if (!_busy && _results != null && results.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(l10n.noUsersFound),
+              ),
+            if (!_busy && results.isNotEmpty)
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: results.length,
+                  itemBuilder: (context, index) {
+                    final user = results[index];
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: AppColors.forest,
+                        child: Text(
+                          initialsOf(user.displayName),
+                          style: const TextStyle(color: AppColors.gold),
+                        ),
+                      ),
+                      title: Text(
+                        user.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        user.handleLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => Navigator.of(context).pop(user),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _search,
+          child: Text(l10n.search),
+        ),
+      ],
+    );
   }
 }
 
@@ -214,7 +354,7 @@ class _RequestTile extends ConsumerWidget {
                   style: theme.textTheme.titleMedium,
                 ),
                 Text(
-                  outgoing ? l10n.syncPending : l10n.incomingRequests,
+                  '${request.user.handleLabel} · ${outgoing ? l10n.syncPending : l10n.incomingRequests}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -294,7 +434,9 @@ class _FriendTile extends ConsumerWidget {
           overflow: TextOverflow.ellipsis,
         ),
         subtitle: Text(
-          'Lv ${friend.levelNo} · ${l10n.xpLabel(friend.totalXp)}',
+          friend.username.isEmpty
+              ? 'Lv ${friend.levelNo} · ${l10n.xpLabel(friend.totalXp)}'
+              : '${friend.handleLabel} · Lv ${friend.levelNo} · ${l10n.xpLabel(friend.totalXp)}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

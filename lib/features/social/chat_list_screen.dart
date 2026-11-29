@@ -58,6 +58,16 @@ class ChatListScreen extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final item = items[index];
                 final locale = Localizations.localeOf(context).toLanguageTag();
+                final lastMessage = item.lastMessage?.body.isNotEmpty == true
+                    ? item.lastMessage!.body
+                    : item.lastMessage?.kind == 'share'
+                    ? l10n.sharedTrip
+                    : '';
+                final subtitle = [
+                  if (item.friend.username.isNotEmpty)
+                    '@${item.friend.username}',
+                  lastMessage,
+                ].where((part) => part.isNotEmpty).join(' · ');
                 return Container(
                   decoration: BoxDecoration(
                     color: AppColors.creamLight,
@@ -79,11 +89,7 @@ class ChatListScreen extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
-                      item.lastMessage?.body.isNotEmpty == true
-                          ? item.lastMessage!.body
-                          : item.lastMessage?.kind == 'share'
-                          ? l10n.sharedTrip
-                          : '',
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

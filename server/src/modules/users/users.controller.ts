@@ -1,7 +1,14 @@
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../../common/utils/asyncHandler';
 import { unauthorized } from '../../common/errors/AppError';
-import { deleteMe, exportMe, getMe, registerDeviceToken, updateMe } from './users.service';
+import {
+  deleteMe,
+  exportMe,
+  getMe,
+  registerDeviceToken,
+  searchUsers,
+  updateMe,
+} from './users.service';
 
 function userId(req: Request): bigint {
   if (!req.user) throw unauthorized('UNAUTHENTICATED', 'Sign in to continue.');
@@ -23,6 +30,11 @@ export const removeMe = asyncHandler(async (req: Request, res: Response) => {
 
 export const exportData = asyncHandler(async (req: Request, res: Response) => {
   res.json({ data: await exportMe(userId(req)) });
+});
+
+export const search = asyncHandler(async (req: Request, res: Response) => {
+  const q = (req.query as { q?: string }).q ?? '';
+  res.json(await searchUsers(userId(req), q));
 });
 
 export const addDeviceToken = asyncHandler(async (req: Request, res: Response) => {
