@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/convex_upload_client.dart';
 import '../../../core/utils/json_utils.dart';
 
 class AdminSummary {
@@ -280,6 +281,35 @@ class AdminEvent {
   );
 }
 
+class AdminSite {
+  const AdminSite({
+    required this.id,
+    required this.name,
+    required this.heritageType,
+    required this.active,
+    required this.photoUrls,
+  });
+
+  final int id;
+  final String name;
+  final String heritageType;
+  final bool active;
+  final List<String> photoUrls;
+
+  String? get coverUrl => photoUrls.isEmpty ? null : photoUrls.first;
+
+  factory AdminSite.fromJson(Map<String, dynamic> json) => AdminSite(
+        id: asInt(json['id']),
+        name: asString(json['nameNe'], asString(json['name'])),
+        heritageType: asString(json['heritageType'], 'heritage'),
+        active: asBool(json['active'], true),
+        photoUrls: asMapList(json['photos'])
+            .map((photo) => asString(photo['url']))
+            .where((url) => url.isNotEmpty)
+            .toList(),
+      );
+}
+
 class AuditEntry {
   const AuditEntry({
     required this.id,
@@ -431,6 +461,16 @@ final adminEventsProvider = FutureProvider.autoDispose<List<AdminEvent>>((
   return asMapList(response['data']).map(AdminEvent.fromJson).toList();
 });
 
+final adminSitesProvider =
+    FutureProvider.autoDispose.family<List<AdminSite>, String>((ref, q) async {
+  final api = ref.watch(apiClientProvider);
+  final response = await api.get('/admin/sites', query: {
+    'pageSize': 50,
+    if (q.isNotEmpty) 'q': q,
+  });
+  return asMapList(asMap(response)['data']).map(AdminSite.fromJson).toList();
+});
+
 final adminAuditProvider = FutureProvider.autoDispose<List<AuditEntry>>((
   ref,
 ) async {
@@ -442,9 +482,10 @@ final adminAuditProvider = FutureProvider.autoDispose<List<AuditEntry>>((
 });
 
 class AdminRepository {
-  AdminRepository(this._api);
+  AdminRepository(this._api, this._uploads);
 
   final ApiClient _api;
+  final ConvexUploadClient _uploads;
 
   Future<AdminGem> reviewGem(
     int gemId, {
@@ -514,8 +555,37 @@ class AdminRepository {
     );
     return AdminEvent.fromJson(asMap(response['data']));
   }
+
+  Future<String> uploadSitePhoto({
+    required List<int> bytes,
+    required String contentType,
+  }) async {
+    final result = await _uploads.uploadImage(
+      bytes: bytes,
+      contentType: contentType,
+    );
+    return result.url;
+  }
+
+  Future<AdminSite> replaceSitePhotos(int siteId, List<String> urls) async {
+    final response = asMap(
+      await _api.patch(
+        '/admin/sites/$siteId/photos',
+        body: {
+          'photos': [
+            for (var index = 0; index < urls.length; index++)
+              {'url': urls[index], 'sortOrder': index},
+          ],
+        },
+      ),
+    );
+    return AdminSite.fromJson(asMap(response['data']));
+  }
 }
 
 final adminRepositoryProvider = Provider<AdminRepository>(
-  (ref) => AdminRepository(ref.watch(apiClientProvider)),
+  (ref) => AdminRepository(
+    ref.watch(apiClientProvider),
+    ref.watch(convexUploadClientProvider),
+  ),
 );

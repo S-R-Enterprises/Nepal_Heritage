@@ -9,6 +9,7 @@ import '../../features/admin/admin_events_screen.dart';
 import '../../features/admin/admin_gems_screen.dart';
 import '../../features/admin/admin_hotels_screen.dart';
 import '../../features/admin/admin_hub_screen.dart';
+import '../../features/admin/admin_sites_screen.dart';
 import '../../features/admin/admin_users_screen.dart';
 import '../../features/auth/data/auth_controller.dart';
 import '../../features/auth/login_screen.dart';
@@ -310,6 +311,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/admin/hotels',
         builder: (context, state) => const AdminHotelsScreen(),
+      ),
+      GoRoute(
+        path: '/admin/sites',
+        builder: (context, state) => const AdminSitesScreen(),
       ),
       GoRoute(
         path: '/admin/audit',

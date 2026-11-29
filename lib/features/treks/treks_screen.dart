@@ -8,6 +8,24 @@ import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/treks_data.dart';
 
+const List<LinearGradient> _cardGradients = <LinearGradient>[
+  LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColors.forest, AppColors.forestLight],
+  ),
+  LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColors.purple, Color(0xFF6A3C86)],
+  ),
+  LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)],
+  ),
+];
+
 class TreksScreen extends ConsumerStatefulWidget {
   const TreksScreen({super.key});
 
@@ -133,24 +151,6 @@ class _TrekCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final gradients = [
-      const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.forest, AppColors.forestLight],
-      ),
-      const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.purple, Color(0xFF6A3C86)],
-      ),
-      const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)],
-      ),
-    ];
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -159,7 +159,7 @@ class _TrekCard extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: gradients[index % gradients.length],
+            gradient: _cardGradients[index % _cardGradients.length],
             borderRadius: BorderRadius.circular(20),
           ),
           child: Column(

@@ -152,11 +152,17 @@ class SyncService {
         }
       }
 
-      final keys = (await _queue.photosFor(submission.localUuid))
+      final stored = (await _queue.photosFor(submission.localUuid))
           .where((photo) => photo.uploadedKey != null)
           .map((photo) => photo.uploadedKey!)
           .toList();
-      if (keys.isEmpty) throw StateError('No uploaded photos for this gem');
+      // Old queued rows may still hold S3 keys; keep accepting them so a
+      // pending submission is not lost during the storage change.
+      final urls = stored.where((value) => value.startsWith('https://')).toList();
+      final keys = stored.where((value) => !value.startsWith('https://')).toList();
+      if (urls.isEmpty && keys.isEmpty) {
+        throw StateError('No uploaded photos for this gem');
+      }
 
       final body = <String, dynamic>{
         'localUuid': submission.localUuid,
@@ -167,7 +173,8 @@ class SyncService {
         'isMocked': submission.isMocked,
         'isSacred': submission.isSacred,
         'source': submission.source,
-        'photoKeys': keys,
+        if (urls.isNotEmpty) 'photos': urls,
+        if (keys.isNotEmpty) 'photoKeys': keys,
         if (submission.name != null && submission.name!.isNotEmpty)
           'name': submission.name,
         if (submission.category != null && submission.category!.isNotEmpty)

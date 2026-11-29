@@ -83,10 +83,30 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),
               children: [
-                _roleChip(l10n.all, null),
-                _roleChip(l10n.adminRoleTraveler, 'traveler'),
-                _roleChip(l10n.adminRoleOperator, 'operator'),
-                _roleChip(l10n.adminRoleAdmin, 'admin'),
+                _RoleChip(
+                  label: l10n.all,
+                  value: null,
+                  selected: _role == null,
+                  onSelected: _selectRole,
+                ),
+                _RoleChip(
+                  label: l10n.adminRoleTraveler,
+                  value: 'traveler',
+                  selected: _role == 'traveler',
+                  onSelected: _selectRole,
+                ),
+                _RoleChip(
+                  label: l10n.adminRoleOperator,
+                  value: 'operator',
+                  selected: _role == 'operator',
+                  onSelected: _selectRole,
+                ),
+                _RoleChip(
+                  label: l10n.adminRoleAdmin,
+                  value: 'admin',
+                  selected: _role == 'admin',
+                  onSelected: _selectRole,
+                ),
               ],
             ),
           ),
@@ -179,13 +199,30 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     );
   }
 
-  Widget _roleChip(String label, String? role) {
+  void _selectRole(String? role) => setState(() => _role = role);
+}
+
+class _RoleChip extends StatelessWidget {
+  const _RoleChip({
+    required this.label,
+    required this.value,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final String? value;
+  final bool selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
         label: Text(label),
-        selected: _role == role,
-        onSelected: (_) => setState(() => _role = role),
+        selected: selected,
+        onSelected: (_) => onSelected(value),
       ),
     );
   }
