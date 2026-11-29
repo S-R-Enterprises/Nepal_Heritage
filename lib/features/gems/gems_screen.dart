@@ -30,7 +30,7 @@ class GemsScreen extends ConsumerWidget {
           actions: [
             IconButton(
               tooltip: l10n.submitGem,
-              onPressed: () => context.push('/gems/submit'),
+              onPressed: () => context.push('/gems/capture'),
               icon: const Icon(Icons.add_a_photo_outlined),
             ),
           ],
@@ -188,7 +188,7 @@ class _AllGemsTabState extends ConsumerState<_AllGemsTab> {
                     body: _query.isEmpty ? l10n.submitGemBody : null,
                     action: _query.isEmpty
                         ? FilledButton(
-                            onPressed: () => context.push('/gems/submit'),
+                            onPressed: () => context.push('/gems/capture'),
                             child: Text(l10n.submitGem),
                           )
                         : null,
@@ -527,7 +527,10 @@ class _LocalSubmissionTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () => context.push('/gems/new/${submission.localUuid}/details'),
+        onTap: () {
+          final serverId = int.tryParse(submission.serverId ?? '');
+          if (serverId != null) context.push('/gems/$serverId');
+        },
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(

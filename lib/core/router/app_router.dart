@@ -19,13 +19,14 @@ import '../../features/bookings/payment_screen.dart';
 import '../../features/bookings/ticket_qr_screen.dart';
 import '../../features/events/event_detail_screen.dart';
 import '../../features/events/events_screen.dart';
+import '../../features/gems/application/capture_controller.dart';
+import '../../features/gems/application/providers.dart';
 import '../../features/gems/gem_detail_screen.dart';
 import '../../features/gems/gems_screen.dart';
-import '../../features/gems/presentation/adjust_pin_screen.dart';
+import '../../features/gems/presentation/capture_preview_screen.dart';
 import '../../features/gems/presentation/capture_screen.dart';
-import '../../features/gems/presentation/gem_details_form.dart';
+import '../../features/gems/presentation/location_onboarding_screen.dart';
 import '../../features/gems/presentation/my_submissions_screen.dart';
-import '../../features/gems/submit_gem_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
@@ -67,6 +68,7 @@ class _RouterRefresh extends ChangeNotifier {
   _RouterRefresh(Ref ref) {
     ref.listen(authControllerProvider, (_, _) => notifyListeners());
     ref.listen(onboardingControllerProvider, (_, _) => notifyListeners());
+    ref.listen(locationPromptedProvider, (_, _) => notifyListeners());
   }
 }
 
@@ -106,6 +108,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (location == '/splash' || onWelcome || onAuth) return '/home';
+
+      // First launch after login: explain location once, then let the user
+      // continue either way. The camera re-checks the live permission later.
+      final onLocationOnboarding = location == '/gems/location-onboarding';
+      final locationPrompted = ref.read(locationPromptedProvider);
+      if (!locationPrompted && !onLocationOnboarding) {
+        return '/gems/location-onboarding';
+      }
+      if (onLocationOnboarding && locationPrompted) return '/home';
 
       final inOperatorArea =
           location == '/operator' || location.startsWith('/operator/');
@@ -196,31 +207,27 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/gems/submit',
-        builder: (context, state) => const SubmitGemScreen(),
-      ),
-      GoRoute(
         path: '/gems/mine',
         builder: (context, state) => const MySubmissionsScreen(),
       ),
+      GoRoute(
+        path: '/gems/location-onboarding',
+        builder: (context, state) => const LocationOnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/gems/capture',
+        builder: (context, state) => const CaptureScreen(),
+      ),
+      // Kept as an alias so existing dashboard links keep working.
       GoRoute(
         path: '/gems/new',
         builder: (context, state) => const CaptureScreen(),
       ),
       GoRoute(
-        path: '/gems/new/:id/capture',
-        builder: (context, state) =>
-            CaptureScreen(existingUuid: state.pathParameters['id']),
-      ),
-      GoRoute(
-        path: '/gems/new/:id/details',
-        builder: (context, state) =>
-            GemDetailsScreen(localUuid: state.pathParameters['id'] ?? ''),
-      ),
-      GoRoute(
-        path: '/gems/new/:id/pin',
-        builder: (context, state) =>
-            PinAdjustmentScreen(localUuid: state.pathParameters['id'] ?? ''),
+        path: '/gems/preview',
+        builder: (context, state) => CapturePreviewScreen(
+          shot: state.extra! as CapturedShot,
+        ),
       ),
       GoRoute(
         path: '/gems/:id',

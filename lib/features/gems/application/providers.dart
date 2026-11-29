@@ -6,13 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/app_preferences.dart';
 import '../../auth/data/auth_controller.dart';
+import '../data/gallery_service.dart';
 import '../data/gems_api.dart';
 import '../data/local/database_provider.dart';
 import '../data/location_service.dart';
 import '../data/queue_repository.dart';
 import '../data/sync_service.dart';
 import 'capture_controller.dart';
+import 'location_onboarding.dart';
 import 'sync_trigger.dart';
 
 final gemDatabaseProvider = FutureProvider<AppDatabase>((ref) async {
@@ -35,6 +38,31 @@ final locationServiceProvider = Provider<LocationService>((ref) {
   final service = LocationService();
   ref.onDispose(service.dispose);
   return service;
+});
+
+final locationOnboardingProvider = Provider<LocationOnboarding>((ref) {
+  return LocationOnboarding(ref.watch(sharedPreferencesProvider));
+});
+
+/// Router-visible copy of the first-launch flag. The screen writes the real
+/// preference through [LocationOnboarding]; this notifier only refreshes the
+/// router once that write has finished.
+class LocationPromptController extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(sharedPreferencesProvider).getBool(
+        LocationOnboarding.key,
+      ) ?? false;
+
+  void markAsked() => state = true;
+}
+
+final locationPromptedProvider =
+    NotifierProvider<LocationPromptController, bool>(
+  LocationPromptController.new,
+);
+
+final galleryServiceProvider = Provider<GalleryService>((ref) {
+  return GalleryService();
 });
 
 /// The signed-in Firebase UID. Watching auth makes every queue stream switch
@@ -61,7 +89,16 @@ final syncServiceProvider = FutureProvider<SyncService>((ref) async {
 });
 
 final captureControllerProvider = FutureProvider<CaptureController>((ref) async {
-  return CaptureController(await ref.watch(queueRepositoryProvider.future));
+  return CaptureController(
+    await ref.watch(queueRepositoryProvider.future),
+    currentUid: () {
+      final uid = ref.read(gemOwnerUidProvider);
+      if (uid == null || uid.isEmpty) {
+        throw StateError('Sign in before sending a gem');
+      }
+      return uid;
+    },
+  );
 });
 
 final localSubmissionsProvider =

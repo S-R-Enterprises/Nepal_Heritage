@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { GEM_SERVER_FLAGS } from '../gems/gems.schemas';
+import {
+  GEM_CATEGORIES,
+  GEM_NEPAL,
+  GEM_SERVER_FLAGS,
+} from '../gems/gems.schemas';
 import { GEM_DECISIONS } from './admin.rules';
 
 const idParams = z.object({
@@ -27,14 +31,43 @@ export const adminGemQuery = z.object({
   q: z.string().trim().max(120).optional(),
 });
 
-export const reviewGemSchema = z.object({
-  decision: z.enum(GEM_DECISIONS),
-  reviewNote: z.string().trim().max(500).optional(),
-  // Editor can explicitly clear suspicion flags (required before XP on
-  // mocked_location / near_duplicate gems).
-  clearFlags: z.array(z.enum(GEM_SERVER_FLAGS)).max(GEM_SERVER_FLAGS.length).optional(),
-  clearAllFlags: z.boolean().optional(),
-});
+export const reviewGemSchema = z
+  .object({
+    decision: z.enum(GEM_DECISIONS),
+    // Details are filled by the editor after looking at the photo. Existing
+    // rows may already have them, so they stay optional in the request.
+    name: z.string().trim().min(1).max(160).optional(),
+    description: z.string().trim().max(4000).optional(),
+    category: z.enum(GEM_CATEGORIES).optional(),
+    latitude: z.coerce
+      .number()
+      .min(GEM_NEPAL.latMin)
+      .max(GEM_NEPAL.latMax)
+      .optional(),
+    longitude: z.coerce
+      .number()
+      .min(GEM_NEPAL.lngMin)
+      .max(GEM_NEPAL.lngMax)
+      .optional(),
+    isSacred: z.boolean().optional(),
+    reviewNote: z.string().trim().max(500).optional(),
+    // Editor can explicitly clear suspicion flags (required before XP on
+    // mocked_location / near_duplicate gems).
+    clearFlags: z.array(z.enum(GEM_SERVER_FLAGS)).max(GEM_SERVER_FLAGS.length).optional(),
+    clearAllFlags: z.boolean().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      (value.decision === 'rejected' || value.decision === 'needs_changes') &&
+      !value.reviewNote
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['reviewNote'],
+        message: 'Give the contributor a reason before rejecting or requesting changes.',
+      });
+    }
+  });
 
 export const adminBookingQuery = z.object({
   page: z.coerce.number().int().positive().optional(),

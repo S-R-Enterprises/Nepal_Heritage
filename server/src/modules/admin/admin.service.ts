@@ -1,5 +1,10 @@
 import { Prisma, type BookingStatus, type GemStatus, type UserRole } from '@prisma/client';
-import { conflict, notFound, serviceUnavailable } from '../../common/errors/AppError';
+import {
+  badRequest,
+  conflict,
+  notFound,
+  serviceUnavailable,
+} from '../../common/errors/AppError';
 import type { AuthenticatedUser } from '../../common/types/auth';
 import type { Pagination } from '../../common/utils/pagination';
 import { paginated } from '../../common/utils/pagination';
@@ -9,6 +14,7 @@ import { reconciliationReport } from '../../jobs/reconcile.job';
 import { gatewayAdapter, isMockPayments } from '../payments/gateways';
 import { awardXp, type AwardOutcome } from '../progress/xp.service';
 import { distanceMeters } from '../gems/gems.service';
+import { signedReadUrlFor } from '../uploads/uploads.service';
 import { awardsGemXp, blocksLastAdmin, canRefundBooking, unclearedFlags } from './admin.rules';
 import type {
   AdminBookingQueryInput,
@@ -48,7 +54,7 @@ const adminGemInclude = {
 
 type AdminGemRow = Prisma.GemGetPayload<{ include: typeof adminGemInclude }>;
 
-export function mapAdminGem(gem: AdminGemRow) {
+export async function mapAdminGem(gem: AdminGemRow) {
   const hasOriginal =
     gem.originalLatitude !== null && gem.originalLongitude !== null;
   const pinMovedM = hasOriginal
@@ -62,6 +68,18 @@ export function mapAdminGem(gem: AdminGemRow) {
       )
     : null;
 
+  // The database url of an incoming photo is a private marker, never a public
+  // URL. Editors get a short-lived signed GET instead.
+  const photos = await Promise.all(
+    gem.photos.map(async (photo) => ({
+      ...photo,
+      url:
+        photo.storageKey && photo.status !== 'ready'
+          ? await signedReadUrlFor(photo.storageKey)
+          : photo.url,
+    })),
+  );
+
   return {
     id: gem.id,
     name: gem.name,
@@ -73,7 +91,7 @@ export function mapAdminGem(gem: AdminGemRow) {
     reviewNote: gem.reviewNote,
     reviewedAt: gem.reviewedAt,
     createdAt: gem.createdAt,
-    photos: gem.photos,
+    photos,
     submittedBy: gem.submitter.nickname ?? gem.submitter.name,
     submitterEmail: gem.submitter.email,
     // Capture evidence for the editor queue.
@@ -146,7 +164,7 @@ export async function listGemQueue(query: { status: string; q?: string }, pagina
   });
 
   const page = rows.slice(pagination.skip, pagination.skip + pagination.take);
-  return paginated(page.map(mapAdminGem), pagination, total);
+  return paginated(await Promise.all(page.map(mapAdminGem)), pagination, total);
 }
 
 export async function reviewGem(
@@ -154,7 +172,7 @@ export async function reviewGem(
   gemId: bigint,
   input: ReviewGemInput,
 ): Promise<{
-  gem: ReturnType<typeof mapAdminGem>;
+  gem: Awaited<ReturnType<typeof mapAdminGem>>;
   xp: AwardOutcome | null;
   flags: string[];
   xpSuppressed: boolean;
@@ -162,21 +180,78 @@ export async function reviewGem(
   const existing = await prisma.gem.findUnique({ where: { id: gemId } });
   if (!existing) throw notFound('GEM_NOT_FOUND', 'That hidden gem was not found.');
 
+  // A camera gem must have a cleaned public copy before it can go live. The
+  // editor can still review the incoming photo while processing is running.
+  const photos = await prisma.gemPhoto.findMany({
+    where: { gemId },
+    select: { status: true, storageKey: true },
+  });
+  const unprocessedCameraPhotos = photos.some(
+    (photo) => photo.storageKey !== null && photo.status !== 'ready',
+  );
+  if (input.decision === 'approved' && unprocessedCameraPhotos) {
+    throw conflict(
+      'PHOTOS_NOT_READY',
+      'Wait for the photos to finish processing before publishing this gem.',
+    );
+  }
+
   const clearedFlags = input.clearAllFlags
     ? [...existing.flags]
     : (input.clearFlags ?? []);
   const remainingFlags = unclearedFlags(existing.flags, clearedFlags);
+
+  const editedLatitude = input.latitude ?? Number(existing.latitude);
+  const editedLongitude = input.longitude ?? Number(existing.longitude);
+  const finalName = input.name ?? existing.name;
+  const finalCategory = input.category ?? existing.category;
+  if (input.decision === 'approved' && (!finalName || !finalCategory)) {
+    throw badRequest(
+      'GEM_DETAILS_REQUIRED',
+      'Add a place name and category before publishing this gem.',
+    );
+  }
+
+  // A pin moved more than 500 m from the original phone fix needs a second
+  // look, so the server adds the flag instead of trusting the editor UI.
+  const pinMovedFar =
+    existing.originalLatitude !== null &&
+    existing.originalLongitude !== null &&
+    distanceMeters(
+      Number(existing.originalLatitude),
+      Number(existing.originalLongitude),
+      editedLatitude,
+      editedLongitude,
+    ) > 500;
+  const finalFlags = [...remainingFlags];
+  if (pinMovedFar && !finalFlags.includes('moved_pin_far')) {
+    finalFlags.push('moved_pin_far');
+  }
+  if (input.isSacred === true && !finalFlags.includes('sacred_or_private')) {
+    finalFlags.push('sacred_or_private');
+  }
+  if (input.isSacred === false) {
+    const index = finalFlags.indexOf('sacred_or_private');
+    if (index >= 0) finalFlags.splice(index, 1);
+  }
   const canAward = awardsGemXp(existing.status, input.decision, existing.flags, clearedFlags);
 
   return prisma.$transaction(async (tx) => {
     const gem = await tx.gem.update({
       where: { id: gemId },
       data: {
+        name: finalName,
+        description: input.description ?? existing.description,
+        category: finalCategory,
+        latitude: editedLatitude,
+        longitude: editedLongitude,
+        isSacred: input.isSacred ?? existing.isSacred,
+        source: pinMovedFar ? 'camera_adjusted' : existing.source,
         status: input.decision,
         reviewNote: input.reviewNote ?? null,
         reviewedBy: admin.id,
         reviewedAt: new Date(),
-        flags: { set: remainingFlags },
+        flags: { set: finalFlags },
         publishedAt:
           input.decision === 'approved' ? (existing.publishedAt ?? new Date()) : null,
       },
@@ -211,16 +286,17 @@ export async function reviewGem(
         previousStatus: existing.status,
         reviewNote: input.reviewNote ?? null,
         clearedFlags,
-        remainingFlags,
+        remainingFlags: finalFlags,
+        pinMovedFar,
         xpAwarded: xp?.points ?? 0,
         xpSuppressed: !canAward && input.decision === 'approved',
       },
     });
 
     return {
-      gem: mapAdminGem(gem),
+      gem: await mapAdminGem(gem),
       xp,
-      flags: remainingFlags,
+      flags: finalFlags,
       xpSuppressed: !canAward && input.decision === 'approved',
     };
   });

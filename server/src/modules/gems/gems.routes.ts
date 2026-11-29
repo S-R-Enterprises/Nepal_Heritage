@@ -8,6 +8,7 @@ import {
   mineGemList,
   myGemList,
   submitGem,
+  withdrawGem,
 } from './gems.controller';
 import { createGemSchema, gemIdParams, gemListQuery, gemUploadsSchema } from './gems.schemas';
 
@@ -23,5 +24,6 @@ gemsRoutes.post(
 );
 gemsRoutes.get('/gems/mine', mineGemList);
 gemsRoutes.get('/gems/:id', validate(gemIdParams, 'params'), gemDetail);
+gemsRoutes.delete('/gems/:id', validate(gemIdParams, 'params'), withdrawGem);
 gemsRoutes.post('/gems', gemCreateRateLimit, validate(createGemSchema), submitGem);
 gemsRoutes.get('/me/gems', myGemList);

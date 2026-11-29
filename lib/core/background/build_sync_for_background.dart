@@ -31,7 +31,13 @@ Future<SyncService> buildSyncServiceForBackground() async {
   dio.interceptors.add(_BackgroundTokenInterceptor());
   final api = GemsApi(dio);
 
-  return SyncService(queue, api);
+  return SyncService(
+    queue,
+    api,
+    // Use the same resolver as the queue database so a fallback isolate never
+    // looks for photos in a different directory from the foreground app.
+    documentsDirectory: () async => (await gemStorageDirectory()).parent,
+  );
 }
 
 class _BackgroundTokenInterceptor extends Interceptor {

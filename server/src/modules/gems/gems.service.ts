@@ -1,9 +1,10 @@
 import { Prisma, type GemStatus } from '@prisma/client';
 import type { z } from 'zod';
+import { writeAudit } from '../../common/utils/audit';
 import type { Pagination } from '../../common/utils/pagination';
 import { paginated } from '../../common/utils/pagination';
 import { prisma } from '../../db/prisma';
-import { badRequest, forbidden, notFound } from '../../common/errors/AppError';
+import { badRequest, conflict, forbidden, notFound } from '../../common/errors/AppError';
 import type { AuthenticatedUser } from '../../common/types/auth';
 import {
   GEM_NEPAL,
@@ -13,8 +14,9 @@ import {
 } from './gems.schemas';
 import {
   checkGemPhoto,
+  deleteGemStorageObjects,
   isStorageConfigured,
-  publicUrlFor,
+  privatePhotoUrlFor,
 } from '../uploads/uploads.service';
 
 type GemQuery = z.infer<typeof gemListQuery>;
@@ -30,37 +32,82 @@ const gemInclude = {
     },
   },
   submitter: { select: { id: true, name: true, nickname: true } },
+  isSacred: true,
 } as const;
 
 type GemRow = Prisma.GemGetPayload<{ include: typeof gemInclude }>;
 
-export function mapGem(gem: {
-  id: bigint;
-  name: string;
-  description: string;
-  category: string;
-  latitude: unknown;
-  longitude: unknown;
-  status: string;
-  reviewNote: string | null;
-  createdAt: Date;
-  clientUuid?: string | null;
-  flags?: string[];
-  publishedAt?: Date | null;
-  photos: { id: bigint; url: string }[];
-  submitter: { id: bigint; name: string; nickname: string | null };
-}) {
+interface MapGemOptions {
+  /** Owners and admins may see photos that are still being processed. */
+  includePendingPhotos?: boolean;
+  /** Public responses round pins for gems flagged as sacred or private. */
+  roundSensitiveCoordinates?: boolean;
+}
+
+/**
+ * Rounding to three decimals is roughly a 100 m grid in Nepal. The exact pin
+ * stays in the database for the editor and for the owner's own submission list.
+ */
+export function publicCoordinate(value: unknown): number {
+  return Math.round(Number(value) * 1000) / 1000;
+}
+
+export function isSensitiveGem(gem: { flags?: string[] | null; isSacred?: boolean | null }): boolean {
+  return Boolean(gem.isSacred || gem.flags?.includes('sacred_or_private'));
+}
+
+/** Never expose a private incoming object as a public photo URL. */
+export function publicPhotos(
+  photos: { id: bigint; url: string; storageKey?: string | null; status?: string | null }[],
+): { id: bigint; url: string }[] {
+  return photos
+    .filter((photo) => !photo.storageKey || photo.status === 'ready')
+    .map((photo) => ({ id: photo.id, url: photo.url }));
+}
+
+export function mapGem(
+  gem: {
+    id: bigint;
+    name: string;
+    description: string;
+    category: string;
+    latitude: unknown;
+    longitude: unknown;
+    status: string;
+    reviewNote: string | null;
+    createdAt: Date;
+    clientUuid?: string | null;
+    flags?: string[] | null;
+    publishedAt?: Date | null;
+    isSacred?: boolean | null;
+    photos: {
+      id: bigint;
+      url: string;
+      storageKey?: string | null;
+      status?: string | null;
+    }[];
+    submitter: { id: bigint; name: string; nickname: string | null };
+  },
+  options: MapGemOptions = {},
+) {
+  const sensitive =
+    options.roundSensitiveCoordinates !== false && isSensitiveGem(gem);
+  const photos =
+    options.includePendingPhotos === true
+      ? gem.photos.map((photo) => ({ id: photo.id, url: photo.url }))
+      : publicPhotos(gem.photos);
+
   return {
     id: gem.id,
     name: gem.name,
     description: gem.description,
     category: gem.category,
-    latitude: Number(gem.latitude),
-    longitude: Number(gem.longitude),
+    latitude: sensitive ? publicCoordinate(gem.latitude) : Number(gem.latitude),
+    longitude: sensitive ? publicCoordinate(gem.longitude) : Number(gem.longitude),
     status: gem.status,
     reviewNote: gem.reviewNote,
     createdAt: gem.createdAt,
-    photos: gem.photos,
+    photos,
     submittedBy: gem.submitter.nickname ?? gem.submitter.name,
     // Additive fields for the offline sync/status chip.
     localUuid: gem.clientUuid ?? null,
@@ -210,7 +257,11 @@ export async function listGems(query: GemQuery, pagination: Pagination) {
     prisma.gem.count({ where }),
   ]);
 
-  return paginated(rows.map(mapGem), pagination, total);
+  return paginated(
+    rows.map((gem) => mapGem(gem)),
+    pagination,
+    total,
+  );
 }
 
 export async function latestApprovedGems(take: number) {
@@ -220,7 +271,7 @@ export async function latestApprovedGems(take: number) {
     orderBy: { createdAt: 'desc' },
     take,
   });
-  return rows.map(mapGem);
+  return rows.map((gem) => mapGem(gem));
 }
 
 export async function getGem(id: bigint, user: AuthenticatedUser) {
@@ -228,10 +279,14 @@ export async function getGem(id: bigint, user: AuthenticatedUser) {
   if (!gem) throw notFound('GEM_NOT_FOUND', 'That hidden gem was not found.');
 
   const isOwner = gem.submitter.id === user.id;
-  if (gem.status !== 'approved' && !isOwner && user.role !== 'admin') {
+  const isPrivileged = isOwner || user.role === 'admin';
+  if (gem.status !== 'approved' && !isPrivileged) {
     throw notFound('GEM_NOT_FOUND', 'That hidden gem was not found.');
   }
-  return mapGem(gem);
+  return mapGem(gem, {
+    includePendingPhotos: isPrivileged,
+    roundSensitiveCoordinates: !isPrivileged,
+  });
 }
 
 /** Legacy/manual path: unchanged response shape and no idempotency key. */
@@ -253,7 +308,7 @@ export async function createGem(userId: bigint, input: CreateGemInput) {
     },
     include: gemInclude,
   });
-  return mapGem(gem);
+  return mapGem(gem, { includePendingPhotos: true, roundSensitiveCoordinates: false });
 }
 
 export interface GemCreateResult {
@@ -315,7 +370,9 @@ export async function createIdempotentGem(
       await tx.gemPhoto.createMany({
         data: fields.photoKeys.map((key) => ({
           gemId: row.id,
-          url: publicUrlFor(key),
+          // Incoming objects are private. The job replaces this marker with a
+          // public CDN URL only after the cleaned copy is ready.
+          url: privatePhotoUrlFor(key),
           storageKey: key,
           status: 'incoming',
         })),
@@ -359,7 +416,50 @@ export async function myGems(userId: bigint) {
     include: gemInclude,
     orderBy: { createdAt: 'desc' },
   });
-  return rows.map(mapGem);
+  return rows.map((gem) =>
+    mapGem(gem, { includePendingPhotos: true, roundSensitiveCoordinates: false }),
+  );
+}
+
+/**
+ * A submitter may withdraw a gem while it is still in review. Once an editor
+ * has decided, the record stays for the audit trail and the owner must contact
+ * support instead.
+ */
+export async function deleteOwnPendingGem(user: AuthenticatedUser, gemId: bigint) {
+  const gem = await prisma.gem.findUnique({
+    where: { id: gemId },
+    include: {
+      photos: {
+        select: { storageKey: true, processedKey: true, archivedKey: true },
+      },
+    },
+  });
+  // A non-owner gets the same answer as a missing gem so ids cannot be probed.
+  if (!gem || gem.submittedBy !== user.id) {
+    throw notFound('GEM_NOT_FOUND', 'That hidden gem was not found.');
+  }
+  if (gem.status !== 'pending') {
+    throw conflict(
+      'GEM_NOT_DELETABLE',
+      'This gem has already been reviewed and can no longer be withdrawn.',
+    );
+  }
+
+  await deleteGemStorageObjects(
+    gem.photos.flatMap((photo) => [photo.storageKey, photo.processedKey, photo.archivedKey]),
+  );
+  await prisma.$transaction(async (tx) => {
+    await tx.gem.delete({ where: { id: gemId } });
+    await writeAudit(tx, {
+      actorId: user.id,
+      action: 'user.gem.withdraw_pending',
+      targetType: 'gem',
+      targetId: gemId,
+      details: { previousStatus: gem.status, photosDeleted: gem.photos.length },
+    });
+  });
+  return { id: gem.id };
 }
 
 export function assertCanReview(user: AuthenticatedUser) {

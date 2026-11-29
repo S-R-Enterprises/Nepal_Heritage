@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
+import '../../../core/network/api_exception.dart';
+
 class UploadSlot {
   const UploadSlot({
     required this.key,
@@ -52,13 +54,15 @@ class GemsApi {
     String localUuid,
     int count,
   ) async {
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/gems/uploads',
-      data: {
-        'localUuid': localUuid,
-        'count': count,
-        'contentType': 'image/jpeg',
-      },
+    final response = await _request<Map<String, dynamic>>(
+      () => _dio.post<Map<String, dynamic>>(
+        '/gems/uploads',
+        data: {
+          'localUuid': localUuid,
+          'count': count,
+          'contentType': 'image/jpeg',
+        },
+      ),
     );
     final payload = _unwrap(response.data);
     final uploads = payload['uploads'];
@@ -104,7 +108,15 @@ class GemsApi {
       if (error.response?.statusCode == 403) {
         throw const SignedUrlExpiredException();
       }
-      rethrow;
+      final apiError = ApiException.fromDio(error);
+      if (apiError.code == 'API_ERROR' && error.response != null) {
+        throw ApiException(
+          code: 'PHOTO_UPLOAD_FAILED',
+          message: 'Photo upload failed (HTTP ${error.response!.statusCode}).',
+          statusCode: error.response?.statusCode,
+        );
+      }
+      throw apiError;
     }
   }
 
@@ -112,12 +124,14 @@ class GemsApi {
     String localUuid,
     Map<String, dynamic> body,
   ) async {
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/gems',
-      data: body,
-      options: Options(
-        headers: {'Idempotency-Key': localUuid},
-        validateStatus: (status) => status != null && status < 500,
+    final response = await _request<Map<String, dynamic>>(
+      () => _dio.post<Map<String, dynamic>>(
+        '/gems',
+        data: body,
+        options: Options(
+          headers: {'Idempotency-Key': localUuid},
+          validateStatus: (status) => status != null && status < 500,
+        ),
       ),
     );
     final payload = _unwrap(response.data);
@@ -130,7 +144,7 @@ class GemsApi {
 
   /// Editor decisions for this user's gems, from GET /gems/mine.
   Future<List<Map<String, dynamic>>> mine() async {
-    final response = await _dio.get<dynamic>('/gems/mine');
+    final response = await _request<dynamic>(() => _dio.get<dynamic>('/gems/mine'));
     final payload = response.data;
     final list = payload is Map ? payload['data'] : payload;
     if (list is! List) return const [];
@@ -140,13 +154,34 @@ class GemsApi {
         .toList();
   }
 
+  /// Owner-only withdrawal of a gem that is still awaiting review.
+  Future<void> deletePendingGem(String serverId) async {
+    await _request<dynamic>(() => _dio.delete<dynamic>('/gems/$serverId'));
+  }
+
+  Future<Response<T>> _request<T>(Future<Response<T>> Function() call) async {
+    try {
+      return await call();
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   void close() => _uploadDio.close();
 
   Map<String, dynamic> _unwrap(dynamic data) {
     if (data is! Map) return <String, dynamic>{};
     final map = Map<String, dynamic>.from(data);
     final inner = map['data'];
-    return inner is Map ? Map<String, dynamic>.from(inner) : map;
+    final flattened =
+        inner is Map ? Map<String, dynamic>.from(inner) : map;
+    // Error responses are shaped as { error: { code, message, details } }.
+    final error = map['error'];
+    if (error is Map) {
+      final errorMap = Map<String, dynamic>.from(error);
+      return <String, dynamic>{...flattened, ...errorMap};
+    }
+    return flattened;
   }
 
   String? _stringOrNull(Object? value) => value?.toString();

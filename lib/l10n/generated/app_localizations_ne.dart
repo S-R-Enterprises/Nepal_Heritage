@@ -1470,6 +1470,26 @@ class AppLocalizationsNe extends AppLocalizations {
   String get reviewNotice => 'सार्वजनिक हुनुअघि सम्पादकले समीक्षा गर्छन्।';
 
   @override
+  String get gotIt => 'बुझियो';
+
+  @override
+  String get backgroundTipTitle => 'रत्नहरू पृष्ठभूमिमा पठाउनुहोस्';
+
+  @override
+  String get backgroundTipBody =>
+      'एप बन्द भएको बेला पनि बाँकी रत्नहरू अपलोड हुन heritage लाई पृष्ठभूमिमा चल्न दिनुहोस्।';
+
+  @override
+  String get editorClearFlags => 'चयन गरिएका फ्ल्याग हटाउनुहोस्';
+
+  @override
+  String get deletePendingGem => 'फिर्ता लिनुहोस्';
+
+  @override
+  String get deletePendingConfirm =>
+      'यो रत्न समीक्षा सूचीबाट मेट्ने? यो फर्काउन सकिँदैन।';
+
+  @override
   String get adjustPin => 'पिन समायोजन';
 
   @override
@@ -1677,4 +1697,73 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get developerFlowHint => 'डेभलपर चेकआउट कसरी खोल्ने चयन गर्नुहोस्।';
+
+  @override
+  String get locationOnboardingTitle => 'स्थानले तस्बिरलाई उपयोगी बनाउँछ';
+
+  @override
+  String get locationOnboardingBody =>
+      'तपाईंले तस्बिर खिच्दा मात्र हामी स्थान पढ्छौं। सम्पादकले यसलाई सुरुवाती पिनको रूपमा प्रयोग गर्छन् र आवश्यक परे सार्न सक्छन्। \"एप प्रयोग गर्दा\" छान्नुहोस्।';
+
+  @override
+  String get allowLocation => 'स्थान अनुमति दिनुहोस्';
+
+  @override
+  String get maybeLater => 'पछि गरौं';
+
+  @override
+  String get previewLocationSaved => 'स्थान सुरक्षित गरियो';
+
+  @override
+  String get saveToPhone => 'फोनमा सुरक्षित गर्नुहोस्';
+
+  @override
+  String get sendToHiddenGems => 'लुकेका गमहरूमा पठाउनुहोस्';
+
+  @override
+  String get sentToHiddenGems =>
+      'लुकेका गमहरूमा पठाइयो। अनलाइन हुँदा स्वतः अपलोड हुन्छ।';
+
+  @override
+  String get discardPhotoTitle => 'यो तस्बिर हटाउने?';
+
+  @override
+  String get discardPhoto => 'हटाउनुहोस्';
+
+  @override
+  String get photoSaved => 'फोनमा सुरक्षित गरियो';
+
+  @override
+  String get photoSaveDenied =>
+      'फोनमा सुरक्षित गर्न सेटिङमा फोटो पहुँच अनुमति दिनुहोस्।';
+
+  @override
+  String get photoSaveFailed =>
+      'तस्बिर सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्।';
+
+  @override
+  String get capturePrivacyHint =>
+      'अनुहार र निजी ठाउँहरूको तस्बिर नखिच्नुहोस्।';
+
+  @override
+  String get flash => 'फ्ल्यास';
+
+  @override
+  String get flipCamera => 'क्यामेरा फ्लिप गर्नुहोस्';
+
+  @override
+  String get editorDetailsHint =>
+      'तस्बिर हेरेर विवरण भर्नुहोस् र तस्बिर टाढाबाट खिचिएको भए पिन सार्नुहोस्।';
+
+  @override
+  String get editorPlaceName => 'स्थानको नाम';
+
+  @override
+  String get editorDescription => 'विवरण';
+
+  @override
+  String get editorPin => 'पिनको निर्देशांक';
+
+  @override
+  String get editorDetailsRequired => 'प्रकाशित गर्न नाम र श्रेणी आवश्यक छ।';
 }

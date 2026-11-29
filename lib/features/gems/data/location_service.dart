@@ -56,6 +56,8 @@ class LocationService {
 
   static const double goodEnoughM = 30.0;
   static const double greenM = 15.0;
+  /// The API rejects weaker fixes, so the shutter must never send them.
+  static const double maxAcceptedAccuracyM = 100.0;
   static const Duration maxFixAge = Duration(seconds: 20);
   static const Duration bestFixWindow = Duration(seconds: 10);
   static const Duration weakOverrideAfter = Duration(seconds: 45);
@@ -78,14 +80,31 @@ class LocationService {
 
   Position? get debugBest => _best;
 
-  Future<LocationStatus> ensurePermission() async {
+  /// Reads the saved permission only. Safe to call every time the camera opens.
+  Future<LocationStatus> checkStatus() async {
     if (!await _facade.isLocationServiceEnabled()) {
       return LocationStatus.serviceOff;
     }
-    var permission = await _facade.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await _facade.requestPermission();
+    return _statusFromPermission(await _facade.checkPermission());
+  }
+
+  /// Shows the system dialog. Only the first-launch screen or the help card
+  /// may call this, never the camera boot path.
+  Future<LocationStatus> requestPermission() async {
+    await _facade.requestPermission();
+    return checkStatus();
+  }
+
+  /// Backwards-compatible helper for callers that intentionally prompt.
+  Future<LocationStatus> ensurePermission() async {
+    var status = await checkStatus();
+    if (status == LocationStatus.denied) {
+      status = await requestPermission();
     }
+    return status;
+  }
+
+  LocationStatus _statusFromPermission(LocationPermission permission) {
     switch (permission) {
       case LocationPermission.always:
       case LocationPermission.whileInUse:

@@ -54,16 +54,28 @@ described here.
 
 ## 4. Location data
 
-Location is requested only when you choose a nearby-sites feature or attach a
-location to a gem. You can deny or revoke the permission in system settings; the
-rest of the app still works. Gem locations may be shown publicly with the gem.
+Location is requested on first-launch onboarding, from the camera help card, or
+when you choose a nearby-sites feature. You can deny or revoke the permission in
+system settings; the rest of the app still works. The camera reads the device
+fix but never asks for permission itself.
 
-## 5. Retention
+The exact pin is stored for moderation. When an editor marks a gem sacred or
+private, public responses round its coordinates to roughly a 100 m grid. The
+exact pin remains visible only to you and the editor.
+
+## 5. Photos and retention
+
+Camera photos are uploaded to a private `gems/incoming/` prefix. Editors see
+them through short-lived signed links; those originals never become public
+URLs. A processing job strips EXIF/GPS metadata, auto-orients the image and
+publishes only the cleaned copy under `gems/processed/`. The private original is
+then moved to an archive prefix and deleted after 30 days.
 
 - Account and booking records: while your account exists, then up to 6 years for
   tax, accounting and dispute purposes.
 - Payment references: as required for reconciliation and tax.
-- Logs: 7–30 days, unless retained for an investigation.
+- Logs: 7–30 days, unless retained for an investigation. Request logs contain a
+  pathname and gem id, never coordinates or private storage keys.
 - Audit logs: 2 years.
 - Deleted account content: removed from live systems promptly; backups expire on
   their normal cycle (up to 30 days).
@@ -74,9 +86,13 @@ In the app you can:
 
 - view and edit your name, country, language and phone number;
 - export your data (`GET /me/export`);
-- delete your account (`DELETE /me`), which removes your profile, tokens, gem
-  submissions where lawful, and personal identifiers from bookings; financial
-  records are retained as required by law.
+- withdraw a gem while it is still awaiting review (`DELETE /gems/:id`); after
+  an editor decides, the record is kept for the audit trail and you can ask us
+  to remove it instead;
+- delete your account (`DELETE /me`). This deletes your gem submissions, their
+  photo rows and their private/processed/archived storage objects, plus your
+  profile, tokens and personal identifiers from bookings. Financial records are
+  retained as required by law.
 
 You may also email us to access, correct, export or delete your data, or to object
 to a use. We respond within 30 days. You can complain to the relevant Nepali

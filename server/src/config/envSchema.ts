@@ -25,6 +25,13 @@ export const envSchema = z
     UPLOAD_HOURLY_LIMIT: z.coerce.number().int().positive().default(30),
     GEM_PHOTO_MAX_BYTES: z.coerce.number().int().positive().default(6 * 1024 * 1024),
     GEM_PROCESS_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
+    GEM_ARCHIVE_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+    // Optional reverse-geocoder. Use a provider whose licence allows storing
+    // the result. Processing never fails when this is unset or unavailable.
+    GEM_GEOCODE_URL_TEMPLATE: z.string().optional(),
+    GEM_GEOCODE_USER_AGENT: z
+      .string()
+      .default('NepalHeritage/1.0 (gem reverse geocoding)'),
     STORAGE_ENDPOINT: z.string().optional(),
     STORAGE_REGION: z.string().default('auto'),
     STORAGE_BUCKET: z.string().optional(),
@@ -91,6 +98,45 @@ export const envSchema = z
           message: `CORS_ORIGINS must use https in production (found ${insecureOrigin})`,
         });
       }
+
+      // Camera gems cannot be submitted without object storage in production.
+      for (const key of [
+        'STORAGE_ENDPOINT',
+        'STORAGE_BUCKET',
+        'STORAGE_ACCESS_KEY',
+        'STORAGE_SECRET_KEY',
+        'STORAGE_PUBLIC_BASE_URL',
+      ] as const) {
+        if (!value[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required in production for camera photo uploads`,
+          });
+        }
+      }
+      if (
+        value.STORAGE_PUBLIC_BASE_URL &&
+        !value.STORAGE_PUBLIC_BASE_URL.startsWith('https://')
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['STORAGE_PUBLIC_BASE_URL'],
+          message: 'STORAGE_PUBLIC_BASE_URL must use https in production',
+        });
+      }
+    }
+
+    if (
+      value.GEM_GEOCODE_URL_TEMPLATE &&
+      (!value.GEM_GEOCODE_URL_TEMPLATE.includes('{lat}') ||
+        !value.GEM_GEOCODE_URL_TEMPLATE.includes('{lon}'))
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GEM_GEOCODE_URL_TEMPLATE'],
+        message: 'GEM_GEOCODE_URL_TEMPLATE must contain {lat} and {lon}',
+      });
     }
 
     // Selecting production eSewa mode must never silently fall back to the

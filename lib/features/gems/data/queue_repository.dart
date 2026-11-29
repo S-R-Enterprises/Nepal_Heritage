@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
 
 import 'local/app_database.dart';
+import 'local/database_provider.dart';
 import 'models/captured_fix.dart';
 
 export 'local/app_database.dart';
@@ -29,10 +32,16 @@ abstract class SyncQueue {
 }
 
 class QueueRepository implements SyncQueue {
-  QueueRepository(this.db, {Random? random}) : _random = random ?? Random();
+  QueueRepository(
+    this.db, {
+    Random? random,
+    Future<Directory> Function()? storageDirectory,
+  })  : _random = random ?? Random(),
+        _storageDirectory = storageDirectory ?? gemStorageDirectory;
 
   final AppDatabase db;
   final Random _random;
+  final Future<Directory> Function() _storageDirectory;
 
   static const maxAttempts = 10;
 
@@ -100,6 +109,22 @@ class QueueRepository implements SyncQueue {
         );
   }
 
+  /// Moves a sent draft into the sync queue without adding user-typed data.
+  Future<void> markPending(String localUuid) {
+    return (db.update(db.gemSubmissions)
+          ..where((t) => t.localUuid.equals(localUuid)))
+        .write(
+      GemSubmissionsCompanion(
+        status: const Value('pending'),
+        serverStatus: const Value(null),
+        attempts: const Value(0),
+        nextRetryAt: const Value(null),
+        lastError: const Value(null),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   Future<void> saveDetails(
     String localUuid, {
     String? name,
@@ -124,6 +149,8 @@ class QueueRepository implements SyncQueue {
             : 'camera'),
         status: const Value('pending'),
         serverStatus: const Value(null),
+        attempts: const Value(0),
+        nextRetryAt: const Value(null),
         lastError: const Value(null),
         updatedAt: Value(DateTime.now()),
       ),
@@ -251,9 +278,30 @@ class QueueRepository implements SyncQueue {
         ),
       );
 
-  Future<void> deleteSubmission(String localUuid) =>
-      (db.delete(db.gemSubmissions)..where((t) => t.localUuid.equals(localUuid)))
-          .go();
+  /// Deletes the local JPEGs but keeps the status row so the editor's decision
+  /// remains visible. File cleanup is best-effort.
+  Future<void> deleteLocalPhotos(String localUuid) async {
+    final photos = await photosFor(localUuid);
+    if (photos.isEmpty) return;
+    final storage = await _storageDirectory();
+    for (final photo in photos) {
+      try {
+        final file = File(p.join(storage.path, photo.relPath));
+        if (await file.exists()) await file.delete();
+      } on Object {
+        // A locked/missing file must not block the queue state.
+      }
+    }
+  }
+
+  /// Removes the queue row and its local JPEGs, including drafts that were
+  /// never uploaded. Photo metadata is cascaded by the foreign key.
+  Future<void> deleteSubmission(String localUuid) async {
+    await deleteLocalPhotos(localUuid);
+    await (db.delete(db.gemSubmissions)
+          ..where((t) => t.localUuid.equals(localUuid)))
+        .go();
+  }
 
   @override
   Future<void> applyServerStatuses(List<Map<String, dynamic>> items) async {
@@ -262,15 +310,20 @@ class QueueRepository implements SyncQueue {
       if (localUuid == null || localUuid.isEmpty) continue;
       final serverStatus = item['status']?.toString();
       if (serverStatus == null || serverStatus.isEmpty) continue;
+      final mappedStatus = mapServerStatus(serverStatus);
       await (db.update(db.gemSubmissions)
             ..where((t) => t.localUuid.equals(localUuid)))
           .write(
         GemSubmissionsCompanion(
-          serverStatus: Value(mapServerStatus(serverStatus)),
+          serverStatus: Value(mappedStatus),
           serverNote: Value(item['reviewNote']?.toString()),
           serverId: Value(item['id']?.toString()),
         ),
       );
+      // Once the editor has decided, the phone no longer needs the JPEG.
+      if (mappedStatus == 'published' || mappedStatus == 'not_accepted') {
+        await deleteLocalPhotos(localUuid);
+      }
     }
   }
 

@@ -90,15 +90,30 @@ class MySubmissionsScreen extends ConsumerWidget {
               ),
             );
           }
-          return RefreshIndicator(
-            onRefresh: () => _refresh(ref),
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) =>
-                  _SubmissionTile(submission: items[index]),
-            ),
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: Text(
+                  l10n.reviewNotice,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () => _refresh(ref),
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) =>
+                        _SubmissionTile(submission: items[index]),
+                  ),
+                ),
+              ),
+            ],
           );
         },
       ),
@@ -111,11 +126,43 @@ class _SubmissionTile extends ConsumerWidget {
 
   final GemSubmission submission;
 
+  Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final serverId = submission.serverId;
+    if (serverId == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deletePendingGem),
+        content: Text(l10n.deletePendingConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.deletePendingGem),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(gemsApiProvider).deletePendingGem(serverId);
+      final queue = await ref.read(queueRepositoryProvider.future);
+      await queue.deleteSubmission(submission.localUuid);
+    } on Object catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDraft = submission.status != 'sent';
 
     return Material(
       color: AppColors.surfaceRaised,
@@ -123,11 +170,10 @@ class _SubmissionTile extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () {
-          if (!isDraft && int.tryParse(submission.serverId ?? '') != null) {
-            context.push('/gems/${submission.serverId}');
-          } else {
-            context.push('/gems/new/${submission.localUuid}/details');
-          }
+          // The old details form is gone: editors fill those in. Only a
+          // published/known server gem has a screen to open.
+          final serverId = int.tryParse(submission.serverId ?? '');
+          if (serverId != null) context.push('/gems/$serverId');
         },
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -205,17 +251,6 @@ class _SubmissionTile extends ConsumerWidget {
                             },
                             child: Text(l10n.syncRetry),
                           ),
-                        if (isDraft)
-                          TextButton.icon(
-                            onPressed: () => context.push(
-                              '/gems/new/${submission.localUuid}/capture',
-                            ),
-                            icon: const Icon(
-                              Icons.add_a_photo_outlined,
-                              size: 16,
-                            ),
-                            label: Text(l10n.addAnotherPhoto),
-                          ),
                         if (submission.status == 'draft' ||
                             submission.status == 'failed' ||
                             submission.status == 'rejected_local')
@@ -230,6 +265,13 @@ class _SubmissionTile extends ConsumerWidget {
                             },
                             icon: const Icon(Icons.delete_outline, size: 16),
                             label: Text(l10n.syncDelete),
+                          ),
+                        if (submission.serverId != null &&
+                            submission.serverStatus == 'in_review')
+                          TextButton.icon(
+                            onPressed: () => _withdraw(context, ref),
+                            icon: const Icon(Icons.delete_outline, size: 16),
+                            label: Text(l10n.deletePendingGem),
                           ),
                       ],
                     ),

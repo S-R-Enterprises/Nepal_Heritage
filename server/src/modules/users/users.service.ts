@@ -4,6 +4,7 @@ import { prisma } from '../../db/prisma';
 import { notFound } from '../../common/errors/AppError';
 import type { z } from 'zod';
 import { publicUser } from '../auth/auth.service';
+import { deleteGemStorageObjects } from '../uploads/uploads.service';
 import type { deviceTokenSchema, updateMeSchema } from './users.schemas';
 
 type UpdateInput = z.infer<typeof updateMeSchema>;
@@ -28,10 +29,33 @@ export async function updateMe(userId: bigint, input: UpdateInput) {
   return publicUser(user);
 }
 
-/** Soft-deletes the account and anonymises personal fields. Financial rows are retained. */
+/**
+ * Removes the user's gems (and their private/public objects) before soft-deleting
+ * the profile. Financial rows are retained for tax and dispute purposes.
+ */
 export async function deleteMe(userId: bigint) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw notFound('USER_NOT_FOUND', 'Your profile could not be found.');
+
+  const gems = await prisma.gem.findMany({
+    where: { submittedBy: userId },
+    include: {
+      photos: {
+        select: { storageKey: true, processedKey: true, archivedKey: true },
+      },
+    },
+  });
+  await deleteGemStorageObjects(
+    gems.flatMap((gem) =>
+      gem.photos.flatMap((photo) => [
+        photo.storageKey,
+        photo.processedKey,
+        photo.archivedKey,
+      ]),
+    ),
+  );
+  // Gem photos and status events cascade with the gem rows.
+  await prisma.gem.deleteMany({ where: { submittedBy: userId } });
 
   const suffix = randomUUID();
   await prisma.user.update({
