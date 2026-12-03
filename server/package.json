@@ -26,7 +26,10 @@
     "seed": "tsx prisma/seed.ts"
   },
   "overrides": {
-    "deepmerge-ts": "^8.0.0"
+    "deepmerge-ts": "^8.0.0",
+    "cross-spawn": "^7.1.2",
+    "websocket-driver": "^0.8.3",
+    "effect": "3.22.6"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -57,7 +60,7 @@
     "prisma": "^6.19.3",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.46.0",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12"
   }
 }
