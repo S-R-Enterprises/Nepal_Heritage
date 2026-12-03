@@ -41,10 +41,7 @@ void main() {
   });
 
   test('saves the cleaned JPEG into the Nepal Heritage album', () async {
-    expect(
-      await service.saveToPhone('/cache/shot.jpg'),
-      SaveResult.saved,
-    );
+    expect(await service.saveToPhone('/cache/shot.jpg'), SaveResult.saved);
     expect(facade.savedPath, '/cache/shot.jpg');
     expect(facade.savedAlbum, GalleryService.album);
     expect(facade.permissionRequests, 0);

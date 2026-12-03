@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/tap_scale.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../sites/data/sites_data.dart';
 import '../bookings/data/bookings_data.dart';
@@ -95,9 +96,12 @@ class TicketsScreen extends ConsumerWidget {
                 for (final booking in pending)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: _BookingCard(
-                      booking: booking,
-                      onTap: () => context.push('/bookings/${booking.id}/pay'),
+                    child: TapScale(
+                      child: _BookingCard(
+                        booking: booking,
+                        onTap: () =>
+                            context.push('/bookings/${booking.id}/pay'),
+                      ),
                     ),
                   ),
                 const SizedBox(height: 12),
@@ -108,11 +112,14 @@ class TicketsScreen extends ConsumerWidget {
                 for (final booking in paid)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: _BookingCard(
-                      booking: booking,
-                      onTap: booking.tickets.isEmpty
-                          ? null
-                          : () => _openFirstTicket(context, booking),
+                    child: TapScale(
+                      enabled: booking.tickets.isNotEmpty,
+                      child: _BookingCard(
+                        booking: booking,
+                        onTap: booking.tickets.isEmpty
+                            ? null
+                            : () => _openFirstTicket(context, booking),
+                      ),
                     ),
                   ),
                 const SizedBox(height: 12),
@@ -152,7 +159,7 @@ class TicketsScreen extends ConsumerWidget {
                   for (final site in items)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: _TicketSiteTile(site: site),
+                      child: TapScale(child: _TicketSiteTile(site: site)),
                     ),
                 ],
               ),

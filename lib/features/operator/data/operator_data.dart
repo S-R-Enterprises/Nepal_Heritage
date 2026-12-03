@@ -139,7 +139,10 @@ class OperatorRepository {
 
   final ApiClient _api;
 
-  Future<OperatorSite> updateSite(int siteId, Map<String, dynamic> changes) async {
+  Future<OperatorSite> updateSite(
+    int siteId,
+    Map<String, dynamic> changes,
+  ) async {
     final response = asMap(
       await _api.patch('/operator/sites/$siteId', body: changes),
     );

@@ -17,7 +17,9 @@ Future<Directory> gemStorageDirectory() async {
   } on Object {
     // Only reachable in a bare Dart isolate where path_provider has no
     // plugin binding. The foreground app always uses the documents dir.
-    final dir = Directory(p.join(Directory.systemTemp.path, 'nepal_heritage', 'gems'));
+    final dir = Directory(
+      p.join(Directory.systemTemp.path, 'nepal_heritage', 'gems'),
+    );
     return dir..createSync(recursive: true);
   }
 }

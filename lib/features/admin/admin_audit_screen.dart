@@ -139,9 +139,8 @@ class _AuditCard extends StatelessWidget {
                 children: [
                   Text(
                     entry.action,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -163,9 +162,8 @@ class _AuditCard extends StatelessWidget {
                       entry.details,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.muted,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.muted),
                     ),
                   ],
                 ],
@@ -174,9 +172,8 @@ class _AuditCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               formatDate(entry.createdAt, locale),
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.muted,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: AppColors.muted),
             ),
           ],
         ),

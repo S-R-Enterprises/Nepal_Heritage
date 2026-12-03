@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:nepal_heritage/core/network/api_exception.dart';
+import 'package:nepal_heritage/core/network/convex_upload_client.dart';
 import 'package:nepal_heritage/features/gems/data/gems_api.dart';
 import 'package:nepal_heritage/features/gems/data/queue_repository.dart';
 import 'package:nepal_heritage/features/gems/data/sync_service.dart';
@@ -67,6 +68,31 @@ class FakeQueue implements SyncQueue {
       appliedStatuses = items;
 }
 
+class FakeUploader extends ConvexUploadClient {
+  FakeUploader() : super(dio: Dio());
+
+  int uploads = 0;
+  int failuresRemaining = 0;
+
+  @override
+  Future<ConvexUploadResult> uploadImage({
+    required List<int> bytes,
+    required String contentType,
+  }) async {
+    uploads++;
+    if (failuresRemaining > 0) {
+      failuresRemaining--;
+      throw const ConvexUploadException('temporary upload failure');
+    }
+    return ConvexUploadResult(
+      storageId: 'storage-1',
+      url: 'https://convex.test/storage-1',
+      contentType: contentType,
+      size: bytes.length,
+    );
+  }
+}
+
 class FakeApi extends GemsApi {
   FakeApi() : super(Dio());
 
@@ -74,8 +100,10 @@ class FakeApi extends GemsApi {
   final List<String> putPaths = [];
   int uploadRequests = 0;
   int remainingExpirations = 0;
-  GemCreateResult createResult =
-      const GemCreateResult(statusCode: 201, id: 'server-1');
+  GemCreateResult createResult = const GemCreateResult(
+    statusCode: 201,
+    id: 'server-1',
+  );
   Map<String, dynamic>? lastBody;
   String? lastIdempotencyKey;
   List<Map<String, dynamic>> mineItems = [];
@@ -113,6 +141,7 @@ class FakeApi extends GemsApi {
 void main() {
   late FakeQueue queue;
   late FakeApi api;
+  late FakeUploader uploader;
   late Directory dir;
   late GemSubmission submission;
   bool online = true;
@@ -120,13 +149,8 @@ void main() {
 
   setUp(() async {
     queue = FakeQueue();
-    api = FakeApi()..slots.add(
-          const UploadSlot(
-            key: 'photo-key-1',
-            url: 'https://storage.test/1',
-            headers: {'Content-Type': 'image/jpeg'},
-          ),
-        );
+    api = FakeApi();
+    uploader = FakeUploader();
     dir = await Directory.systemTemp.createTemp('gem-sync-test');
     await Directory(p.join(dir.path, 'gems', 'u1')).create(recursive: true);
     await File(p.join(dir.path, 'gems', 'u1', 'photo_1.jpg'))
@@ -168,16 +192,18 @@ void main() {
 
   tearDown(() async {
     api.close();
+    uploader.close();
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
   SyncService build() => SyncService(
-        queue,
-        api,
-        isOnline: () async => online,
-        currentUid: () => uid,
-        documentsDirectory: () async => dir,
-      );
+    queue,
+    api,
+    uploader,
+    isOnline: () async => online,
+    currentUid: () => uid,
+    documentsDirectory: () async => dir,
+  );
 
   test('does nothing while offline or signed out', () async {
     online = false;
@@ -190,30 +216,31 @@ void main() {
     expect(queue.claims, 0);
   });
 
-  test('uploads the photo then creates the gem with the shared contract',
-      () async {
-    await build().runOnce();
+  test(
+    'uploads the photo then creates the gem with the shared contract',
+    () async {
+      await build().runOnce();
 
-    expect(api.putPaths, hasLength(1));
-    expect(api.putPaths.single, contains('photo_1.jpg'));
-    expect(queue.uploadedKeys, ['photo-key-1']);
-    expect(queue.sent, ['u1:server-1']);
+      expect(uploader.uploads, 1);
+      expect(queue.uploadedKeys, ['https://convex.test/storage-1']);
+      expect(queue.sent, ['u1:server-1']);
 
-    final body = api.lastBody!;
-    expect(body['localUuid'], 'u1');
-    expect(body['latitude'], 27.71);
-    expect(body['longitude'], 85.31);
-    expect(body['originalLatitude'], 27.7);
-    expect(body['originalLongitude'], 85.3);
-    expect(body['accuracyM'], 12);
-    expect(body['capturedAt'], '2026-01-01T12:00:00.000Z');
-    expect(body['isMocked'], false);
-    expect(body['isSacred'], true);
-    expect(body['source'], 'camera_adjusted');
-    expect(body['photoKeys'], ['photo-key-1']);
-    expect(body['description'], 'Worth a visit');
-    expect(api.lastIdempotencyKey, 'u1');
-  });
+      final body = api.lastBody!;
+      expect(body['localUuid'], 'u1');
+      expect(body['latitude'], 27.71);
+      expect(body['longitude'], 85.31);
+      expect(body['originalLatitude'], 27.7);
+      expect(body['originalLongitude'], 85.3);
+      expect(body['accuracyM'], 12);
+      expect(body['capturedAt'], '2026-01-01T12:00:00.000Z');
+      expect(body['isMocked'], false);
+      expect(body['isSacred'], true);
+      expect(body['source'], 'camera_adjusted');
+      expect(body['photos'], ['https://convex.test/storage-1']);
+      expect(body['description'], 'Worth a visit');
+      expect(api.lastIdempotencyKey, 'u1');
+    },
+  );
 
   test('a 409 is treated as a successful idempotent send', () async {
     api.createResult = const GemCreateResult(statusCode: 409, id: 'server-1');
@@ -224,7 +251,10 @@ void main() {
   });
 
   test('4xx errors reject locally, while 408 and 429 back off', () async {
-    api.createResult = const GemCreateResult(statusCode: 422, message: 'bad gem');
+    api.createResult = const GemCreateResult(
+      statusCode: 422,
+      message: 'bad gem',
+    );
     await build().runOnce();
     expect(queue.rejected, ['u1']);
 
@@ -235,15 +265,19 @@ void main() {
     expect(queue.failed, ['u1']);
   });
 
-  test('an expired signed URL is renewed and the photo retried', () async {
-    api.remainingExpirations = 1;
+  test('a failed upload is retried on the next run', () async {
+    uploader.failuresRemaining = 1;
     await build().runOnce();
 
-    expect(api.uploadRequests, 2);
-    expect(api.putPaths, hasLength(2));
-    expect(queue.uploadedKeys, ['photo-key-1']);
+    expect(uploader.uploads, 1);
+    expect(queue.uploadedKeys, isEmpty);
+    expect(queue.failed, ['u1']);
+
+    queue.due = [submission];
+    await build().runOnce();
+    expect(uploader.uploads, 2);
+    expect(queue.uploadedKeys, ['https://convex.test/storage-1']);
     expect(queue.sent, ['u1:server-1']);
-    expect(queue.failed, isEmpty);
   });
 
   test('a retry skips photos that were already uploaded', () async {
@@ -253,11 +287,11 @@ void main() {
       position: 1,
       relPath: 'gems/u1/photo_1.jpg',
       bytes: 8,
-      uploadedKey: 'photo-key-1',
+      uploadedKey: 'https://convex.test/storage-1',
     );
     await build().runOnce();
-    expect(api.putPaths, isEmpty);
-    expect(api.lastBody!['photoKeys'], ['photo-key-1']);
+    expect(uploader.uploads, 0);
+    expect(api.lastBody!['photos'], ['https://convex.test/storage-1']);
     expect(queue.sent, ['u1:server-1']);
   });
 

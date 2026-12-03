@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/heritage_images.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/providers/cacheable_future.dart';
 import '../../../core/utils/json_utils.dart';
 
 class SiteSummary {
@@ -29,16 +31,21 @@ class SiteSummary {
   final int? priceFromNpr;
 
   factory SiteSummary.fromJson(Map<String, dynamic> json) {
+    final id = asInt(json['id']);
+    final name = asString(json['name']);
     return SiteSummary(
-      id: asInt(json['id']),
-      name: asString(json['name']),
+      id: id,
+      name: name,
       description: asString(json['description']),
       latitude: asDouble(json['latitude']),
       longitude: asDouble(json['longitude']),
       address: asStringOrNull(json['address']),
       heritageType: asString(json['heritageType'], 'heritage'),
       unescoListed: asBool(json['unescoListed']),
-      photoUrl: asStringOrNull(json['photoUrl']),
+      photoUrl:
+          asStringOrNull(json['photoUrl']) ??
+          HeritageImages.forSiteId(id) ??
+          HeritageImages.forSiteName(name),
       priceFromNpr: asIntOrNull(json['priceFromNpr']),
     );
   }
@@ -153,31 +160,43 @@ class SiteDetail {
   final List<SiteTicketType> ticketTypes;
   final int? priceFromNpr;
 
-  factory SiteDetail.fromJson(Map<String, dynamic> json) => SiteDetail(
-    id: asInt(json['id']),
-    name: asString(json['name']),
-    nameNe: asStringOrNull(json['nameNe']),
-    description: asString(json['description']),
-    latitude: asDouble(json['latitude']),
-    longitude: asDouble(json['longitude']),
-    address: asStringOrNull(json['address']),
-    heritageType: asString(json['heritageType'], 'heritage'),
-    unescoListed: asBool(json['unescoListed']),
-    photos: asMapList(json['photos']).map(SitePhoto.fromJson).toList(),
-    hotels: asMapList(json['hotels']).map(SiteHotel.fromJson).toList(),
-    ticketTypes: asMapList(json['ticketTypes'])
-        .map(SiteTicketType.fromJson)
-        .toList(),
-    priceFromNpr: asIntOrNull(json['priceFromNpr']),
-  );
+  factory SiteDetail.fromJson(Map<String, dynamic> json) {
+    final id = asInt(json['id']);
+    final name = asString(json['name']);
+    final photos = asMapList(json['photos']).map(SitePhoto.fromJson).toList();
+    final fallback =
+        HeritageImages.forSiteId(id) ?? HeritageImages.forSiteName(name);
+    return SiteDetail(
+      id: id,
+      name: name,
+      nameNe: asStringOrNull(json['nameNe']),
+      description: asString(json['description']),
+      latitude: asDouble(json['latitude']),
+      longitude: asDouble(json['longitude']),
+      address: asStringOrNull(json['address']),
+      heritageType: asString(json['heritageType'], 'heritage'),
+      unescoListed: asBool(json['unescoListed']),
+      photos: photos.isNotEmpty
+          ? photos
+          : [
+              if (fallback != null)
+                SitePhoto(id: 0, url: fallback, sortOrder: 0),
+            ],
+      hotels: asMapList(json['hotels']).map(SiteHotel.fromJson).toList(),
+      ticketTypes: asMapList(json['ticketTypes'])
+          .map(SiteTicketType.fromJson)
+          .toList(),
+      priceFromNpr: asIntOrNull(json['priceFromNpr']),
+    );
+  }
 }
 
-final sitesProvider = FutureProvider.autoDispose<List<SiteSummary>>((
-  ref,
-) async {
-  final api = ref.watch(apiClientProvider);
-  final response = asMap(await api.get('/sites', query: {'pageSize': 50}));
-  return asMapList(response['data']).map(SiteSummary.fromJson).toList();
+final sitesProvider = FutureProvider.autoDispose<List<SiteSummary>>((ref) {
+  return cacheOnSuccess(ref, () async {
+    final api = ref.watch(apiClientProvider);
+    final response = asMap(await api.get('/sites', query: {'pageSize': 50}));
+    return asMapList(response['data']).map(SiteSummary.fromJson).toList();
+  });
 });
 
 final siteDetailProvider = FutureProvider.autoDispose.family<SiteDetail, int>((

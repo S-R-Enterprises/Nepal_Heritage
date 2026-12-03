@@ -27,12 +27,12 @@ void main() {
   tearDown(() => db.close());
 
   Future<void> draft(String uuid, {String owner = 'uid-1'}) => repo.createDraft(
-        localUuid: uuid,
-        ownerUid: owner,
-        photoRelPath: 'gems/$uuid/photo_1.jpg',
-        photoBytes: 1234,
-        fix: fix,
-      );
+    localUuid: uuid,
+    ownerUid: owner,
+    photoRelPath: 'gems/$uuid/photo_1.jpg',
+    photoBytes: 1234,
+    fix: fix,
+  );
 
   test('createDraft writes the row and its first photo atomically', () async {
     await draft('u1');
@@ -89,26 +89,28 @@ void main() {
     expect(row.adjLat, 27.72);
   });
 
-  test('markPending clears a previous failure so Send can retry immediately',
-      () async {
-    await draft('u1');
-    await (db.update(db.gemSubmissions)
-          ..where((t) => t.localUuid.equals('u1')))
-        .write(
-      GemSubmissionsCompanion(
-        attempts: const Value(4),
-        nextRetryAt: Value(DateTime.now().add(const Duration(hours: 1))),
-        lastError: const Value('HTTP 500'),
-      ),
-    );
+  test(
+    'markPending clears a previous failure so Send can retry immediately',
+    () async {
+      await draft('u1');
+      await (db.update(
+        db.gemSubmissions,
+      )..where((t) => t.localUuid.equals('u1'))).write(
+        GemSubmissionsCompanion(
+          attempts: const Value(4),
+          nextRetryAt: Value(DateTime.now().add(const Duration(hours: 1))),
+          lastError: const Value('HTTP 500'),
+        ),
+      );
 
-    await repo.markPending('u1');
-    final row = await repo.find('u1');
-    expect(row!.status, 'pending');
-    expect(row.attempts, 0);
-    expect(row.nextRetryAt, isNull);
-    expect(row.lastError, isNull);
-  });
+      await repo.markPending('u1');
+      final row = await repo.find('u1');
+      expect(row!.status, 'pending');
+      expect(row.attempts, 0);
+      expect(row.nextRetryAt, isNull);
+      expect(row.lastError, isNull);
+    },
+  );
 
   test('claimDue is scoped to the owner and respects the limit', () async {
     for (var i = 1; i <= 4; i++) {
@@ -127,57 +129,63 @@ void main() {
     expect(await repo.claimDue(ownerUid: 'uid-2'), hasLength(1));
   });
 
-  test('claimDue resets uploads that have been stuck for over 10 minutes',
-      () async {
-    await draft('stuck');
-    await (db.update(db.gemSubmissions)
-          ..where((t) => t.localUuid.equals('stuck')))
-        .write(
-      GemSubmissionsCompanion(
-        status: const Value('uploading'),
-        updatedAt: Value(
-          DateTime.now().subtract(const Duration(minutes: 11)),
+  test(
+    'claimDue resets uploads that have been stuck for over 10 minutes',
+    () async {
+      await draft('stuck');
+      await (db.update(
+        db.gemSubmissions,
+      )..where((t) => t.localUuid.equals('stuck'))).write(
+        GemSubmissionsCompanion(
+          status: const Value('uploading'),
+          updatedAt: Value(
+            DateTime.now().subtract(const Duration(minutes: 11)),
+          ),
         ),
-      ),
-    );
-    final claimed = await repo.claimDue(ownerUid: 'uid-1');
-    expect(claimed, hasLength(1));
-    expect(claimed.single.lastError, contains('interrupted'));
-  });
+      );
+      final claimed = await repo.claimDue(ownerUid: 'uid-1');
+      expect(claimed, hasLength(1));
+      expect(claimed.single.lastError, contains('interrupted'));
+    },
+  );
 
-  test('backoff is 1,2,4,8,16,32 minutes then six hours, plus up to 20% jitter',
-      () {
-    final expected = [1, 2, 4, 8, 16, 32, 360];
-    for (var attempt = 0; attempt < expected.length; attempt++) {
-      final minutes = QueueRepository.retryDelayForAttempt(attempt).inMinutes;
-      expect(minutes, greaterThanOrEqualTo(expected[attempt]));
-      expect(minutes, lessThanOrEqualTo((expected[attempt] * 1.2).floor()));
-    }
-  });
+  test(
+    'backoff is 1,2,4,8,16,32 minutes then six hours, plus up to 20% jitter',
+    () {
+      final expected = [1, 2, 4, 8, 16, 32, 360];
+      for (var attempt = 0; attempt < expected.length; attempt++) {
+        final minutes = QueueRepository.retryDelayForAttempt(attempt).inMinutes;
+        expect(minutes, greaterThanOrEqualTo(expected[attempt]));
+        expect(minutes, lessThanOrEqualTo((expected[attempt] * 1.2).floor()));
+      }
+    },
+  );
 
-  test('setUploadedKey, markSent and markFailed update the right rows',
-      () async {
-    await draft('u1');
-    final row = (await repo.find('u1'))!;
-    await repo.setUploadedKey('u1-1', 'photo-key');
-    expect((await repo.photosFor('u1')).single.uploadedKey, 'photo-key');
+  test(
+    'setUploadedKey, markSent and markFailed update the right rows',
+    () async {
+      await draft('u1');
+      final row = (await repo.find('u1'))!;
+      await repo.setUploadedKey('u1-1', 'photo-key');
+      expect((await repo.photosFor('u1')).single.uploadedKey, 'photo-key');
 
-    await repo.markFailed(row, 'timeout');
-    var updated = (await repo.find('u1'))!;
-    expect(updated.status, 'failed');
-    expect(updated.attempts, 1);
-    expect(updated.lastError, 'timeout');
-    expect(
-      updated.nextRetryAt!.difference(DateTime.now()).inMinutes,
-      lessThanOrEqualTo(1),
-    );
+      await repo.markFailed(row, 'timeout');
+      var updated = (await repo.find('u1'))!;
+      expect(updated.status, 'failed');
+      expect(updated.attempts, 1);
+      expect(updated.lastError, 'timeout');
+      expect(
+        updated.nextRetryAt!.difference(DateTime.now()).inMinutes,
+        lessThanOrEqualTo(1),
+      );
 
-    await repo.markSent('u1', 'server-9');
-    updated = (await repo.find('u1'))!;
-    expect(updated.status, 'sent');
-    expect(updated.serverId, 'server-9');
-    expect(updated.serverStatus, 'in_review');
-  });
+      await repo.markSent('u1', 'server-9');
+      updated = (await repo.find('u1'))!;
+      expect(updated.status, 'sent');
+      expect(updated.serverId, 'server-9');
+      expect(updated.serverStatus, 'in_review');
+    },
+  );
 
   test('markRejected stops further retries', () async {
     await draft('u1');
@@ -202,38 +210,40 @@ void main() {
     expect((await repo.find('u3'))!.serverStatus, 'in_review');
   });
 
-  test('terminal editor decisions delete local JPEGs but keep the status row',
-      () async {
-    final directory = await Directory.systemTemp.createTemp('nepal_gems');
-    addTearDown(() async {
-      if (await directory.exists()) await directory.delete(recursive: true);
-    });
-    final fileRepo = QueueRepository(
-      db,
-      storageDirectory: () async => directory,
-    );
-    await fileRepo.createDraft(
-      localUuid: 'terminal',
-      ownerUid: 'uid-1',
-      photoRelPath: 'gems/terminal/photo_1.jpg',
-      fix: fix,
-    );
-    final photo = File(
-      p.join(directory.path, 'gems', 'terminal', 'photo_1.jpg'),
-    );
-    await photo.parent.create(recursive: true);
-    await photo.writeAsBytes(const [1, 2, 3]);
+  test(
+    'terminal editor decisions delete local JPEGs but keep the status row',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('nepal_gems');
+      addTearDown(() async {
+        if (await directory.exists()) await directory.delete(recursive: true);
+      });
+      final fileRepo = QueueRepository(
+        db,
+        storageDirectory: () async => directory,
+      );
+      await fileRepo.createDraft(
+        localUuid: 'terminal',
+        ownerUid: 'uid-1',
+        photoRelPath: 'gems/terminal/photo_1.jpg',
+        fix: fix,
+      );
+      final photo = File(
+        p.join(directory.path, 'gems', 'terminal', 'photo_1.jpg'),
+      );
+      await photo.parent.create(recursive: true);
+      await photo.writeAsBytes(const [1, 2, 3]);
 
-    await fileRepo.applyServerStatuses([
-      {'localUuid': 'terminal', 'status': 'approved', 'id': '31'},
-    ]);
+      await fileRepo.applyServerStatuses([
+        {'localUuid': 'terminal', 'status': 'approved', 'id': '31'},
+      ]);
 
-    expect(await photo.exists(), isFalse);
-    final row = (await fileRepo.find('terminal'))!;
-    expect(row.status, 'draft');
-    expect(row.serverStatus, 'published');
-    expect(row.serverId, '31');
-  });
+      expect(await photo.exists(), isFalse);
+      final row = (await fileRepo.find('terminal'))!;
+      expect(row.status, 'draft');
+      expect(row.serverStatus, 'published');
+      expect(row.serverId, '31');
+    },
+  );
 
   test('watchAll only streams rows for the given owner', () async {
     await draft('mine');

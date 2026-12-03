@@ -31,13 +31,29 @@ class AppNetworkImage extends StatelessWidget {
         height: height,
         child: url == null || url!.isEmpty
             ? _placeholder()
-            : CachedNetworkImage(
-                imageUrl: url!,
-                fit: fit,
-                width: width,
-                height: height,
-                placeholder: (context, value) => _placeholder(),
-                errorWidget: (context, value, error) => _placeholder(),
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  // Decode at the size actually painted on screen instead of
+                  // the full camera resolution. This cuts cache memory and
+                  // first-frame raster cost for the gallery/grid.
+                  final dpr = MediaQuery.devicePixelRatioOf(context);
+                  final cacheWidth =
+                      constraints.hasBoundedWidth &&
+                          constraints.maxWidth.isFinite &&
+                          constraints.maxWidth > 0
+                      ? (constraints.maxWidth * dpr).round()
+                      : null;
+                  return CachedNetworkImage(
+                    imageUrl: url!,
+                    fit: fit,
+                    width: width,
+                    height: height,
+                    memCacheWidth: cacheWidth,
+                    maxWidthDiskCache: cacheWidth,
+                    placeholder: (context, value) => _placeholder(),
+                    errorWidget: (context, value, error) => _placeholder(),
+                  );
+                },
               ),
       ),
     );

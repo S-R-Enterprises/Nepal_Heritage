@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/events_data.dart';
@@ -50,46 +51,52 @@ class EventDetailScreen extends ConsumerWidget {
                   icon: const Icon(Icons.arrow_back),
                 ),
                 flexibleSpace: FlexibleSpaceBar(
-                  background: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [AppColors.purple, Color(0xFF6A3C86)],
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AppNetworkImage(
+                        url: data.coverUrl,
+                        borderRadius: 0,
+                        placeholderIcon: Icons.celebration_outlined,
                       ),
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          right: -30,
-                          bottom: -20,
-                          child: Icon(
-                            Icons.celebration_outlined,
-                            size: 210,
-                            color: AppColors.creamLight.withValues(alpha: 0.07),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x22000000), Color(0xCC211D15)],
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 92, 20, 20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              if (data.verified)
-                                VerifiedBadge(label: l10n.verified),
-                              const SizedBox(height: 10),
-                              Text(
-                                data.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.displaySmall
-                                    ?.copyWith(color: AppColors.creamLight),
-                              ),
-                            ],
-                          ),
+                      ),
+                      Positioned(
+                        right: -30,
+                        bottom: -20,
+                        child: Icon(
+                          Icons.celebration_outlined,
+                          size: 210,
+                          color: AppColors.creamLight.withValues(alpha: 0.07),
                         ),
-                      ],
-                    ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 92, 20, 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            if (data.verified)
+                              VerifiedBadge(label: l10n.verified),
+                            const SizedBox(height: 10),
+                            Text(
+                              data.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.displaySmall
+                                  ?.copyWith(color: AppColors.creamLight),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

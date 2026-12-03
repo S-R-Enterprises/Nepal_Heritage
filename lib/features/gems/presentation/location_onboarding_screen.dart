@@ -17,7 +17,8 @@ class LocationOnboardingScreen extends ConsumerStatefulWidget {
       _LocationOnboardingScreenState();
 }
 
-class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScreen> {
+class _LocationOnboardingScreenState
+    extends ConsumerState<LocationOnboardingScreen> {
   bool _busy = false;
 
   Future<void> _continue({required bool ask}) async {

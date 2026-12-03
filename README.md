@@ -34,8 +34,10 @@ PostgreSQL API in `server/` and uses Firebase Authentication.
 
 2. Copy `server/.env.example` to `server/.env` and fill in `DATABASE_URL`.
    Add either `FIREBASE_SERVICE_ACCOUNT` (the service-account JSON on one line)
-   or `FIREBASE_SERVICE_ACCOUNT_PATH`. Set the `STORAGE_*` values if photo
-   uploads should work. Payments default to `PAYMENTS_MODE=mock`, which runs the
+   or `FIREBASE_SERVICE_ACCOUNT_PATH`. Gems and admin photos upload through the
+   Convex HTTP endpoint configured in the Flutter app; the legacy `STORAGE_*`
+   values are only needed for the older signed-upload path. Payments default to
+   `PAYMENTS_MODE=mock`, which runs the
    complete booking/payment/ticket flow without gateway credentials. See
    `server/src/config/envSchema.ts` for the production-only requirements.
 
@@ -52,8 +54,11 @@ PostgreSQL API in `server/` and uses Firebase Authentication.
    The API listens on `http://localhost:8080` by default. Check
    `http://localhost:8080/api/v1/health`.
 
-4. Seed data is for development/staging only. `SAMPLE_PHOTOS=true` can attach
-   sample image URLs; production seed runs are blocked.
+4. Seed data is for development/staging only. Heritage sites, festivals and
+   treks get curated Convex-hosted photos from
+   `server/src/common/data/heritage-images.ts`; `SAMPLE_PHOTOS=true` only adds
+   old example.com placeholders as extra site photos. Production seed runs are
+   blocked. See `docs/image-credits.md` for photo attribution.
 
 ## Render deployment
 
@@ -200,6 +205,21 @@ npm run admin:promote -- rohan15december2005shrestha@gmail.com
 
 The role comes from the API, so after sign-in the app's admin console appears
 once `/me` returns `role: "admin"`.
+
+### Backfilling heritage images
+
+Seed runs already attach curated photos. To fill only rows that are still
+missing an image, without overwriting editor-managed photos or covers, run:
+
+```powershell
+cd server
+npm run images:apply            # dry run, prints planned changes
+npm run images:apply -- --apply # writes site photos and event/route covers
+```
+
+The script needs the `20261203120000_entity_cover_images` migration, which adds
+`cover_url` to events and routes. Run the dry run against a production copy
+first.
 
 
 ## Firebase setup

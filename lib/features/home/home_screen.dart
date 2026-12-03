@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/tap_scale.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../events/data/events_data.dart';
 import '../gems/data/gems_data.dart';
@@ -65,7 +66,9 @@ class HomeScreen extends ConsumerWidget {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                     sliver: SliverToBoxAdapter(
-                      child: _UpcomingCard(event: data.upcomingEvent!),
+                      child: TapScale(
+                        child: _UpcomingCard(event: data.upcomingEvent!),
+                      ),
                     ),
                   ),
                 ],
@@ -95,9 +98,11 @@ class HomeScreen extends ConsumerWidget {
                             itemCount: data.festivals.length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(width: 12),
-                            itemBuilder: (context, index) => _FestivalCard(
-                              event: data.festivals[index],
-                              index: index,
+                            itemBuilder: (context, index) => TapScale(
+                              child: _FestivalCard(
+                                event: data.festivals[index],
+                                index: index,
+                              ),
                             ),
                           ),
                   ),
@@ -121,7 +126,7 @@ class HomeScreen extends ConsumerWidget {
                       itemCount: data.sites.length,
                       separatorBuilder: (_, _) => const SizedBox(width: 14),
                       itemBuilder: (context, index) =>
-                          _SiteCard(site: data.sites[index]),
+                          TapScale(child: _SiteCard(site: data.sites[index])),
                     ),
                   ),
                 ),
@@ -145,7 +150,8 @@ class HomeScreen extends ConsumerWidget {
                       childAspectRatio: width < 360 ? 0.72 : 0.78,
                     ),
                     delegate: SliverChildBuilderDelegate(
-                      (context, index) => _GemCard(gem: data.gems[index]),
+                      (context, index) =>
+                          TapScale(child: _GemCard(gem: data.gems[index])),
                       childCount: data.gems.length,
                     ),
                   ),
@@ -166,7 +172,7 @@ class HomeScreen extends ConsumerWidget {
                     itemCount: data.routes.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) =>
-                        _TrekTile(trek: data.routes[index]),
+                        TapScale(child: _TrekTile(trek: data.routes[index])),
                   ),
                 ),
                 const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -440,48 +446,84 @@ class _FestivalCard extends StatelessWidget {
               gradient: gradients[index % gradients.length],
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Stack(
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.celebration_outlined,
-                        color: AppColors.gold,
-                        size: 24,
+                  Positioned.fill(
+                    child: AppNetworkImage(
+                      url: event.coverUrl,
+                      borderRadius: 0,
+                      placeholderIcon: Icons.celebration_outlined,
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            gradients[index % gradients.length].colors.first
+                                .withValues(alpha: 0.55),
+                            Colors.black.withValues(alpha: 0.8),
+                          ],
+                        ),
                       ),
-                      const Spacer(),
-                      if (event.verified)
-                        VerifiedBadge(label: l10n.verified, compact: true),
-                    ],
-                  ),
-                  const Spacer(),
-                  Text(
-                    event.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: AppColors.creamLight,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    formatDateRange(event.startDate, event.endDate, locale),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.gold,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    event.city,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.creamLight.withValues(alpha: 0.7),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.celebration_outlined,
+                              color: AppColors.gold,
+                              size: 24,
+                            ),
+                            const Spacer(),
+                            if (event.verified)
+                              VerifiedBadge(
+                                label: l10n.verified,
+                                compact: true,
+                              ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Text(
+                          event.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: AppColors.creamLight,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          formatDateRange(
+                            event.startDate,
+                            event.endDate,
+                            locale,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.gold,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          event.city,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.creamLight.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

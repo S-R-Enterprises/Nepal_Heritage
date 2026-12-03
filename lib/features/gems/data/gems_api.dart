@@ -17,11 +17,7 @@ class UploadSlot {
 }
 
 class GemCreateResult {
-  const GemCreateResult({
-    required this.statusCode,
-    this.id,
-    this.message,
-  });
+  const GemCreateResult({required this.statusCode, this.id, this.message});
 
   final int statusCode;
   final String? id;
@@ -50,10 +46,7 @@ class GemsApi {
   final Dio _dio;
   final Dio _uploadDio;
 
-  Future<List<UploadSlot>> requestUploads(
-    String localUuid,
-    int count,
-  ) async {
+  Future<List<UploadSlot>> requestUploads(String localUuid, int count) async {
     final response = await _request<Map<String, dynamic>>(
       () => _dio.post<Map<String, dynamic>>(
         '/gems/uploads',
@@ -73,7 +66,9 @@ class GemsApi {
       final headers = <String, String>{};
       final rawHeaders = raw['headers'];
       if (rawHeaders is Map) {
-        rawHeaders.forEach((key, value) => headers[key.toString()] = value.toString());
+        rawHeaders.forEach(
+          (key, value) => headers[key.toString()] = value.toString(),
+        );
       }
       if (!headers.containsKey(Headers.contentTypeHeader)) {
         headers[Headers.contentTypeHeader] = 'image/jpeg';
@@ -93,10 +88,7 @@ class GemsApi {
         slot.url,
         data: file.openRead(),
         options: Options(
-          headers: {
-            ...slot.headers,
-            Headers.contentLengthHeader: length,
-          },
+          headers: {...slot.headers, Headers.contentLengthHeader: length},
           sendTimeout: const Duration(minutes: 2),
           receiveTimeout: const Duration(minutes: 2),
         ),
@@ -144,7 +136,9 @@ class GemsApi {
 
   /// Editor decisions for this user's gems, from GET /gems/mine.
   Future<List<Map<String, dynamic>>> mine() async {
-    final response = await _request<dynamic>(() => _dio.get<dynamic>('/gems/mine'));
+    final response = await _request<dynamic>(
+      () => _dio.get<dynamic>('/gems/mine'),
+    );
     final payload = response.data;
     final list = payload is Map ? payload['data'] : payload;
     if (list is! List) return const [];
@@ -173,8 +167,7 @@ class GemsApi {
     if (data is! Map) return <String, dynamic>{};
     final map = Map<String, dynamic>.from(data);
     final inner = map['data'];
-    final flattened =
-        inner is Map ? Map<String, dynamic>.from(inner) : map;
+    final flattened = inner is Map ? Map<String, dynamic>.from(inner) : map;
     // Error responses are shaped as { error: { code, message, details } }.
     final error = map['error'];
     if (error is Map) {

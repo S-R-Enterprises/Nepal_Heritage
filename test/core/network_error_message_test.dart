@@ -27,19 +27,22 @@ void main() {
       expect(authMessage, isNot(contains('offline')));
     });
 
-    test('a timeout also reports a server reachability problem, not offline', () {
-      final exception = ApiException.fromDio(
-        DioException(
-          requestOptions: RequestOptions(path: '/api/v1/sites'),
-          type: DioExceptionType.receiveTimeout,
-        ),
-      );
+    test(
+      'a timeout also reports a server reachability problem, not offline',
+      () {
+        final exception = ApiException.fromDio(
+          DioException(
+            requestOptions: RequestOptions(path: '/api/v1/sites'),
+            type: DioExceptionType.receiveTimeout,
+          ),
+        );
 
-      final message = errorText(exception, l10n);
+        final message = errorText(exception, l10n);
 
-      expect(exception.code, 'TIMEOUT');
-      expect(message, contains('Could not reach the server'));
-      expect(message, isNot(contains('offline')));
-    });
+        expect(exception.code, 'TIMEOUT');
+        expect(message, contains('Could not reach the server'));
+        expect(message, isNot(contains('offline')));
+      },
+    );
   });
 }

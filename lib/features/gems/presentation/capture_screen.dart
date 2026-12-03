@@ -6,14 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../../core/storage/app_preferences.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../application/providers.dart';
 import '../data/location_service.dart';
 import '../data/models/captured_fix.dart';
-import 'widgets/accuracy_chip.dart';
 import 'widgets/location_help_dialog.dart';
 import 'widgets/round_icon_button.dart';
 import 'widgets/shutter_button.dart';
@@ -21,7 +19,23 @@ import 'widgets/shutter_button.dart';
 /// Camera-first entry point. Location permission is only checked here; the
 /// first-launch screen is the sole place that shows a permission dialog.
 class CaptureScreen extends ConsumerStatefulWidget {
-  const CaptureScreen({super.key});
+  const CaptureScreen({
+    super.key,
+    this.active = true,
+    this.prewarm = false,
+    this.onOpenMemories,
+    this.onBackToDiscover,
+  });
+
+  /// False while Discover or Memories is on screen. The camera and GPS stream
+  /// are only started while this page is actually visible.
+  final bool active;
+
+  /// Opens the camera while the page is still off-screen so the preview is
+  /// ready when the user swipes in. GPS is still started only when [active].
+  final bool prewarm;
+  final VoidCallback? onOpenMemories;
+  final VoidCallback? onBackToDiscover;
 
   @override
   ConsumerState<CaptureScreen> createState() => _CaptureScreenState();
@@ -39,7 +53,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
   bool _busy = false;
   bool _booting = false;
   bool _weakAllowed = false;
-  bool _weakTimerElapsed = false;
   String? _error;
 
   @override
@@ -47,52 +60,87 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _location = ref.read(locationServiceProvider);
-    _boot();
+    if (_shouldBoot) _boot();
+  }
+
+  bool get _shouldBoot => widget.active || widget.prewarm;
+
+  @override
+  void didUpdateWidget(covariant CaptureScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active != oldWidget.active) {
+      if (widget.active) {
+        _boot();
+      } else {
+        _stop();
+      }
+      return;
+    }
+    // The pager can flip prewarm on when the user starts a swipe or taps a
+    // camera button, without making them the active page yet.
+    if (widget.prewarm && !oldWidget.prewarm) _boot();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _status != LocationStatus.ready) {
-      _boot();
+    if (state == AppLifecycleState.resumed) {
+      if (_shouldBoot) _boot();
+      return;
+    }
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _releaseForBackground();
     }
   }
 
+  void _stop() {
+    _weakTimer?.cancel();
+    _weakTimer = null;
+    _weakAllowed = false;
+    _location.stop();
+    // A prewarmed camera stays open while the pager is mounted so swiping
+    // back and forth does not reinitialize it. It is released when Gems
+    // closes, the app backgrounds, or prewarm is off.
+    if (!widget.prewarm) {
+      _booting = false;
+      unawaited(_closeCamera());
+      if (mounted) setState(() => _status = LocationStatus.unknown);
+    }
+  }
+
+  void _releaseForBackground() {
+    _weakTimer?.cancel();
+    _weakTimer = null;
+    _weakAllowed = false;
+    _location.stop();
+    unawaited(_closeCamera());
+  }
+
   Future<void> _boot() async {
-    if (_booting || !mounted) return;
+    if (_booting || !mounted || !_shouldBoot) return;
     setState(() => _booting = true);
     try {
-      if (!ref.read(locationOnboardingProvider).alreadyAsked) {
-        await context.push('/gems/location-onboarding');
-        if (!mounted) return;
-      }
-
+      // First-launch onboarding is handled by the router. The camera only
+      // reads the saved permission and never shows a dialog itself.
       final status = await _location.checkStatus();
-      if (!mounted) return;
+      if (!mounted || !_shouldBoot) return;
       setState(() => _status = status);
       if (status != LocationStatus.ready) {
         _location.stop();
-        await _closeCamera();
+        if (!widget.prewarm) await _closeCamera();
         return;
       }
 
-      final cameraPermission = await Permission.camera.request();
-      if (!mounted) return;
-      if (!cameraPermission.isGranted) {
-        setState(() {
-          _error = AppLocalizations.of(context).cameraPermissionBody;
-        });
-        return;
-      }
+      // Warm the hardware even while this page is off-screen. The preview is
+      // then ready as soon as the pager finishes sliding over.
+      await _prepareCamera();
+      if (!mounted || !_shouldBoot || !widget.active) return;
 
       _location.start();
       _weakTimer ??= Timer(LocationService.weakOverrideAfter, () {
-        if (mounted) setState(() => _weakTimerElapsed = true);
+        if (mounted) setState(() => _weakAllowed = true);
       });
-
-      if (_camera?.value.isInitialized ?? false) return;
-      _cameras = await availableCameras();
-      if (_cameras.isEmpty) throw StateError('No camera found');
-      await _openCamera(0);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
@@ -103,17 +151,38 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     }
   }
 
+  Future<void> _prepareCamera() async {
+    if (_camera?.value.isInitialized ?? false) return;
+
+    final cameraPermission = await Permission.camera.request();
+    if (!mounted || !_shouldBoot) return;
+    if (!cameraPermission.isGranted) {
+      setState(() {
+        _error = AppLocalizations.of(context).cameraPermissionBody;
+      });
+      return;
+    }
+
+    if (_cameras.isEmpty) {
+      _cameras = await availableCameras();
+      if (!mounted || !_shouldBoot) return;
+      if (_cameras.isEmpty) throw StateError('No camera found');
+    }
+    await _openCamera(_cameraIndex);
+  }
+
   Future<void> _openCamera(int index) async {
     final controller = CameraController(
       _cameras[index],
-      ResolutionPreset.high,
+      // 1080p keeps enough detail for the server's single 1600px re-encode.
+      ResolutionPreset.veryHigh,
       enableAudio: false,
     );
     await controller.initialize();
     if (controller.value.isInitialized) {
       await controller.setFlashMode(_flash);
     }
-    if (!mounted) {
+    if (!mounted || !_shouldBoot) {
       await controller.dispose();
       return;
     }
@@ -134,7 +203,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
 
   Future<void> _allowLocation() async {
     await _location.requestPermission();
-    if (mounted) _boot();
+    if (mounted && widget.active) _boot();
   }
 
   Future<void> _flip() async {
@@ -174,10 +243,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
       final sent = await context.push<bool>('/gems/preview', extra: shot);
       if (sent == true && mounted) {
         _toast('${l10n.sentToHiddenGems} ${l10n.reviewNotice}');
-        if (!ref.read(backgroundTipShownProvider)) {
-          await ref.read(backgroundTipShownProvider.notifier).markShown();
-          if (mounted) _showBackgroundTip(l10n);
-        }
       }
     } on Object catch (error) {
       if (mounted) _toast(errorText(error, l10n));
@@ -190,20 +255,6 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
-
-  Future<void> _showBackgroundTip(AppLocalizations l10n) => showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.backgroundTipTitle),
-          content: Text(l10n.backgroundTipBody),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.gotIt),
-            ),
-          ],
-        ),
-      );
 
   @override
   void dispose() {
@@ -256,16 +307,14 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                   RoundIconButton(
                     icon: Icons.close,
                     tooltip: l10n.back,
-                    onTap: () => context.go('/gems'),
-                  ),
-                  const Spacer(),
-                  StreamBuilder<CapturedFix?>(
-                    stream: _location.fixes,
-                    initialData: _location.current,
-                    builder: (context, snapshot) => AccuracyChip(
-                      fix: snapshot.data,
-                      weakOverride: _weakAllowed,
-                    ),
+                    onTap: () {
+                      final back = widget.onBackToDiscover;
+                      if (back != null) {
+                        back();
+                      } else {
+                        context.go('/gems');
+                      }
+                    },
                   ),
                   const Spacer(),
                   if (locationReady) ...[
@@ -291,10 +340,20 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                 left: 16,
                 bottom: 140,
                 child: TextButton.icon(
-                  onPressed: () => context.push('/gems/mine'),
-                  icon: const Icon(Icons.photo_library_outlined, color: Colors.white),
+                  onPressed: () {
+                    final openMemories = widget.onOpenMemories;
+                    if (openMemories != null) {
+                      openMemories();
+                    } else {
+                      context.push('/gems/mine');
+                    }
+                  },
+                  icon: const Icon(
+                    Icons.photo_library_outlined,
+                    color: Colors.white,
+                  ),
                   label: Text(
-                    l10n.mySubmissions,
+                    l10n.memories,
                     style: const TextStyle(color: Colors.white),
                   ),
                 ),
@@ -318,31 +377,23 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
                     child: Text(
                       l10n.capturePrivacyHint,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.textSecondary),
                     ),
                   ),
-                  if (_weakTimerElapsed && !_weakAllowed) ...[
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: () => setState(() => _weakAllowed = true),
-                      child: Text(l10n.gpsWeakContinue),
-                    ),
-                  ],
                   const SizedBox(height: 12),
                   StreamBuilder<CapturedFix?>(
                     stream: _location.fixes,
                     initialData: _location.current,
                     builder: (context, snapshot) {
-                      final accuracy = snapshot.data?.accuracyM ?? double.infinity;
-                      final good = accuracy <= LocationService.goodEnoughM;
-                      final weakAllowed =
-                          _weakTimerElapsed &&
-                          _weakAllowed &&
-                          accuracy <= LocationService.maxAcceptedAccuracyM;
+                      final accuracy =
+                          snapshot.data?.accuracyM ?? double.infinity;
+                      final canCapture =
+                          accuracy <= LocationService.maxAcceptedAccuracyM &&
+                          (accuracy <= LocationService.goodEnoughM ||
+                              _weakAllowed);
                       return ShutterButton(
-                        enabled: locationReady && cameraReady && (good || weakAllowed),
+                        enabled: locationReady && cameraReady && canCapture,
                         busy: _busy,
                         onTap: _shoot,
                       );

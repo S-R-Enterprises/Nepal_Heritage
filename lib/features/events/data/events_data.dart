@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/heritage_images.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/providers/cacheable_future.dart';
 import '../../../core/utils/json_utils.dart';
 
 class EventDay {
@@ -49,6 +51,7 @@ class HeritageEvent {
     required this.verifiedBy,
     required this.verifiedAt,
     required this.days,
+    this.coverUrl,
   });
 
   final int id;
@@ -62,30 +65,39 @@ class HeritageEvent {
   final String? verifiedBy;
   final DateTime? verifiedAt;
   final List<EventDay> days;
+  final String? coverUrl;
 
-  factory HeritageEvent.fromJson(Map<String, dynamic> json) => HeritageEvent(
-    id: asInt(json['id']),
-    name: asString(json['name']),
-    description: asString(json['description']),
-    startDate: asDate(json['startDate']),
-    endDate: asDate(json['endDate']),
-    nepaliDateText: asString(json['nepaliDateText']),
-    city: asString(json['city']),
-    verified: asBool(json['verified']),
-    verifiedBy: asStringOrNull(json['verifiedBy']),
-    verifiedAt: asDate(json['verifiedAt']),
-    days: asMapList(json['days']).map(EventDay.fromJson).toList(),
-  );
+  factory HeritageEvent.fromJson(Map<String, dynamic> json) {
+    final id = asInt(json['id']);
+    final name = asString(json['name']);
+    return HeritageEvent(
+      id: id,
+      name: name,
+      description: asString(json['description']),
+      startDate: asDate(json['startDate']),
+      endDate: asDate(json['endDate']),
+      nepaliDateText: asString(json['nepaliDateText']),
+      city: asString(json['city']),
+      verified: asBool(json['verified']),
+      verifiedBy: asStringOrNull(json['verifiedBy']),
+      verifiedAt: asDate(json['verifiedAt']),
+      days: asMapList(json['days']).map(EventDay.fromJson).toList(),
+      coverUrl:
+          asStringOrNull(json['coverUrl']) ??
+          HeritageImages.forEventId(id) ??
+          HeritageImages.forEventName(name),
+    );
+  }
 }
 
-final eventsProvider = FutureProvider.autoDispose<List<HeritageEvent>>((
-  ref,
-) async {
-  final api = ref.watch(apiClientProvider);
-  final response = asMap(
-    await api.get('/events', query: {'when': 'all', 'pageSize': 50}),
-  );
-  return asMapList(response['data']).map(HeritageEvent.fromJson).toList();
+final eventsProvider = FutureProvider.autoDispose<List<HeritageEvent>>((ref) {
+  return cacheOnSuccess(ref, () async {
+    final api = ref.watch(apiClientProvider);
+    final response = asMap(
+      await api.get('/events', query: {'when': 'all', 'pageSize': 50}),
+    );
+    return asMapList(response['data']).map(HeritageEvent.fromJson).toList();
+  });
 });
 
 final eventDetailProvider = FutureProvider.autoDispose

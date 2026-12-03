@@ -35,10 +35,10 @@ class CaptureController {
     Future<Directory> Function()? storageDirectory,
     Future<Directory> Function()? cacheDirectory,
     Future<void> Function()? scheduleSync,
-  })  : _currentUid = currentUid ?? _defaultUid,
-        _storageDirectory = storageDirectory ?? gemStorageDirectory,
-        _cacheDirectory = cacheDirectory ?? getTemporaryDirectory,
-        _scheduleSync = scheduleSync ?? scheduleGemSyncNow;
+  }) : _currentUid = currentUid ?? _defaultUid,
+       _storageDirectory = storageDirectory ?? gemStorageDirectory,
+       _cacheDirectory = cacheDirectory ?? getTemporaryDirectory,
+       _scheduleSync = scheduleSync ?? scheduleGemSyncNow;
 
   final QueueRepository _queue;
   final String Function() _currentUid;
@@ -64,12 +64,15 @@ class CaptureController {
     try {
       final cache = await _cacheDirectory();
       final target = p.join(cache.path, 'shot_$id.jpg');
+      // Keep the full 1080p frame here and let the server do the single
+      // 1600px, quality-82 re-encode. Downscaling twice (client then server)
+      // was the main reason submitted photos looked soft.
       final compressed = await FlutterImageCompress.compressAndGetFile(
         shot.path,
         target,
-        minWidth: 1600,
-        minHeight: 1600,
-        quality: 82,
+        minWidth: 2560,
+        minHeight: 2560,
+        quality: 92,
         keepExif: false,
         format: CompressFormat.jpeg,
       );

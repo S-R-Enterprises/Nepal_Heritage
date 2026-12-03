@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/convex_upload_client.dart';
 import 'gems_api.dart';
 import 'queue_repository.dart';
 
@@ -30,16 +31,19 @@ String describeSyncError(Object error) {
 class SyncService {
   SyncService(
     this._queue,
-    this._api, {
+    this._api,
+    this._uploads, {
     Future<bool> Function()? isOnline,
     String? Function()? currentUid,
     Future<Directory> Function()? documentsDirectory,
-  })  : _isOnline = isOnline ?? _defaultOnlineCheck,
-        _currentUid = currentUid ?? _defaultCurrentUid,
-        _documentsDirectory = documentsDirectory ?? getApplicationDocumentsDirectory;
+  }) : _isOnline = isOnline ?? _defaultOnlineCheck,
+       _currentUid = currentUid ?? _defaultCurrentUid,
+       _documentsDirectory =
+           documentsDirectory ?? getApplicationDocumentsDirectory;
 
   final SyncQueue _queue;
   final GemsApi _api;
+  final ConvexUploadClient _uploads;
   final Future<bool> Function() _isOnline;
   final String? Function() _currentUid;
   final Future<Directory> Function() _documentsDirectory;
@@ -81,13 +85,17 @@ class SyncService {
         debugPrint('[gem-sync] skipped: device reports no connection');
         return;
       }
-      debugPrint('[gem-sync] start uid=${uid.substring(0, uid.length < 6 ? uid.length : 6)}');
+      debugPrint(
+        '[gem-sync] start uid=${uid.substring(0, uid.length < 6 ? uid.length : 6)}',
+      );
 
       // Bounded so a misbehaving server can never spin this loop forever.
       for (var batchNumber = 0; batchNumber < 20; batchNumber++) {
         final batch = await _queue.claimDue(ownerUid: uid, limit: 3);
         if (batch.isEmpty) break;
-        debugPrint('[gem-sync] batch $batchNumber: ${batch.length} submission(s)');
+        debugPrint(
+          '[gem-sync] batch $batchNumber: ${batch.length} submission(s)',
+        );
         for (final submission in batch) {
           await _sendOne(submission);
         }
@@ -117,46 +125,37 @@ class SyncService {
       final todo = photos.where((photo) => photo.uploadedKey == null).toList();
       if (todo.isNotEmpty) {
         final docs = await _documentsDirectory();
-        var pending = todo;
-        // Signed URLs last 15 minutes. If a slow upload outlives that window,
-        // renew the slots and retry only the photos that were not stored yet.
-        for (var attempt = 0; attempt < 3 && pending.isNotEmpty; attempt++) {
-          debugPrint('[gem-sync] requesting ${pending.length} slot(s)');
-          final slots = await _api.requestUploads(
-            submission.localUuid,
-            pending.length,
+        for (final photo in todo) {
+          final file = File(p.join(docs.path, photo.relPath));
+          if (!await file.exists()) {
+            throw FileSystemException('Photo missing', file.path);
+          }
+          final result = await _uploads.uploadImage(
+            bytes: await file.readAsBytes(),
+            contentType: 'image/jpeg',
           );
-          if (slots.length < pending.length) {
-            throw StateError('Server returned too few upload slots');
-          }
-          final expired = <GemPhotoLocal>[];
-          for (var i = 0; i < pending.length; i++) {
-            final photo = pending[i];
-            final file = File(p.join(docs.path, photo.relPath));
-            if (!await file.exists()) {
-              throw FileSystemException('Photo missing', file.path);
-            }
-            try {
-              await _api.putPhoto(slots[i], file);
-              // Persist after each photo: a drop during photo 2 of 3 must not
-              // re-upload photo 1.
-              await _queue.setUploadedKey(photo.id, slots[i].key);
-            } on SignedUrlExpiredException {
-              expired.add(photo);
-            }
-          }
-          pending = expired;
-        }
-        if (pending.isNotEmpty) {
-          throw StateError('Signed upload URLs kept expiring before completion');
+          // Persist after each photo: a drop during photo 2 of 3 must not
+          // re-upload photo 1. Convex URLs start with https:// and are stored
+          // directly in gem_photos.url by the API.
+          await _queue.setUploadedKey(photo.id, result.url);
         }
       }
 
-      final keys = (await _queue.photosFor(submission.localUuid))
+      final stored = (await _queue.photosFor(submission.localUuid))
           .where((photo) => photo.uploadedKey != null)
           .map((photo) => photo.uploadedKey!)
           .toList();
-      if (keys.isEmpty) throw StateError('No uploaded photos for this gem');
+      // Old queued rows may still hold S3 keys; keep accepting them so a
+      // pending submission is not lost during the storage change.
+      final urls = stored
+          .where((value) => value.startsWith('https://'))
+          .toList();
+      final keys = stored
+          .where((value) => !value.startsWith('https://'))
+          .toList();
+      if (urls.isEmpty && keys.isEmpty) {
+        throw StateError('No uploaded photos for this gem');
+      }
 
       final body = <String, dynamic>{
         'localUuid': submission.localUuid,
@@ -167,7 +166,8 @@ class SyncService {
         'isMocked': submission.isMocked,
         'isSacred': submission.isSacred,
         'source': submission.source,
-        'photoKeys': keys,
+        if (urls.isNotEmpty) 'photos': urls,
+        if (keys.isNotEmpty) 'photoKeys': keys,
         if (submission.name != null && submission.name!.isNotEmpty)
           'name': submission.name,
         if (submission.category != null && submission.category!.isNotEmpty)
@@ -186,13 +186,17 @@ class SyncService {
 
       final result = await _api.createGem(submission.localUuid, body);
       if (result.isAccepted) {
-        debugPrint('[gem-sync] sent ${submission.localUuid} server=${result.id}');
+        debugPrint(
+          '[gem-sync] sent ${submission.localUuid} server=${result.id}',
+        );
         await _queue.markSent(
           submission.localUuid,
           result.id ?? submission.serverId ?? submission.localUuid,
         );
       } else if ([408, 429].contains(result.statusCode)) {
-        debugPrint('[gem-sync] backoff ${submission.localUuid}: HTTP ${result.statusCode}');
+        debugPrint(
+          '[gem-sync] backoff ${submission.localUuid}: HTTP ${result.statusCode}',
+        );
         await _queue.markFailed(submission, 'HTTP ${result.statusCode}');
       } else {
         debugPrint(

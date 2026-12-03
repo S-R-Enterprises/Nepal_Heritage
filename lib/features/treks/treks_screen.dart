@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/tap_scale.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/treks_data.dart';
 
@@ -84,8 +86,9 @@ class _TreksScreenState extends ConsumerState<TreksScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                     itemCount: filtered.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) =>
-                        _TrekCard(trek: filtered[index], index: index),
+                    itemBuilder: (context, index) => TapScale(
+                      child: _TrekCard(trek: filtered[index], index: index),
+                    ),
                   ),
                 );
               },
@@ -157,115 +160,161 @@ class _TrekCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: () => context.push('/treks/${trek.id}'),
         child: Ink(
-          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             gradient: gradients[index % gradients.length],
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: AppColors.gold,
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: const Icon(Icons.hiking, color: AppColors.forest),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: AppNetworkImage(
+                    url: trek.coverUrl,
+                    borderRadius: 0,
+                    placeholderIcon: Icons.hiking,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          trek.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: AppColors.creamLight,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          trek.region,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.creamLight.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
-                    ),
+                ),
+                Positioned.fill(
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AppColors.creamLight.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      difficultyLabel(trek.difficulty, l10n),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.creamLight,
-                        fontSize: 10,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          gradients[index % gradients.length].colors.first
+                              .withValues(alpha: 0.5),
+                          Colors.black.withValues(alpha: 0.82),
+                        ],
                       ),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                trek.description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.creamLight.withValues(alpha: 0.82),
-                  height: 1.45,
                 ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const Icon(Icons.schedule, size: 14, color: AppColors.gold),
-                  const SizedBox(width: 4),
-                  Text(
-                    l10n.daysCount(trek.durationDays),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.gold,
-                    ),
-                  ),
-                  if (trek.nearestSite != null) ...[
-                    const SizedBox(width: 14),
-                    const Icon(
-                      Icons.place_outlined,
-                      size: 14,
-                      color: AppColors.gold,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        trek.nearestSite!.name,
-                        maxLines: 1,
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: AppColors.creamLight.withValues(
+                                alpha: 0.18,
+                              ),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                              Icons.hiking,
+                              color: AppColors.gold,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  trek.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    color: AppColors.creamLight,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  trek.region,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: AppColors.creamLight.withValues(
+                                      alpha: 0.7,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.creamLight.withValues(
+                                alpha: 0.15,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              difficultyLabel(trek.difficulty, l10n),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: AppColors.creamLight,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        trek.description,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.creamLight.withValues(alpha: 0.75),
+                          color: AppColors.creamLight.withValues(alpha: 0.82),
+                          height: 1.45,
                         ),
                       ),
-                    ),
-                  ],
-                  const Icon(
-                    Icons.arrow_forward,
-                    size: 16,
-                    color: AppColors.gold,
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule,
+                            size: 14,
+                            color: AppColors.gold,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            l10n.daysCount(trek.durationDays),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: AppColors.gold,
+                            ),
+                          ),
+                          if (trek.nearestSite != null) ...[
+                            const SizedBox(width: 14),
+                            const Icon(
+                              Icons.place_outlined,
+                              size: 14,
+                              color: AppColors.gold,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                trek.nearestSite!.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppColors.creamLight.withValues(
+                                    alpha: 0.75,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                          const Icon(
+                            Icons.arrow_forward,
+                            size: 16,
+                            color: AppColors.gold,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

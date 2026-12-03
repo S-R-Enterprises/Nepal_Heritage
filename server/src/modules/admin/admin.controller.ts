@@ -8,10 +8,12 @@ import {
   listAdminBookings,
   listAdminEvents,
   listAdminHotels,
+  listAdminSites,
   listAdminUsers,
   listAuditLogs,
   listGemQueue,
   refundBooking,
+  replaceSitePhotos,
   reviewGem,
   updateAdminEvent,
   verifyHotel,
@@ -21,6 +23,7 @@ import type {
   AdminBookingQueryInput,
   AdminEventQueryInput,
   AdminHotelQueryInput,
+  AdminSiteQueryInput,
   AdminUserQueryInput,
 } from './admin.schemas';
 
@@ -98,6 +101,18 @@ export const editEvent = asyncHandler(async (req: Request, res: Response) => {
   const user = requireUser(req);
   res.json({
     data: await updateAdminEvent(user, req.params.id as unknown as bigint, req.body),
+  });
+});
+
+export const sites = asyncHandler(async (req: Request, res: Response) => {
+  const query = req.query as unknown as AdminSiteQueryInput;
+  res.json(await listAdminSites(query, parsePagination(req)));
+});
+
+export const updateSitePhotos = asyncHandler(async (req: Request, res: Response) => {
+  const user = requireUser(req);
+  res.json({
+    data: await replaceSitePhotos(user, req.params.id as unknown as bigint, req.body),
   });
 });
 

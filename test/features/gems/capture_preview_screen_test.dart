@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:nepal_heritage/core/network/convex_upload_client.dart';
 import 'package:nepal_heritage/features/gems/application/capture_controller.dart';
 import 'package:nepal_heritage/features/gems/application/providers.dart';
 import 'package:nepal_heritage/features/gems/data/gallery_service.dart';
@@ -23,10 +24,7 @@ class _RecordingCaptureController extends CaptureController {
     super.queue, {
     required this.onSend,
     required this.onDiscard,
-  }) : super(
-          currentUid: () => 'uid-1',
-          scheduleSync: () async {},
-        );
+  }) : super(currentUid: () => 'uid-1', scheduleSync: () async {});
 
   final void Function(CapturedShot shot) onSend;
   final void Function(CapturedShot shot) onDiscard;
@@ -53,12 +51,13 @@ class _RecordingCaptureController extends CaptureController {
 
 class _CountingSync extends SyncService {
   _CountingSync(QueueRepository queue)
-      : super(
-          queue,
-          GemsApi(Dio()),
-          isOnline: () async => true,
-          currentUid: () => null,
-        );
+    : super(
+        queue,
+        GemsApi(Dio()),
+        ConvexUploadClient(dio: Dio()),
+        isOnline: () async => true,
+        currentUid: () => null,
+      );
 
   int runs = 0;
 
@@ -108,7 +107,11 @@ void main() {
         isMocked: false,
       ),
     );
-    capture = _RecordingCaptureController(repo, onSend: (_) {}, onDiscard: (_) {});
+    capture = _RecordingCaptureController(
+      repo,
+      onSend: (_) {},
+      onDiscard: (_) {},
+    );
     sync = _CountingSync(repo);
     gallery = _FakeGallery();
     // The real preview is pushed from the camera screen, so keep a previous
@@ -171,7 +174,8 @@ void main() {
   ) async {
     await pumpPreview(tester);
 
-    expect(find.text('Location saved (±14 m)'), findsOneWidget);
+    expect(find.textContaining('Location saved'), findsNothing);
+    expect(find.textContaining('±14 m'), findsNothing);
     await tester.tap(find.text('Send to Hidden Gems'));
     await tester.pumpAndSettle();
 

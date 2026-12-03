@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/providers/cacheable_future.dart';
 import '../../../core/utils/json_utils.dart';
 
 class LevelInfo {
@@ -155,10 +156,12 @@ class ProgressData {
   }
 }
 
-final progressProvider = FutureProvider.autoDispose<ProgressData>((ref) async {
-  final api = ref.watch(apiClientProvider);
-  final response = await api.get('/me/progress');
-  return ProgressData.fromJson(asMap(asMap(response)['data']));
+final progressProvider = FutureProvider.autoDispose<ProgressData>((ref) {
+  return cacheOnSuccess(ref, () async {
+    final api = ref.watch(apiClientProvider);
+    final response = await api.get('/me/progress');
+    return ProgressData.fromJson(asMap(asMap(response)['data']));
+  });
 });
 
 class LeaderboardEntry {
@@ -211,11 +214,13 @@ class LeaderboardData {
 }
 
 final leaderboardProvider = FutureProvider.autoDispose
-    .family<LeaderboardData, String>((ref, period) async {
-      final api = ref.watch(apiClientProvider);
-      final response = await api.get(
-        '/leaderboard',
-        query: {'period': period, 'scope': 'global'},
-      );
-      return LeaderboardData.fromJson(asMap(response));
+    .family<LeaderboardData, String>((ref, period) {
+      return cacheOnSuccess(ref, () async {
+        final api = ref.watch(apiClientProvider);
+        final response = await api.get(
+          '/leaderboard',
+          query: {'period': period, 'scope': 'global'},
+        );
+        return LeaderboardData.fromJson(asMap(response));
+      });
     });

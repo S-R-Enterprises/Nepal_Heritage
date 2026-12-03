@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/convex_upload_client.dart';
 import '../../../core/storage/app_preferences.dart';
 import '../../auth/data/auth_controller.dart';
 import '../data/gallery_service.dart';
@@ -49,21 +50,37 @@ final locationOnboardingProvider = Provider<LocationOnboarding>((ref) {
 /// router once that write has finished.
 class LocationPromptController extends Notifier<bool> {
   @override
-  bool build() => ref.watch(sharedPreferencesProvider).getBool(
-        LocationOnboarding.key,
-      ) ?? false;
+  bool build() =>
+      ref.watch(sharedPreferencesProvider).getBool(LocationOnboarding.key) ??
+      false;
 
   void markAsked() => state = true;
 }
 
 final locationPromptedProvider =
     NotifierProvider<LocationPromptController, bool>(
-  LocationPromptController.new,
-);
+      LocationPromptController.new,
+    );
 
 final galleryServiceProvider = Provider<GalleryService>((ref) {
   return GalleryService();
 });
+
+/// The Gems pager hides the main bottom tabs while the camera or Memories
+/// page is on screen. The app shell watches this so the camera is truly full
+/// screen; leaving Gems always resets it to true.
+class BottomNavController extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void hide() => state = false;
+
+  void show() => state = true;
+}
+
+final showBottomNavProvider = NotifierProvider<BottomNavController, bool>(
+  BottomNavController.new,
+);
 
 /// The signed-in Firebase UID. Watching auth makes every queue stream switch
 /// when a different account signs in on the same phone.
@@ -83,12 +100,15 @@ final syncServiceProvider = FutureProvider<SyncService>((ref) async {
   return SyncService(
     queue,
     ref.watch(gemsApiProvider),
+    ref.watch(convexUploadClientProvider),
     isOnline: deviceIsOnline,
     currentUid: () => ref.read(gemOwnerUidProvider),
   );
 });
 
-final captureControllerProvider = FutureProvider<CaptureController>((ref) async {
+final captureControllerProvider = FutureProvider<CaptureController>((
+  ref,
+) async {
   return CaptureController(
     await ref.watch(queueRepositoryProvider.future),
     currentUid: () {
@@ -101,8 +121,9 @@ final captureControllerProvider = FutureProvider<CaptureController>((ref) async 
   );
 });
 
-final localSubmissionsProvider =
-    StreamProvider<List<GemSubmission>>((ref) async* {
+final localSubmissionsProvider = StreamProvider<List<GemSubmission>>((
+  ref,
+) async* {
   final uid = ref.watch(gemOwnerUidProvider);
   if (uid == null || uid.isEmpty) {
     yield const <GemSubmission>[];
@@ -112,14 +133,19 @@ final localSubmissionsProvider =
   yield* queue.watchAll(uid);
 });
 
-final gemPhotosProvider =
-    FutureProvider.family<List<GemPhotoLocal>, String>((ref, localUuid) async {
+final gemPhotosProvider = FutureProvider.family<List<GemPhotoLocal>, String>((
+  ref,
+  localUuid,
+) async {
   final queue = await ref.watch(queueRepositoryProvider.future);
   return queue.photosFor(localUuid);
 });
 
 /// Resolves a queued photo's relative path to a file on disk.
-final gemPhotoFileProvider = FutureProvider.family<File?, String>((ref, relPath) async {
+final gemPhotoFileProvider = FutureProvider.family<File?, String>((
+  ref,
+  relPath,
+) async {
   final storage = await gemStorageDirectory();
   final file = File(p.join(storage.path, relPath));
   return await file.exists() ? file : null;

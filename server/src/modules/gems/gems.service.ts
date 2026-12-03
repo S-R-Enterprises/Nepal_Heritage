@@ -52,7 +52,10 @@ export function publicCoordinate(value: unknown): number {
   return Math.round(Number(value) * 1000) / 1000;
 }
 
-export function isSensitiveGem(gem: { flags?: string[] | null; isSacred?: boolean | null }): boolean {
+export function isSensitiveGem(gem: {
+  flags?: string[] | null;
+  isSacred?: boolean | null;
+}): boolean {
   return Boolean(gem.isSacred || gem.flags?.includes('sacred_or_private'));
 }
 
@@ -90,8 +93,7 @@ export function mapGem(
   },
   options: MapGemOptions = {},
 ) {
-  const sensitive =
-    options.roundSensitiveCoordinates !== false && isSensitiveGem(gem);
+  const sensitive = options.roundSensitiveCoordinates !== false && isSensitiveGem(gem);
   const photos =
     options.includePendingPhotos === true
       ? gem.photos.map((photo) => ({ id: photo.id, url: photo.url }))
@@ -117,12 +119,7 @@ export function mapGem(
 }
 
 /** Haversine distance in metres; shared by flag computation and tests. */
-export function distanceMeters(
-  aLat: number,
-  aLng: number,
-  bLat: number,
-  bLng: number,
-): number {
+export function distanceMeters(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const toRad = (value: number) => (value * Math.PI) / 180;
   const radius = 6_371_000;
   const dLat = toRad(bLat - aLat);
@@ -332,8 +329,12 @@ export async function createIdempotentGem(
 
   if (fields.source !== 'manual') {
     assertCaptureTime(fields.capturedAt, now);
-    assertGemPhotoKeys(userId, clientUuid, fields.photoKeys);
-    await verifyUploadedPhotos(fields.photoKeys);
+    // Convex uploads arrive as public HTTPS URLs in fields.legacyPhotos.
+    // Old queued clients may still send S3 keys; those keep the S3 checks.
+    if (fields.photoKeys.length) {
+      assertGemPhotoKeys(userId, clientUuid, fields.photoKeys);
+      await verifyUploadedPhotos(fields.photoKeys);
+    }
   }
 
   const flags = computeGemFlags(fields, now);
@@ -366,17 +367,23 @@ export async function createIdempotentGem(
     // An existing gem keeps its editor-adjusted flags and review status.
     if (inserted === 0) return { id: row.id, status: row.status, created: false };
 
-    if (fields.photoKeys.length > 0) {
-      await tx.gemPhoto.createMany({
-        data: fields.photoKeys.map((key) => ({
-          gemId: row.id,
-          // Incoming objects are private. The job replaces this marker with a
-          // public CDN URL only after the cleaned copy is ready.
-          url: privatePhotoUrlFor(key),
-          storageKey: key,
-          status: 'incoming',
-        })),
-      });
+    const photoRows = [
+      ...fields.photoKeys.map((key) => ({
+        gemId: row.id,
+        // Incoming objects are private. The job replaces this marker with a
+        // public CDN URL only after the cleaned copy is ready.
+        url: privatePhotoUrlFor(key),
+        storageKey: key,
+        status: 'incoming',
+      })),
+      ...fields.legacyPhotos.map((url) => ({
+        gemId: row.id,
+        url,
+        status: 'ready',
+      })),
+    ];
+    if (photoRows.length > 0) {
+      await tx.gemPhoto.createMany({ data: photoRows });
     }
     await tx.gemStatusEvent.create({
       data: { gemId: row.id, fromStatus: null, toStatus: 'pending' },
