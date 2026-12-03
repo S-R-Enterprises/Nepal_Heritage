@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/tap_scale.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/sites_data.dart';
 
@@ -107,7 +108,7 @@ class _SitesScreenState extends ConsumerState<SitesScreen> {
                     itemCount: filtered.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 14),
                     itemBuilder: (context, index) =>
-                        _SiteListCard(site: filtered[index]),
+                        TapScale(child: _SiteListCard(site: filtered[index])),
                   ),
                 );
               },

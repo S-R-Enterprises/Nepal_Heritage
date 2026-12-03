@@ -57,7 +57,9 @@ void main() {
     });
 
     test('a corrupt cache does not crash startup', () async {
-      SharedPreferences.setMockInitialValues({AuthSessionCache.key: '{bad json'});
+      SharedPreferences.setMockInitialValues({
+        AuthSessionCache.key: '{bad json',
+      });
       final prefs = await SharedPreferences.getInstance();
 
       expect(AuthSessionCache(prefs).read(), isNull);
@@ -69,34 +71,31 @@ void main() {
 
     test('a restored user stays inside the app', () {
       expect(
-        shouldShowLogin(
-          auth: AsyncValue.data(user),
-          firebaseSignedIn: true,
-        ),
+        shouldShowLogin(auth: AsyncValue.data(user), firebaseSignedIn: true),
         isFalse,
       );
     });
 
-    test('a failed sync with a valid Firebase session does not go to login', () {
-      expect(
-        shouldShowLogin(
-          auth: AsyncValue.error(
-            StateError('Render is waking up'),
-            StackTrace.empty,
+    test(
+      'a failed sync with a valid Firebase session does not go to login',
+      () {
+        expect(
+          shouldShowLogin(
+            auth: AsyncValue.error(
+              StateError('Render is waking up'),
+              StackTrace.empty,
+            ),
+            firebaseSignedIn: true,
           ),
-          firebaseSignedIn: true,
-        ),
-        isFalse,
-      );
-    });
+          isFalse,
+        );
+      },
+    );
 
     test('a failed sync with no Firebase session does go to login', () {
       expect(
         shouldShowLogin(
-          auth: AsyncValue.error(
-            StateError('no token'),
-            StackTrace.empty,
-          ),
+          auth: AsyncValue.error(StateError('no token'), StackTrace.empty),
           firebaseSignedIn: false,
         ),
         isTrue,

@@ -50,44 +50,52 @@ void main() {
     return file;
   }
 
-  test('Send moves the photo into app storage and queues it as pending',
-      () async {
-    final shot = CapturedShot(
-      id: '11111111-2222-4333-8444-555555555555',
-      tempPath: tempShot('send').path,
-      fix: fix,
-    );
+  test(
+    'Send moves the photo into app storage and queues it as pending',
+    () async {
+      final shot = CapturedShot(
+        id: '11111111-2222-4333-8444-555555555555',
+        tempPath: tempShot('send').path,
+        fix: fix,
+      );
 
-    await controller.send(shot);
+      await controller.send(shot);
 
-    final saved = File(p.join(storage.path, 'gems', shot.id, 'photo_1.jpg'));
-    expect(saved.existsSync(), isTrue);
-    expect(File(shot.tempPath).existsSync(), isFalse, reason: 'cache is cleaned');
-    expect(syncSchedules, 1);
+      final saved = File(p.join(storage.path, 'gems', shot.id, 'photo_1.jpg'));
+      expect(saved.existsSync(), isTrue);
+      expect(
+        File(shot.tempPath).existsSync(),
+        isFalse,
+        reason: 'cache is cleaned',
+      );
+      expect(syncSchedules, 1);
 
-    final row = await repo.find(shot.id);
-    expect(row, isNotNull);
-    expect(row!.status, 'pending');
-    expect(row.ownerUid, 'uid-1');
-    expect(row.accuracyM, 12);
+      final row = await repo.find(shot.id);
+      expect(row, isNotNull);
+      expect(row!.status, 'pending');
+      expect(row.ownerUid, 'uid-1');
+      expect(row.accuracyM, 12);
 
-    final photos = await repo.photosFor(shot.id);
-    expect(photos.single.relPath, p.join('gems', shot.id, 'photo_1.jpg'));
-    expect(photos.single.bytes, 4);
-  });
+      final photos = await repo.photosFor(shot.id);
+      expect(photos.single.relPath, p.join('gems', shot.id, 'photo_1.jpg'));
+      expect(photos.single.bytes, 4);
+    },
+  );
 
-  test('Discard deletes only the temporary file and never queues anything',
-      () async {
-    final shot = CapturedShot(
-      id: '22222222-3333-4444-8555-666666666666',
-      tempPath: tempShot('discard').path,
-      fix: fix,
-    );
+  test(
+    'Discard deletes only the temporary file and never queues anything',
+    () async {
+      final shot = CapturedShot(
+        id: '22222222-3333-4444-8555-666666666666',
+        tempPath: tempShot('discard').path,
+        fix: fix,
+      );
 
-    await controller.discard(shot);
+      await controller.discard(shot);
 
-    expect(File(shot.tempPath).existsSync(), isFalse);
-    expect(await repo.find(shot.id), isNull);
-    expect(syncSchedules, 0);
-  });
+      expect(File(shot.tempPath).existsSync(), isFalse);
+      expect(await repo.find(shot.id), isNull);
+      expect(syncSchedules, 0);
+    },
+  );
 }

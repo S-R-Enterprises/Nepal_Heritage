@@ -13,8 +13,8 @@ import {
   setHotelVerification,
   setUserRole,
   sites,
-  updateSitePhotos,
   summary,
+  updateSitePhotos,
   users,
 } from './admin.controller';
 import {

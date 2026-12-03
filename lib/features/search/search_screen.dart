@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/tap_scale.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/search_data.dart';
 
@@ -134,7 +135,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         itemCount: items.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) =>
-                            _ResultTile(item: items[index]),
+                            TapScale(child: _ResultTile(item: items[index])),
                       );
                     },
                   ),

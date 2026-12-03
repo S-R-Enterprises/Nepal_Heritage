@@ -27,9 +27,11 @@ class LocationHelpCard extends StatelessWidget {
     final text = isOff
         ? l10n.locationServiceOffBody
         : isPermanent
-            ? l10n.locationPermissionBody
-            : l10n.locationPermissionBody;
-    final button = isOff || isPermanent ? l10n.openSettings : l10n.allowLocation;
+        ? l10n.locationPermissionBody
+        : l10n.locationPermissionBody;
+    final button = isOff || isPermanent
+        ? l10n.openSettings
+        : l10n.allowLocation;
 
     return Center(
       child: Card(
@@ -74,7 +76,6 @@ class LocationHelpCard extends StatelessWidget {
   }
 }
 
-
 Future<bool?> showLocationHelpDialog(
   BuildContext context, {
   required LocationStatus status,
@@ -90,7 +91,9 @@ Future<bool?> showLocationHelpDialog(
         isOff ? Icons.location_off_outlined : Icons.location_searching,
         color: AppColors.goldDeep,
       ),
-      title: Text(isOff ? l10n.locationServiceOffTitle : l10n.locationPermissionTitle),
+      title: Text(
+        isOff ? l10n.locationServiceOffTitle : l10n.locationPermissionTitle,
+      ),
       content: Text(
         isOff ? l10n.locationServiceOffBody : l10n.locationPermissionBody,
         style: Theme.of(dialogContext).textTheme.bodyMedium,

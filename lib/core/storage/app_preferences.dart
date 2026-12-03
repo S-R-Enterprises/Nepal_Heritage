@@ -45,19 +45,3 @@ class OnboardingController extends Notifier<bool> {
 
 final onboardingControllerProvider =
     NotifierProvider<OnboardingController, bool>(OnboardingController.new);
-
-/// The background-sync tip is shown once, after the first successful Send.
-class BackgroundTipController extends Notifier<bool> {
-  static const _key = 'background_tip_shown';
-
-  @override
-  bool build() => ref.watch(sharedPreferencesProvider).getBool(_key) ?? false;
-
-  Future<void> markShown() async {
-    state = true;
-    await ref.read(sharedPreferencesProvider).setBool(_key, true);
-  }
-}
-
-final backgroundTipShownProvider =
-    NotifierProvider<BackgroundTipController, bool>(BackgroundTipController.new);

@@ -8,12 +8,15 @@ import '../../features/gems/data/queue_repository.dart';
 import '../../features/gems/data/sync_service.dart';
 import '../../firebase_options.dart';
 import '../config/env.dart';
+import '../network/convex_upload_client.dart';
 
 /// A background isolate shares no memory with the app, so it rebuilds its own
 /// Firebase app, Dio client and database handle before running a sync.
 Future<SyncService> buildSyncServiceForBackground() async {
   if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   }
 
   final database = await openGemDatabase();
@@ -34,6 +37,7 @@ Future<SyncService> buildSyncServiceForBackground() async {
   return SyncService(
     queue,
     api,
+    ConvexUploadClient(),
     // Use the same resolver as the queue database so a fallback isolate never
     // looks for photos in a different directory from the foreground app.
     documentsDirectory: () async => (await gemStorageDirectory()).parent,

@@ -52,7 +52,10 @@ export function publicCoordinate(value: unknown): number {
   return Math.round(Number(value) * 1000) / 1000;
 }
 
-export function isSensitiveGem(gem: { flags?: string[] | null; isSacred?: boolean | null }): boolean {
+export function isSensitiveGem(gem: {
+  flags?: string[] | null;
+  isSacred?: boolean | null;
+}): boolean {
   return Boolean(gem.isSacred || gem.flags?.includes('sacred_or_private'));
 }
 
@@ -90,8 +93,7 @@ export function mapGem(
   },
   options: MapGemOptions = {},
 ) {
-  const sensitive =
-    options.roundSensitiveCoordinates !== false && isSensitiveGem(gem);
+  const sensitive = options.roundSensitiveCoordinates !== false && isSensitiveGem(gem);
   const photos =
     options.includePendingPhotos === true
       ? gem.photos.map((photo) => ({ id: photo.id, url: photo.url }))
@@ -117,12 +119,7 @@ export function mapGem(
 }
 
 /** Haversine distance in metres; shared by flag computation and tests. */
-export function distanceMeters(
-  aLat: number,
-  aLng: number,
-  bLat: number,
-  bLng: number,
-): number {
+export function distanceMeters(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const toRad = (value: number) => (value * Math.PI) / 180;
   const radius = 6_371_000;
   const dLat = toRad(bLat - aLat);

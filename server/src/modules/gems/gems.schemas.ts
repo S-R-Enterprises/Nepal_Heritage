@@ -85,14 +85,16 @@ export const createGemSchema = z
       });
     }
     const isCamera =
-      Boolean(value.localUuid) ||
-      value.source === 'camera' ||
-      value.source === 'camera_adjusted';
+      Boolean(value.localUuid) || value.source === 'camera' || value.source === 'camera_adjusted';
     const finalLat = value.latitude ?? value.lat;
     const finalLng = value.longitude ?? value.lng;
 
     if (finalLat === undefined || finalLng === undefined) {
-      ctx.addIssue({ code: 'custom', path: ['latitude'], message: 'A latitude and longitude are required.' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['latitude'],
+        message: 'A latitude and longitude are required.',
+      });
       return;
     }
 
@@ -122,10 +124,18 @@ export const createGemSchema = z
         ctx.addIssue({ code: 'custom', path: ['accuracyM'], message: 'GPS accuracy is required.' });
       }
       if (!value.capturedAt) {
-        ctx.addIssue({ code: 'custom', path: ['capturedAt'], message: 'Capture time is required.' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['capturedAt'],
+          message: 'Capture time is required.',
+        });
       }
       if (!value.localUuid) {
-        ctx.addIssue({ code: 'custom', path: ['localUuid'], message: 'Camera submissions need a localUuid.' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['localUuid'],
+          message: 'Camera submissions need a localUuid.',
+        });
       }
       if (!value.photoKeys?.length && !value.photos?.length) {
         ctx.addIssue({
@@ -143,7 +153,11 @@ export const createGemSchema = z
       }
       const description = value.description ?? value.note;
       if (!description || description.trim().length < 20) {
-        ctx.addIssue({ code: 'custom', path: ['description'], message: 'Use at least 20 characters.' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['description'],
+          message: 'Use at least 20 characters.',
+        });
       }
       if (!value.category) {
         ctx.addIssue({ code: 'custom', path: ['category'], message: 'Choose a category.' });
@@ -163,7 +177,8 @@ export function resolvedGemFields(input: CreateGemInput) {
     latitude: (input.latitude ?? input.lat)!,
     longitude: (input.longitude ?? input.lng)!,
     originalLatitude: input.originalLatitude ?? input.originalLat ?? (input.latitude ?? input.lat)!,
-    originalLongitude: input.originalLongitude ?? input.originalLng ?? (input.longitude ?? input.lng)!,
+    originalLongitude:
+      input.originalLongitude ?? input.originalLng ?? (input.longitude ?? input.lng)!,
     accuracyM: input.accuracyM ?? null,
     capturedAt: input.capturedAt ? new Date(input.capturedAt) : null,
     isMocked: input.isMocked ?? false,

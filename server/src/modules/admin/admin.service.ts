@@ -1,10 +1,5 @@
 import { Prisma, type BookingStatus, type GemStatus, type UserRole } from '@prisma/client';
-import {
-  badRequest,
-  conflict,
-  notFound,
-  serviceUnavailable,
-} from '../../common/errors/AppError';
+import { badRequest, conflict, notFound, serviceUnavailable } from '../../common/errors/AppError';
 import type { AuthenticatedUser } from '../../common/types/auth';
 import type { Pagination } from '../../common/utils/pagination';
 import { paginated } from '../../common/utils/pagination';
@@ -57,8 +52,7 @@ const adminGemInclude = {
 type AdminGemRow = Prisma.GemGetPayload<{ include: typeof adminGemInclude }>;
 
 export async function mapAdminGem(gem: AdminGemRow) {
-  const hasOriginal =
-    gem.originalLatitude !== null && gem.originalLongitude !== null;
+  const hasOriginal = gem.originalLatitude !== null && gem.originalLongitude !== null;
   const pinMovedM = hasOriginal
     ? Math.round(
         distanceMeters(
@@ -198,9 +192,7 @@ export async function reviewGem(
     );
   }
 
-  const clearedFlags = input.clearAllFlags
-    ? [...existing.flags]
-    : (input.clearFlags ?? []);
+  const clearedFlags = input.clearAllFlags ? [...existing.flags] : (input.clearFlags ?? []);
   const remainingFlags = unclearedFlags(existing.flags, clearedFlags);
 
   const editedLatitude = input.latitude ?? Number(existing.latitude);
@@ -254,8 +246,7 @@ export async function reviewGem(
         reviewedBy: admin.id,
         reviewedAt: new Date(),
         flags: { set: finalFlags },
-        publishedAt:
-          input.decision === 'approved' ? (existing.publishedAt ?? new Date()) : null,
+        publishedAt: input.decision === 'approved' ? (existing.publishedAt ?? new Date()) : null,
       },
       include: adminGemInclude,
     });

@@ -18,6 +18,7 @@ import '../../features/auth/models/app_user.dart';
 import '../../features/bookings/booking_screen.dart';
 import '../../features/bookings/payment_screen.dart';
 import '../../features/bookings/ticket_qr_screen.dart';
+import '../../features/bootstrap/dashboard_prefetch.dart';
 import '../../features/events/event_detail_screen.dart';
 import '../../features/events/events_screen.dart';
 import '../../features/gems/application/capture_controller.dart';
@@ -70,6 +71,7 @@ class _RouterRefresh extends ChangeNotifier {
     ref.listen(authControllerProvider, (_, _) => notifyListeners());
     ref.listen(onboardingControllerProvider, (_, _) => notifyListeners());
     ref.listen(locationPromptedProvider, (_, _) => notifyListeners());
+    ref.listen(dashboardPrefetchReadyProvider, (_, _) => notifyListeners());
   }
 }
 
@@ -106,6 +108,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           return location == '/splash' || onWelcome || onAuth ? '/home' : null;
         }
         return onWelcome || onAuth ? null : '/login';
+      }
+
+      // Give the startup prefetch a brief window to populate the dashboard
+      // providers behind the splash. The notifier always flips to ready, even
+      // when the API is slow or offline.
+      if (location == '/splash' && !ref.read(dashboardPrefetchReadyProvider)) {
+        return null;
       }
 
       if (location == '/splash' || onWelcome || onAuth) return '/home';
@@ -226,9 +235,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/gems/preview',
-        builder: (context, state) => CapturePreviewScreen(
-          shot: state.extra! as CapturedShot,
-        ),
+        builder: (context, state) =>
+            CapturePreviewScreen(shot: state.extra! as CapturedShot),
       ),
       GoRoute(
         path: '/gems/:id',

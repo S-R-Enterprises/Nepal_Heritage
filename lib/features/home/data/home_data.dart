@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/providers/cacheable_future.dart';
 import '../../../core/utils/json_utils.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../events/data/events_data.dart';
@@ -96,48 +97,51 @@ class HomeData {
   }
 }
 
-final homeProvider = FutureProvider.autoDispose<HomeData>((ref) async {
-  final user = ref.watch(authControllerProvider).value;
-  final api = ref.watch(apiClientProvider);
-  final response = await api.get('/home');
-  final data = asMap(asMap(response)['data']);
+final homeProvider = FutureProvider.autoDispose<HomeData>((ref) {
+  return cacheOnSuccess(ref, () async {
+    final user = ref.watch(authControllerProvider).value;
+    final api = ref.watch(apiClientProvider);
+    final response = await api.get('/home');
+    final data = asMap(asMap(response)['data']);
 
-  // /home only returns festivals whose startDate is still ahead. When a deployed
-  // database only has past festival dates, its festival carousel would be empty.
-  // The events endpoint already supports `when=all`, so use it as a fallback.
-  if (asMapList(data['festivals']).isEmpty) {
-    try {
-      final eventsResponse = asMap(
-        await api.get('/events', query: {'when': 'all', 'pageSize': 4}),
-      );
-      final events = asMapList(eventsResponse['data']);
-      data['festivals'] = events;
+    // /home only returns festivals whose startDate is still ahead. When a
+    // deployed database only has past festival dates, its festival carousel
+    // would be empty. The events endpoint supports `when=all`, so use it as a
+    // fallback.
+    if (asMapList(data['festivals']).isEmpty) {
+      try {
+        final eventsResponse = asMap(
+          await api.get('/events', query: {'when': 'all', 'pageSize': 4}),
+        );
+        final events = asMapList(eventsResponse['data']);
+        data['festivals'] = events;
 
-      if (data['upcomingEvent'] == null) {
-        final now = DateTime.now();
-        final startOfToday = DateTime(now.year, now.month, now.day);
-        for (final event in events) {
-          final start = asDate(event['startDate']);
-          if (start != null && !start.isBefore(startOfToday)) {
-            data['upcomingEvent'] = event;
-            break;
+        if (data['upcomingEvent'] == null) {
+          final now = DateTime.now();
+          final startOfToday = DateTime(now.year, now.month, now.day);
+          for (final event in events) {
+            final start = asDate(event['startDate']);
+            if (start != null && !start.isBefore(startOfToday)) {
+              data['upcomingEvent'] = event;
+              break;
+            }
           }
         }
+      } catch (_) {
+        // A failed festival fallback must not take down the rest of Home.
       }
-    } catch (_) {
-      // A failed festival fallback must not take down the rest of Home.
     }
-  }
 
-  if (user != null &&
-      asString(data['user'] is Map ? asMap(data['user'])['name'] : null)
-          .isEmpty) {
-    data['user'] = {
-      'id': user.id,
-      'name': user.name,
-      'nickname': user.nickname,
-      'countryCode': user.countryCode,
-    };
-  }
-  return HomeData.fromJson(data);
+    if (user != null &&
+        asString(data['user'] is Map ? asMap(data['user'])['name'] : null)
+            .isEmpty) {
+      data['user'] = {
+        'id': user.id,
+        'name': user.name,
+        'nickname': user.nickname,
+        'countryCode': user.countryCode,
+      };
+    }
+    return HomeData.fromJson(data);
+  });
 });

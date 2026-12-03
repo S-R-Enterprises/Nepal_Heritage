@@ -20,7 +20,8 @@ class CapturePreviewScreen extends ConsumerStatefulWidget {
   final CapturedShot shot;
 
   @override
-  ConsumerState<CapturePreviewScreen> createState() => _CapturePreviewScreenState();
+  ConsumerState<CapturePreviewScreen> createState() =>
+      _CapturePreviewScreenState();
 }
 
 class _CapturePreviewScreenState extends ConsumerState<CapturePreviewScreen> {
@@ -28,7 +29,8 @@ class _CapturePreviewScreenState extends ConsumerState<CapturePreviewScreen> {
   bool _saved = false;
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _send() async {
@@ -39,7 +41,9 @@ class _CapturePreviewScreenState extends ConsumerState<CapturePreviewScreen> {
       final controller = await ref.read(captureControllerProvider.future);
       await controller.send(widget.shot);
       // Starts immediately when online; otherwise Workmanager takes over.
-      unawaited(ref.read(syncServiceProvider.future).then((sync) => sync.runOnce()));
+      unawaited(
+        ref.read(syncServiceProvider.future).then((sync) => sync.runOnce()),
+      );
       if (!mounted) return;
       context.pop(true);
     } on Object catch (error) {
@@ -132,15 +136,6 @@ class _CapturePreviewScreenState extends ConsumerState<CapturePreviewScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        '${l10n.previewLocationSaved} '
-                        '(±${widget.shot.fix.accuracyM.round()} m)',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
                       Row(
                         children: [
                           _LabeledRoundButton(
