@@ -2960,6 +2960,24 @@ abstract class AppLocalizations {
   /// **'Refresh status'**
   String get syncRefresh;
 
+  /// No description provided for @memories.
+  ///
+  /// In en, this message translates to:
+  /// **'Memories'**
+  String get memories;
+
+  /// No description provided for @memoriesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No memories yet. Swipe down and take a photo.'**
+  String get memoriesEmpty;
+
+  /// No description provided for @sendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get sendNow;
+
   /// No description provided for @categoryFood.
   ///
   /// In en, this message translates to:

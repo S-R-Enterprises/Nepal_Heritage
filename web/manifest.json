@@ -1,11 +1,11 @@
 {
-    "name": "nepal_heritage",
-    "short_name": "nepal_heritage",
+    "name": "Nepal Heritage",
+    "short_name": "Nepal Heritage",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#204020",
+    "theme_color": "#204020",
+    "description": "Discover Nepal's heritage sites, festivals, treks and hidden gems.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -8,10 +8,8 @@ import '../data/sync_service.dart';
 /// Starts foreground sync after login, when connectivity returns and whenever
 /// the app resumes. All three paths call the same SyncService.runOnce().
 class SyncTrigger with WidgetsBindingObserver {
-  SyncTrigger(
-    this._syncFuture, {
-    Connectivity? connectivity,
-  }) : _connectivity = connectivity ?? Connectivity();
+  SyncTrigger(this._syncFuture, {Connectivity? connectivity})
+    : _connectivity = connectivity ?? Connectivity();
 
   final Future<SyncService> Function() _syncFuture;
   final Connectivity _connectivity;

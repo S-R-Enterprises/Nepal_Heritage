@@ -34,14 +34,12 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
       await ref.read(adminRepositoryProvider).assignRole(user.id, role);
       ref.invalidate(adminUsersProvider(_filter));
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.adminRoleUpdated)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.adminRoleUpdated)));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
     }
   }
 

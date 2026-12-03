@@ -1,0 +1,327 @@
+{
+  "images": [
+    {
+      "key": "patan",
+      "kind": "site",
+      "match": [
+        "Patan Durbar Square"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/d53707f5-19bf-4876-86f9-a2a872c07823",
+      "storageId": "kg29zws34bj4mjqaqyhedg9cgx8kc6xn",
+      "title": "Nepal Patan Durbar Square 10 (full res).jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Nepal_Patan_Durbar_Square_10_(full_res).jpg",
+      "author": "Alexander Shafir",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 800,
+      "bytes": 300602
+    },
+    {
+      "key": "kathmandu",
+      "kind": "site",
+      "match": [
+        "Kathmandu Durbar Square (Hanuman Dhoka)",
+        "Kathmandu Durbar Square"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/9dfc1fe9-b883-42bf-abd4-310b7dcb5ac7",
+      "storageId": "kg212p0c9m5qfv77gbzmjnqdbd8kd9g7",
+      "title": "Hanuman Dhoka Durbar Square Kathmandu 77.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Hanuman_Dhoka_Durbar_Square_Kathmandu_77.jpg",
+      "author": "Goutam1962",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 960,
+      "bytes": 253688
+    },
+    {
+      "key": "bhaktapur",
+      "kind": "site",
+      "match": [
+        "Bhaktapur Durbar Square"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/3e1c6ec2-95cf-473d-b2e0-7c40e3db2a1c",
+      "storageId": "kg2emqpttjs269syht29bs9s398kcdn8",
+      "title": "Bhaktapur Durbar Square 4.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bhaktapur_Durbar_Square_4.jpg",
+      "author": "Janak Bhatta",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 961,
+      "bytes": 337746
+    },
+    {
+      "key": "swayambhunath",
+      "kind": "site",
+      "match": [
+        "Swayambhunath Stupa"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/739ea231-8e09-4e22-a885-cfbd429d87fe",
+      "storageId": "kg215c7hty8ctt72e6gb010nns8kdr58",
+      "title": "Swayambhunath temple - an ancient religious architecture of Nepal.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Swayambhunath_temple_-_an_ancient_religious_architecture_of_Nepal.jpg",
+      "author": "Nirmal Dulal",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 853,
+      "bytes": 193078
+    },
+    {
+      "key": "boudhanath",
+      "kind": "site",
+      "match": [
+        "Boudhanath Stupa"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/8c0ec087-3cae-4944-895e-868fcb3a9c8b",
+      "storageId": "kg27k17j9eddyxschxhda683218kcvt7",
+      "title": "Boudha Stupa 2018 04.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Boudha_Stupa_2018_04.jpg",
+      "author": "Nabin K. Sapkota",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 853,
+      "bytes": 221904
+    },
+    {
+      "key": "pashupatinath",
+      "kind": "site",
+      "match": [
+        "Pashupatinath Temple"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/1c07b4db-974f-4bbe-bc58-09295cb646ba",
+      "storageId": "kg2f671s9qc92yqpqk8bharn318kdcc7",
+      "title": "The Pashupatinath Temple 27.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Pashupatinath_Temple_27.jpg",
+      "author": "Nabin K. Sapkota",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 634,
+      "bytes": 251391
+    },
+    {
+      "key": "changu",
+      "kind": "site",
+      "match": [
+        "Changu Narayan Temple"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/ccbeac2a-d355-458a-9e88-c7d6aa569b38",
+      "storageId": "kg2agcx92871v61c1twx7e6e458kdve0",
+      "title": "Changu Narayan Temple.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Changu_Narayan_Temple.png",
+      "author": "Mario Biondi writer",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 1108,
+      "bytes": 349469
+    },
+    {
+      "key": "indra-jatra",
+      "kind": "event",
+      "match": [
+        "Indra Jatra 2026",
+        "Indra Jatra"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/415da682-231b-4f1b-a469-d0738af36815",
+      "storageId": "kg2dv8j3sthqtkgrqsk0ds5f218kc2n7",
+      "title": "Start of Indra Jatra.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Start_of_Indra_Jatra.jpg",
+      "author": "Wikimedman",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 854,
+      "bytes": 210369
+    },
+    {
+      "key": "dashain",
+      "kind": "event",
+      "match": [
+        "Dashain 2026",
+        "Dashain"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/f221a6b9-5a72-4577-b099-22cbc2eec617",
+      "storageId": "kg25cjdhsss0sbwbjffsgxxv818kcydm",
+      "title": "Dashain swing.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Dashain_swing.jpg",
+      "author": "Mithunkunwar9",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 853,
+      "bytes": 262471
+    },
+    {
+      "key": "shivapuri",
+      "kind": "trek",
+      "match": [
+        "Shivapuri Day Hike"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/b514213c-ddbd-4184-8165-e63bd56b3a07",
+      "storageId": "kg26myhk8aesackb0g62dnescs8kd6cf",
+      "title": "Near BaagDwar @ Shivapuri National Park.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Near_BaagDwar_@_Shivapuri_National_Park.jpg",
+      "author": "pratap baniya",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 848,
+      "bytes": 411190
+    },
+    {
+      "key": "nagarkot",
+      "kind": "trek",
+      "match": [
+        "Nagarkot to Changu Narayan Hike"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/312e515d-28ae-4331-90e0-b7281adcb6bc",
+      "storageId": "kg2bpx0xbk4hq29vqgxb0vkwrd8kdjp9",
+      "title": "Nagarkot, Nepal, 11 May 2019 1.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Nagarkot,_Nepal,_11_May_2019_1.jpg",
+      "author": "Alexey Komarov",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 854,
+      "bytes": 298087
+    },
+    {
+      "key": "poon-hill",
+      "kind": "trek",
+      "match": [
+        "Ghorepani Poon Hill Trek"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/656915c1-4a8a-41f5-8bdc-b58c296417ac",
+      "storageId": "kg25rdj1stteqsa0w99r30kqyh8kcbtt",
+      "title": "160315-019 View from Poon Hill.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:160315-019_View_from_Poon_Hill.jpg",
+      "author": "Faj2323",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 800,
+      "bytes": 251500
+    },
+    {
+      "key": "langtang",
+      "kind": "trek",
+      "match": [
+        "Langtang Valley Trek"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/29069777-f938-45e8-84ab-23c91436af76",
+      "storageId": "kg2ecfxkft4dg6g75yxw2t210d8kcnbg",
+      "title": "Around Kyanjin Valley, Langtang National Park, Rasuwa, Nepal 24.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Around_Kyanjin_Valley,_Langtang_National_Park,_Rasuwa,_Nepal_24.jpg",
+      "author": "pnepalensis",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 853,
+      "bytes": 273802
+    },
+    {
+      "key": "abc",
+      "kind": "trek",
+      "match": [
+        "Annapurna Base Camp Trek"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/9fe5c860-e27b-4835-9dd0-16c58be95697",
+      "storageId": "kg2bkjw0a502vgd7npdwghcdc58kd503",
+      "title": "Annapurna Base Camp (4).JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Annapurna_Base_Camp_(4).JPG",
+      "author": "Bijaya2043",
+      "license": "CC BY-SA 3.0",
+      "width": 1280,
+      "height": 853,
+      "bytes": 282085
+    },
+    {
+      "key": "ebc",
+      "kind": "trek",
+      "match": [
+        "Everest Base Camp Trek"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/214a33df-7134-4d06-bfa7-6a6f3ad507e5",
+      "storageId": "kg24qaxmfdwrpmafs2j3k6jnzn8kd0en",
+      "title": "Everest Base Camp on a Stormy Day.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Everest_Base_Camp_on_a_Stormy_Day.jpg",
+      "author": "Daniel Oberhaus",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 853,
+      "bytes": 361054
+    },
+    {
+      "key": "gem-viewpoint",
+      "kind": "gem",
+      "match": [
+        "viewpoint"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/1a728db9-0056-46d4-a05f-5a5446abbb2b",
+      "storageId": "kg2afrtbbwfsxb8c7sn8qh9tss8kdmbd",
+      "title": "Morning shot before sunrise from poon hill.png",
+      "source": "https://commons.wikimedia.org/wiki/File:Morning_shot_before_sunrise_from_poon_hill.png",
+      "author": "Trekking Planner Nepal",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 960,
+      "bytes": 77146
+    },
+    {
+      "key": "gem-temple",
+      "kind": "gem",
+      "match": [
+        "temple"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/2a56785f-d1f8-474d-b5de-7d9b188407be",
+      "storageId": "kg2e8nwb4f4kacthq7rk7g25b18kdk65",
+      "title": "Changu Narayan-Garuda Narayana-10-ost-2013-gje.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Changu_Narayan-Garuda_Narayana-10-ost-2013-gje.jpg",
+      "author": "Gerd Eichmann",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 853,
+      "bytes": 274837
+    },
+    {
+      "key": "gem-eatery",
+      "kind": "gem",
+      "match": [
+        "eatery"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/bafe40f4-33c2-4a7f-b458-2a4652f9593c",
+      "storageId": "kg263wb5kh6eybwnx8n9tsc87x8kcnmq",
+      "title": "Traditional Nepali Thali.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Traditional_Nepali_Thali.jpg",
+      "author": "Antara.upadhyay7",
+      "license": "CC BY-SA 4.0",
+      "width": 1280,
+      "height": 996,
+      "bytes": 320097
+    },
+    {
+      "key": "gem-trail",
+      "kind": "gem",
+      "match": [
+        "trail"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/c3e07c85-3699-4503-9d89-9c3ec7003f7e",
+      "storageId": "kg2b6vfreame75kzfswgkkryes8kdd2f",
+      "title": "Stone stairs on a hiking trail in a shaded forest.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Stone_stairs_on_a_hiking_trail_in_a_shaded_forest.jpg",
+      "author": "Krishna k. sahh",
+      "license": "CC0",
+      "width": 1280,
+      "height": 962,
+      "bytes": 443814
+    },
+    {
+      "key": "gem-other",
+      "kind": "gem",
+      "match": [
+        "other"
+      ],
+      "url": "https://grateful-opossum-376.ap-southeast-2.convex.cloud/api/storage/6f932673-9213-4854-9541-fd3761c20f42",
+      "storageId": "kg22mqbykx5ke15evshde4szqh8kc93w",
+      "title": "Swayambhunath Stupa 2, Kathmandu, Nepal.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Swayambhunath_Stupa_2,_Kathmandu,_Nepal.jpg",
+      "author": "Vyacheslav Argenberg",
+      "license": "CC BY 4.0",
+      "width": 1280,
+      "height": 853,
+      "bytes": 210432
+    }
+  ]
+}

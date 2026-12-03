@@ -1,9 +1,5 @@
 import { z } from 'zod';
-import {
-  GEM_CATEGORIES,
-  GEM_NEPAL,
-  GEM_SERVER_FLAGS,
-} from '../gems/gems.schemas';
+import { GEM_CATEGORIES, GEM_NEPAL, GEM_SERVER_FLAGS } from '../gems/gems.schemas';
 import { GEM_DECISIONS } from './admin.rules';
 
 const idParams = z.object({
@@ -39,16 +35,8 @@ export const reviewGemSchema = z
     name: z.string().trim().min(1).max(160).optional(),
     description: z.string().trim().max(4000).optional(),
     category: z.enum(GEM_CATEGORIES).optional(),
-    latitude: z.coerce
-      .number()
-      .min(GEM_NEPAL.latMin)
-      .max(GEM_NEPAL.latMax)
-      .optional(),
-    longitude: z.coerce
-      .number()
-      .min(GEM_NEPAL.lngMin)
-      .max(GEM_NEPAL.lngMax)
-      .optional(),
+    latitude: z.coerce.number().min(GEM_NEPAL.latMin).max(GEM_NEPAL.latMax).optional(),
+    longitude: z.coerce.number().min(GEM_NEPAL.lngMin).max(GEM_NEPAL.lngMax).optional(),
     isSacred: z.boolean().optional(),
     reviewNote: z.string().trim().max(500).optional(),
     // Editor can explicitly clear suspicion flags (required before XP on

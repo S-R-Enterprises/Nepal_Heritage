@@ -1575,6 +1575,15 @@ class AppLocalizationsNe extends AppLocalizations {
   String get syncRefresh => 'स्थिति ताजा गर्नुहोस्';
 
   @override
+  String get memories => 'सम्झनाहरू';
+
+  @override
+  String get memoriesEmpty => 'अझै सम्झना छैन। फोटो खिच्न तल स्वाइप गर्नुहोस्।';
+
+  @override
+  String get sendNow => 'अहिले पठाउनुहोस्';
+
+  @override
   String get categoryFood => 'भोजन';
 
   @override

@@ -1578,6 +1578,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncRefresh => 'Refresh status';
 
   @override
+  String get memories => 'Memories';
+
+  @override
+  String get memoriesEmpty => 'No memories yet. Swipe down and take a photo.';
+
+  @override
+  String get sendNow => 'Send now';
+
+  @override
   String get categoryFood => 'Food';
 
   @override

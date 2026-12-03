@@ -40,8 +40,11 @@ class GemSubmissions extends Table {
 @DataClassName('GemPhotoLocal')
 class GemPhotosLocal extends Table {
   TextColumn get id => text()();
-  TextColumn get localUuid =>
-      text().references(GemSubmissions, #localUuid, onDelete: KeyAction.cascade)();
+  TextColumn get localUuid => text().references(
+    GemSubmissions,
+    #localUuid,
+    onDelete: KeyAction.cascade,
+  )();
   IntColumn get position => integer()();
   TextColumn get relPath => text()();
   IntColumn get bytes => integer().withDefault(const Constant(0))();

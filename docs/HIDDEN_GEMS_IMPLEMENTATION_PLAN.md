@@ -1,9 +1,12 @@
 # Hidden Gems — Camera, GPS & Offline Sync Implementation Plan
 
-Source: `Hidden Gems Camera, GPS and Offline Sync Implementation Guide.docx` (19 Nov 2026).
+Source: `Hidden Gems Camera, GPS and Offline Sync Implementation Guide.docx` (19 Nov 2026), plus
+`Hidden Gems Camera, GPS and Offline Sync Implementation Guide (3).docx` for the Discover / Camera /
+Memories pager and scenarios 19–25.
 Target: this repository (`Nepal_Heritage`) — Flutter app at `lib/`, Express/Prisma API at `server/`.
 
-> Status: **camera-first flow implemented; static and unit verification complete** (29 Nov 2026).
+> Status: **camera-first flow and Discover / Camera / Memories pager implemented; static and unit
+> verification complete** (30 Nov 2026).
 > The guide's typing-based submit/details/pin screens were intentionally removed: the photographer
 > only captures, previews, then chooses Send / Save to phone / discard. Editors fill in the details.
 >
@@ -18,10 +21,11 @@ Target: this repository (`Nepal_Heritage`) — Flutter app at `lib/`, Express/Pr
 > rounding, editor edits with `moved_pin_far` and `sacred_or_private` flags and clearable flags,
 > review gating/audit trail, owner withdrawal of pending gems, account-deletion cleanup, local JPEG
 > cleanup after a terminal decision, one-time background-tip, location prompt only in onboarding or
-> via the camera help card, and Save-to-gallery independent of Send.
+> via the camera help card, Save-to-gallery independent of Send, and the guide (3) Discover / Camera /
+> Memories pager with a 3-column local-photo grid.
 >
-> Not yet done: the 18 on-device scenarios, the migration against a production DB copy, and the
-> Render/R2 credential setup. None of this work is committed yet.
+> Not yet done: all 25 on-device scenarios from guide (3), the migration against a production DB
+> copy, and the Render/R2 credential setup. None of this work is committed yet.
 
 ## 1. Goal
 
@@ -29,11 +33,13 @@ Replace the old "Submit a gem" form (name, description, manual lat/lng, gallery 
 guide's no-typing flow:
 
 1. Ask for location permission only in first-launch onboarding, or from the camera help card.
-2. Open camera → GPS accuracy chip → shutter enabled at ≤ 30 m (or after a 45 s weak-signal escape,
-   capped at the API's 100 m maximum). Camera boot calls `checkStatus()` only.
+2. Open camera → GPS runs silently (no accuracy chip or location readout) → shutter enabled at
+   ≤ 30 m (or after a 45 s weak-signal escape, capped at the API's 100 m maximum). Camera boot
+   calls `checkStatus()` only.
 3. Shutter writes a temporary EXIF-free JPEG to cache. It is **not** queued.
-4. Preview offers **Send to Hidden Gems**, **Save to phone** and discard. Send copies the shot into
-   app storage, queues it as `pending` and triggers sync; Save uses the gallery independently.
+4. Preview offers **Send to Hidden Gems**, **Save to phone** and discard, with no location readout.
+   Send copies the shot into app storage, queues it as `pending` and triggers sync silently; Save
+   uses the gallery independently.
 5. The worker uploads to private `gems/incoming/`, then cleans/resizes and publishes only the
    `ready` copy. Creation is idempotent via `(submitted_by, client_uuid)`.
 6. An editor fills in name/category/description, the sacred/private switch and the final pin.
@@ -52,6 +58,7 @@ sees photo, coordinates, accuracy and suspicion flags.
 |---|---|---|
 | Submit screen | `lib/features/gems/submit_gem_screen.dart`: name ≥3, description ≥20, manual lat/lng, gallery via `image_picker`, direct upload then `POST /gems` | Deleted; replaced by camera → preview → Send/Save/discard. Editors fill in details. |
 | My submissions | `lib/features/gems/gems_screen.dart` `_MyGemsTab` reads `GET /me/gems` (online only) | Read local Drift DB with status chips; merge server decision on sync |
+| Gems navigation (guide 3) | `GemsScreen` uses two tabs plus separate `/gems/capture` and `/gems/mine` routes | Replace with `GemsPager`: Discover → full-screen Camera → Memories grid; hide bottom tabs and stop camera/GPS off the camera page |
 | State | Riverpod 3, `go_router` 18 | Use existing stack; add providers, no new state package |
 | Network | `lib/core/network/api_client.dart`: Dio + Firebase ID token interceptor, `/api/v1` base | Add 2 min send timeout for signed PUT, raw Dio for PUT, keep auth interceptor |
 | Location | `geolocator` 14 already used in `gems_screen.dart`; permissions already in Android manifest | Add dedicated `LocationService` with accuracy gate, stale-fix rejection, mock flag |
@@ -96,6 +103,11 @@ sees photo, coordinates, accuracy and suspicion flags.
 12. **Local cleanup:** the app deletes queued JPEGs when sync reports `approved`/`rejected`; the status
     row stays so "My submissions" still shows the editor decision. A one-time tip explains background
     sync after the first successful Send.
+13. **Guide (3) pager:** the Gems tab is now Discover / Camera / Memories. The camera and GPS start
+    only while the camera page is active. Memories reads the same local queue, uses a 3-column grid,
+    and offers Save / Send now / Delete for local rows. Sent rows are never deleted locally; an
+    in-review row can still be withdrawn via the server endpoint. `/gems/mine` remains available for
+    the fuller list.
 
 ## 4. File-by-file implementation map
 
@@ -115,6 +127,8 @@ sees photo, coordinates, accuracy and suspicion flags.
 - `lib/features/gems/application/providers.dart` — Riverpod providers for all of the above.
 - `lib/features/gems/presentation/capture_screen.dart`, `capture_preview_screen.dart`,
   `location_onboarding_screen.dart`, `my_submissions_screen.dart`.
+- `lib/features/gems/presentation/discover_page.dart`, `gems_pager.dart`, `memories_screen.dart` —
+  guide (3) Discover / Camera / Memories pager, local-photo grid and full-screen memory viewer.
 - `lib/features/gems/presentation/widgets/accuracy_chip.dart`, `shutter_button.dart`, `sync_status_chip.dart`, `location_help_dialog.dart`.
 - `lib/core/background/background_sync.dart`, `lib/core/background/build_sync_for_background.dart` — Workmanager dispatcher + isolate-safe rebuild of Dio/DB/Firebase token source.
 
@@ -123,7 +137,9 @@ sees photo, coordinates, accuracy and suspicion flags.
 - `lib/main.dart` — `initBackgroundSync()` after Firebase init (guard when Firebase unavailable).
 - `lib/core/router/app_router.dart` — routes `/gems/capture`, `/gems/new` (alias), `/gems/preview`,
   `/gems/location-onboarding`, `/gems/mine`; removed `/gems/submit` and the old details/pin routes.
-- `lib/features/gems/gems_screen.dart` — route FAB to capture; `My submissions` tab uses local queue stream.
+- `lib/features/gems/gems_screen.dart` — thin route entry point that returns `GemsPager`.
+- `lib/features/shell/app_shell.dart` — watches `showBottomNavProvider` and hides the bottom tabs on
+  the camera and Memories pages.
 - `lib/l10n/app_en.arb`, `app_ne.arb` + regenerated `lib/l10n/generated/*` — new strings (accuracy states, sync chips, help dialog, privacy line).
 - `android/app/src/main/AndroidManifest.xml` — add `ACCESS_NETWORK_STATE`, Workmanager `WAKE_LOCK` if required; `minSdk >= 21` in `android/app/build.gradle.kts`.
 - `ios/Runner/Info.plist` — location/camera usage strings (next-app-open sync on iOS).
@@ -194,6 +210,7 @@ sees photo, coordinates, accuracy and suspicion flags.
 
 ## 8. Definition of done
 
-All 18 scenarios pass on a real Android device; migration verified on a restored copy of the production
-database; flagged gems render correctly in the editor queue; `flutter analyze`, `flutter test`,
-`npm test` and `npm run typecheck` are green; privacy/Data safety text updated before release.
+All 25 guide (3) scenarios pass on a real Android device; migration verified on a restored copy of the
+production database; flagged gems render correctly in the editor queue; `flutter analyze`, `flutter test`,
+`npm test` and `npm run typecheck` are green (last run: 30 Nov 2026); privacy/Data safety placeholders
+filled and text approved before release.

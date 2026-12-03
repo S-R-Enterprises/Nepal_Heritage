@@ -93,7 +93,8 @@ class AdminGem {
         .toList(),
     submittedBy: asString(json['submittedBy']),
     submitterEmail: asString(json['submitterEmail']),
-    flags: (json['flags'] as List?)
+    flags:
+        (json['flags'] as List?)
             ?.whereType<Object>()
             .map((flag) => flag.toString())
             .toList() ??
@@ -172,9 +173,7 @@ class AdminBooking {
       sites: asList(json['sites']).map((site) => site.toString()).toList(),
       ticketCount: asInt(json['ticketCount']),
       usedTickets: asInt(json['usedTickets']),
-      payments: asMapList(json['payments'])
-          .map(AdminPayment.fromJson)
-          .toList(),
+      payments: asMapList(json['payments']).map(AdminPayment.fromJson).toList(),
     );
   }
 }
@@ -418,7 +417,9 @@ final adminSummaryProvider = FutureProvider.autoDispose<AdminSummary>((
 final adminGemsProvider = FutureProvider.autoDispose
     .family<List<AdminGem>, AdminGemFilter>((ref, filter) async {
       final api = ref.watch(apiClientProvider);
-      final response = asMap(await api.get('/admin/gems', query: filter.toQuery()));
+      final response = asMap(
+        await api.get('/admin/gems', query: filter.toQuery()),
+      );
       return asMapList(response['data']).map(AdminGem.fromJson).toList();
     });
 
@@ -434,7 +435,9 @@ final adminBookingsProvider = FutureProvider.autoDispose
 final adminUsersProvider = FutureProvider.autoDispose
     .family<List<AdminUser>, AdminUserFilter>((ref, filter) async {
       final api = ref.watch(apiClientProvider);
-      final response = asMap(await api.get('/admin/users', query: filter.toQuery()));
+      final response = asMap(
+        await api.get('/admin/users', query: filter.toQuery()),
+      );
       return asMapList(response['data']).map(AdminUser.fromJson).toList();
     });
 
@@ -444,10 +447,7 @@ final adminHotelsProvider = FutureProvider.autoDispose
       final response = asMap(
         await api.get(
           '/admin/hotels',
-          query: {
-            'pageSize': 50,
-            if (unverifiedOnly) 'verified': false,
-          },
+          query: {'pageSize': 50, if (unverifiedOnly) 'verified': false},
         ),
       );
       return asMapList(response['data']).map(AdminHotel.fromJson).toList();
@@ -457,7 +457,9 @@ final adminEventsProvider = FutureProvider.autoDispose<List<AdminEvent>>((
   ref,
 ) async {
   final api = ref.watch(apiClientProvider);
-  final response = asMap(await api.get('/admin/events', query: {'pageSize': 50}));
+  final response = asMap(
+    await api.get('/admin/events', query: {'pageSize': 50}),
+  );
   return asMapList(response['data']).map(AdminEvent.fromJson).toList();
 });
 

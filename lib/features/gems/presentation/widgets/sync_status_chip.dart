@@ -4,11 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
 class SyncStatusChip extends StatelessWidget {
-  const SyncStatusChip({
-    super.key,
-    required this.status,
-    this.serverStatus,
-  });
+  const SyncStatusChip({super.key, required this.status, this.serverStatus});
 
   final String status;
   final String? serverStatus;
@@ -66,10 +62,8 @@ class SyncStatusChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: color,
-              fontSize: 10,
-            ),
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(color: color, fontSize: 10),
       ),
     );
   }

@@ -27,8 +27,13 @@ class ShutterButton extends StatelessWidget {
           height: 84,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: canTap ? AppColors.goldBright : AppColors.muted.withValues(alpha: 0.5),
-            border: Border.all(color: AppColors.white.withValues(alpha: 0.8), width: 4),
+            color: canTap
+                ? AppColors.goldBright
+                : AppColors.muted.withValues(alpha: 0.5),
+            border: Border.all(
+              color: AppColors.white.withValues(alpha: 0.8),
+              width: 4,
+            ),
           ),
           child: busy
               ? const Center(

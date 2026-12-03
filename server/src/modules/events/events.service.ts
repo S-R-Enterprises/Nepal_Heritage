@@ -5,6 +5,7 @@ import { localized } from '../../common/utils/i18n';
 import type { Pagination } from '../../common/utils/pagination';
 import { paginated } from '../../common/utils/pagination';
 import { prisma } from '../../db/prisma';
+import { heritageImageForEvent } from '../../common/data/heritage-images';
 import { notFound } from '../../common/errors/AppError';
 import type { eventListQuery } from './events.schemas';
 
@@ -48,6 +49,7 @@ export function mapEvent(
     endDate: Date;
     nepaliDateText: string;
     city: string;
+    coverUrl?: string | null;
     verifiedBy: string | null;
     verifiedAt: Date | null;
     days?: {
@@ -72,6 +74,7 @@ export function mapEvent(
     endDate: event.endDate,
     nepaliDateText: event.nepaliDateText,
     city: event.city,
+    coverUrl: event.coverUrl ?? heritageImageForEvent(event.name),
     verified: Boolean(event.verifiedBy && event.verifiedAt),
     verifiedBy: event.verifiedBy,
     verifiedAt: event.verifiedAt,

@@ -5,21 +5,24 @@ import 'package:geolocator/geolocator.dart';
 
 import 'package:nepal_heritage/features/gems/data/location_service.dart';
 
-Position fixAt(DateTime timestamp, double accuracy,
-        {double lat = 27.7172, bool isMocked = false}) =>
-    Position(
-      latitude: lat,
-      longitude: 85.3240,
-      timestamp: timestamp,
-      accuracy: accuracy,
-      altitude: 0,
-      altitudeAccuracy: 0,
-      heading: 0,
-      headingAccuracy: 0,
-      speed: 0,
-      speedAccuracy: 0,
-      isMocked: isMocked,
-    );
+Position fixAt(
+  DateTime timestamp,
+  double accuracy, {
+  double lat = 27.7172,
+  bool isMocked = false,
+}) => Position(
+  latitude: lat,
+  longitude: 85.3240,
+  timestamp: timestamp,
+  accuracy: accuracy,
+  altitude: 0,
+  altitudeAccuracy: 0,
+  heading: 0,
+  headingAccuracy: 0,
+  speed: 0,
+  speedAccuracy: 0,
+  isMocked: isMocked,
+);
 
 class FakeFacade implements GeolocatorFacade {
   bool serviceEnabled = true;
@@ -43,7 +46,8 @@ class FakeFacade implements GeolocatorFacade {
   }
 
   @override
-  Stream<Position> positionStream(LocationSettings settings) => positions.stream;
+  Stream<Position> positionStream(LocationSettings settings) =>
+      positions.stream;
 
   @override
   Future<bool> openAppSettings() async {
@@ -84,12 +88,14 @@ void main() {
     expect(service.snapshotForShutter(), isNotNull);
   });
 
-  test('accuracy between 15 m and 30 m enables the shutter but is not green',
-      () async {
-    await emit(fixAt(now, 22));
-    expect(service.isGoodEnough, isTrue);
-    expect(service.isGreen, isFalse);
-  });
+  test(
+    'accuracy between 15 m and 30 m enables the shutter but is not green',
+    () async {
+      await emit(fixAt(now, 22));
+      expect(service.isGoodEnough, isTrue);
+      expect(service.isGreen, isFalse);
+    },
+  );
 
   test('accuracy worse than 30 m does not enable the shutter', () async {
     await emit(fixAt(now, 41));
@@ -113,12 +119,14 @@ void main() {
     expect(service.current!.lat, 27.2);
   });
 
-  test('rejects a shutter snapshot when the best fix is over 20 s old',
-      () async {
-    await emit(fixAt(now, 8));
-    now = now.add(const Duration(seconds: 21));
-    expect(service.snapshotForShutter(), isNull);
-  });
+  test(
+    'rejects a shutter snapshot when the best fix is over 20 s old',
+    () async {
+      await emit(fixAt(now, 8));
+      now = now.add(const Duration(seconds: 21));
+      expect(service.snapshotForShutter(), isNull);
+    },
+  );
 
   test('carries the mocked flag through to the captured fix', () async {
     await emit(fixAt(now, 8, isMocked: true));

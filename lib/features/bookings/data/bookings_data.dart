@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/providers/cacheable_future.dart';
 import '../../../core/storage/app_preferences.dart';
 import '../../../core/utils/json_utils.dart';
 
@@ -681,27 +682,27 @@ final bookingsLocalStoreProvider = Provider<BookingsLocalStore>(
   (ref) => BookingsLocalStore(ref.watch(sharedPreferencesProvider)),
 );
 
-final myBookingsProvider = FutureProvider.autoDispose<BookingsSnapshot>((
-  ref,
-) async {
-  final repository = ref.watch(bookingsRepositoryProvider);
-  final store = ref.watch(bookingsLocalStoreProvider);
-  try {
-    final page = await repository.listMine();
-    await store.saveBookings(page.bookings);
-    return BookingsSnapshot(bookings: page.bookings);
-  } catch (error) {
-    if (_isOfflineError(error)) {
-      final cached = store.readBookings();
-      if (cached != null) {
-        return BookingsSnapshot(
-          bookings: cached.bookings,
-          cachedAt: cached.savedAt,
-        );
+final myBookingsProvider = FutureProvider.autoDispose<BookingsSnapshot>((ref) {
+  return cacheOnSuccess(ref, () async {
+    final repository = ref.watch(bookingsRepositoryProvider);
+    final store = ref.watch(bookingsLocalStoreProvider);
+    try {
+      final page = await repository.listMine();
+      await store.saveBookings(page.bookings);
+      return BookingsSnapshot(bookings: page.bookings);
+    } catch (error) {
+      if (_isOfflineError(error)) {
+        final cached = store.readBookings();
+        if (cached != null) {
+          return BookingsSnapshot(
+            bookings: cached.bookings,
+            cachedAt: cached.savedAt,
+          );
+        }
       }
+      rethrow;
     }
-    rethrow;
-  }
+  });
 });
 
 final bookingProvider = FutureProvider.autoDispose.family<Booking, int>((

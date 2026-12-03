@@ -36,8 +36,8 @@ class QueueRepository implements SyncQueue {
     this.db, {
     Random? random,
     Future<Directory> Function()? storageDirectory,
-  })  : _random = random ?? Random(),
-        _storageDirectory = storageDirectory ?? gemStorageDirectory;
+  }) : _random = random ?? Random(),
+       _storageDirectory = storageDirectory ?? gemStorageDirectory;
 
   final AppDatabase db;
   final Random _random;
@@ -51,7 +51,8 @@ class QueueRepository implements SyncQueue {
     final step = attempts < 0 ? 0 : attempts;
     final minutes = step >= 6 ? 360 : pow(2, step).toInt();
     final fraction = (random?.nextDouble() ?? 0) * 0.2;
-    final micros = (Duration(minutes: minutes).inMicroseconds * (1 + fraction)).round();
+    final micros = (Duration(minutes: minutes).inMicroseconds * (1 + fraction))
+        .round();
     return Duration(microseconds: micros);
   }
 
@@ -65,7 +66,9 @@ class QueueRepository implements SyncQueue {
     int photoBytes = 0,
   }) async {
     await db.transaction(() async {
-      await db.into(db.gemSubmissions).insert(
+      await db
+          .into(db.gemSubmissions)
+          .insert(
             GemSubmissionsCompanion.insert(
               localUuid: localUuid,
               ownerUid: ownerUid,
@@ -76,7 +79,9 @@ class QueueRepository implements SyncQueue {
               isMocked: Value(fix.isMocked),
             ),
           );
-      await db.into(db.gemPhotosLocal).insert(
+      await db
+          .into(db.gemPhotosLocal)
+          .insert(
             GemPhotosLocalCompanion.insert(
               id: '$localUuid-1',
               localUuid: localUuid,
@@ -98,7 +103,9 @@ class QueueRepository implements SyncQueue {
     if (position < 2 || position > 3) {
       throw ArgumentError.value(position, 'position', 'Must be 2 or 3');
     }
-    await db.into(db.gemPhotosLocal).insert(
+    await db
+        .into(db.gemPhotosLocal)
+        .insert(
           GemPhotosLocalCompanion.insert(
             id: '$localUuid-$position',
             localUuid: localUuid,
@@ -111,9 +118,9 @@ class QueueRepository implements SyncQueue {
 
   /// Moves a sent draft into the sync queue without adding user-typed data.
   Future<void> markPending(String localUuid) {
-    return (db.update(db.gemSubmissions)
-          ..where((t) => t.localUuid.equals(localUuid)))
-        .write(
+    return (db.update(
+      db.gemSubmissions,
+    )..where((t) => t.localUuid.equals(localUuid))).write(
       GemSubmissionsCompanion(
         status: const Value('pending'),
         serverStatus: const Value(null),
@@ -134,9 +141,9 @@ class QueueRepository implements SyncQueue {
     double? adjLat,
     double? adjLng,
   }) {
-    return (db.update(db.gemSubmissions)
-          ..where((t) => t.localUuid.equals(localUuid)))
-        .write(
+    return (db.update(
+      db.gemSubmissions,
+    )..where((t) => t.localUuid.equals(localUuid))).write(
       GemSubmissionsCompanion(
         name: Value(name),
         category: Value(category),
@@ -144,9 +151,9 @@ class QueueRepository implements SyncQueue {
         isSacred: Value(isSacred),
         adjLat: Value(adjLat),
         adjLng: Value(adjLng),
-        source: Value(adjLat != null && adjLng != null
-            ? 'camera_adjusted'
-            : 'camera'),
+        source: Value(
+          adjLat != null && adjLng != null ? 'camera_adjusted' : 'camera',
+        ),
         status: const Value('pending'),
         serverStatus: const Value(null),
         attempts: const Value(0),
@@ -165,35 +172,39 @@ class QueueRepository implements SyncQueue {
   }) async {
     return db.transaction(() async {
       final stale = DateTime.now().subtract(const Duration(minutes: 10));
-      await (db.update(db.gemSubmissions)
-            ..where((t) =>
+      await (db.update(db.gemSubmissions)..where(
+            (t) =>
                 t.ownerUid.equals(ownerUid) &
                 t.status.equals('uploading') &
-                t.updatedAt.isSmallerThanValue(stale)))
+                t.updatedAt.isSmallerThanValue(stale),
+          ))
           .write(
-        const GemSubmissionsCompanion(
-          status: Value('pending'),
-          lastError: Value('Upload interrupted, retrying'),
-        ),
-      );
+            const GemSubmissionsCompanion(
+              status: Value('pending'),
+              lastError: Value('Upload interrupted, retrying'),
+            ),
+          );
 
       final now = DateTime.now();
-      final due = await (db.select(db.gemSubmissions)
-            ..where((t) =>
-                t.ownerUid.equals(ownerUid) &
-                t.status.isIn(['pending', 'failed']) &
-                (t.nextRetryAt.isNull() |
-                    t.nextRetryAt.isSmallerOrEqualValue(now)) &
-                t.attempts.isSmallerThanValue(maxAttempts))
-            ..orderBy([(t) => OrderingTerm.asc(t.capturedAt)])
-            ..limit(limit))
-          .get();
+      final due =
+          await (db.select(db.gemSubmissions)
+                ..where(
+                  (t) =>
+                      t.ownerUid.equals(ownerUid) &
+                      t.status.isIn(['pending', 'failed']) &
+                      (t.nextRetryAt.isNull() |
+                          t.nextRetryAt.isSmallerOrEqualValue(now)) &
+                      t.attempts.isSmallerThanValue(maxAttempts),
+                )
+                ..orderBy([(t) => OrderingTerm.asc(t.capturedAt)])
+                ..limit(limit))
+              .get();
 
       final ids = due.map((row) => row.localUuid).toList();
       for (final submission in due) {
-        await (db.update(db.gemSubmissions)
-              ..where((t) => t.localUuid.equals(submission.localUuid)))
-            .write(
+        await (db.update(
+          db.gemSubmissions,
+        )..where((t) => t.localUuid.equals(submission.localUuid))).write(
           GemSubmissionsCompanion(
             status: const Value('uploading'),
             updatedAt: Value(DateTime.now()),
@@ -218,13 +229,15 @@ class QueueRepository implements SyncQueue {
 
   @override
   Future<void> setUploadedKey(String photoId, String key) =>
-      (db.update(db.gemPhotosLocal)..where((t) => t.id.equals(photoId)))
-          .write(GemPhotosLocalCompanion(uploadedKey: Value(key)));
+      (db.update(db.gemPhotosLocal)..where((t) => t.id.equals(photoId))).write(
+        GemPhotosLocalCompanion(uploadedKey: Value(key)),
+      );
 
   @override
   Future<void> markSent(String localUuid, String serverId) =>
-      (db.update(db.gemSubmissions)..where((t) => t.localUuid.equals(localUuid)))
-          .write(
+      (db.update(
+        db.gemSubmissions,
+      )..where((t) => t.localUuid.equals(localUuid))).write(
         GemSubmissionsCompanion(
           status: const Value('sent'),
           serverStatus: const Value('in_review'),
@@ -240,9 +253,9 @@ class QueueRepository implements SyncQueue {
     final next = DateTime.now().add(
       retryDelayForAttempt(submission.attempts, random: _random),
     );
-    return (db.update(db.gemSubmissions)
-          ..where((t) => t.localUuid.equals(submission.localUuid)))
-        .write(
+    return (db.update(
+      db.gemSubmissions,
+    )..where((t) => t.localUuid.equals(submission.localUuid))).write(
       GemSubmissionsCompanion(
         status: const Value('failed'),
         attempts: Value(submission.attempts + 1),
@@ -255,8 +268,9 @@ class QueueRepository implements SyncQueue {
 
   @override
   Future<void> markRejected(String localUuid, String message) =>
-      (db.update(db.gemSubmissions)..where((t) => t.localUuid.equals(localUuid)))
-          .write(
+      (db.update(
+        db.gemSubmissions,
+      )..where((t) => t.localUuid.equals(localUuid))).write(
         GemSubmissionsCompanion(
           status: const Value('rejected_local'),
           lastError: Value(message),
@@ -267,8 +281,9 @@ class QueueRepository implements SyncQueue {
 
   /// Clears a failure so the user can immediately try again.
   Future<void> resetForRetry(String localUuid) =>
-      (db.update(db.gemSubmissions)..where((t) => t.localUuid.equals(localUuid)))
-          .write(
+      (db.update(
+        db.gemSubmissions,
+      )..where((t) => t.localUuid.equals(localUuid))).write(
         GemSubmissionsCompanion(
           status: const Value('pending'),
           attempts: const Value(0),
@@ -298,9 +313,9 @@ class QueueRepository implements SyncQueue {
   /// never uploaded. Photo metadata is cascaded by the foreign key.
   Future<void> deleteSubmission(String localUuid) async {
     await deleteLocalPhotos(localUuid);
-    await (db.delete(db.gemSubmissions)
-          ..where((t) => t.localUuid.equals(localUuid)))
-        .go();
+    await (db.delete(
+      db.gemSubmissions,
+    )..where((t) => t.localUuid.equals(localUuid))).go();
   }
 
   @override
@@ -311,9 +326,9 @@ class QueueRepository implements SyncQueue {
       final serverStatus = item['status']?.toString();
       if (serverStatus == null || serverStatus.isEmpty) continue;
       final mappedStatus = mapServerStatus(serverStatus);
-      await (db.update(db.gemSubmissions)
-            ..where((t) => t.localUuid.equals(localUuid)))
-          .write(
+      await (db.update(
+        db.gemSubmissions,
+      )..where((t) => t.localUuid.equals(localUuid))).write(
         GemSubmissionsCompanion(
           serverStatus: Value(mappedStatus),
           serverNote: Value(item['reviewNote']?.toString()),
@@ -328,10 +343,10 @@ class QueueRepository implements SyncQueue {
   }
 
   static String mapServerStatus(String status) => switch (status) {
-        'published' || 'approved' => 'published',
-        'rejected' || 'needs_changes' || 'removed' => 'not_accepted',
-        _ => 'in_review',
-      };
+    'published' || 'approved' => 'published',
+    'rejected' || 'needs_changes' || 'removed' => 'not_accepted',
+    _ => 'in_review',
+  };
 
   Stream<List<GemSubmission>> watchAll(String ownerUid) =>
       (db.select(db.gemSubmissions)
@@ -339,7 +354,7 @@ class QueueRepository implements SyncQueue {
             ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
           .watch();
 
-  Future<GemSubmission?> find(String localUuid) =>
-      (db.select(db.gemSubmissions)..where((t) => t.localUuid.equals(localUuid)))
-          .getSingleOrNull();
+  Future<GemSubmission?> find(String localUuid) => (db.select(
+    db.gemSubmissions,
+  )..where((t) => t.localUuid.equals(localUuid))).getSingleOrNull();
 }

@@ -16,6 +16,7 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
     "admin:promote": "tsx src/scripts/promoteAdmin.ts",
+    "images:apply": "tsx src/scripts/applyHeritageImages.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
