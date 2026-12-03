@@ -1164,6 +1164,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminGemsSubtitle => 'Review visitor submissions';
 
   @override
+  String get adminSites => 'Heritage places';
+
+  @override
+  String get adminSitesSubtitle => 'Upload photos for each place';
+
+  @override
+  String get adminSiteSearchHint => 'Search places...';
+
+  @override
+  String get adminSiteNoSites => 'No heritage places found.';
+
+  @override
+  String get adminSiteAddPhoto => 'Add photo';
+
+  @override
+  String get adminSitePhotos => 'Photos';
+
+  @override
+  String get adminSiteNoPhotos => 'No photos yet.';
+
+  @override
+  String get adminSitePhotoAdded => 'Photo uploaded.';
+
+  @override
+  String get adminSitePhotoRemoved => 'Photo removed.';
+
+  @override
   String get adminGemQueueEmpty => 'No gems in this queue.';
 
   @override
@@ -1549,6 +1576,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncRefresh => 'Refresh status';
+
+  @override
+  String get memories => 'Memories';
+
+  @override
+  String get memoriesEmpty => 'No memories yet. Swipe down and take a photo.';
+
+  @override
+  String get sendNow => 'Send now';
 
   @override
   String get categoryFood => 'Food';

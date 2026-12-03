@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
+import 'features/bootstrap/dashboard_prefetch.dart';
 import 'features/gems/application/providers.dart';
 import 'core/storage/app_preferences.dart';
 import 'core/theme/app_theme.dart';
@@ -12,6 +13,8 @@ class NepalHeritageApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Warm the tab providers during startup, before the splash hands off.
+    ref.watch(dashboardPrefetchProvider);
     final router = ref.watch(routerProvider);
     final locale = ref.watch(localeControllerProvider);
     // Keep the connectivity / app-resume / login sync triggers alive for the
@@ -21,7 +24,7 @@ class NepalHeritageApp extends ConsumerWidget {
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: buildAppTheme(),
       routerConfig: router,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,

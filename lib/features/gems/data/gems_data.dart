@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/heritage_images.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/convex_upload_client.dart';
+import '../../../core/providers/cacheable_future.dart';
 import '../../../core/utils/json_utils.dart';
 
 class GemPhoto {
@@ -42,7 +45,9 @@ class HiddenGem {
   final String submittedBy;
   final double? distanceKm;
 
-  String? get coverUrl => photos.isEmpty ? null : photos.first.url;
+  String? get coverUrl => photos.isNotEmpty
+      ? photos.first.url
+      : HeritageImages.forGemCategory(category);
 
   factory HiddenGem.fromJson(Map<String, dynamic> json) => HiddenGem(
     id: asInt(json['id']),
@@ -68,12 +73,12 @@ class GemFilter {
   final double? lng;
 
   Map<String, dynamic> toQuery() => {
-        'pageSize': 50,
-        'radiusKm': 25,
-        if (category != null) 'category': category,
-        if (lat != null && lng != null) 'lat': lat,
-        if (lat != null && lng != null) 'lng': lng,
-      };
+    'pageSize': 50,
+    'radiusKm': 25,
+    if (category != null) 'category': category,
+    if (lat != null && lng != null) 'lat': lat,
+    if (lat != null && lng != null) 'lng': lng,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -86,15 +91,14 @@ class GemFilter {
   int get hashCode => Object.hash(category, lat, lng);
 }
 
-final gemsProvider =
-    FutureProvider.autoDispose.family<List<HiddenGem>, GemFilter>((
-  ref,
-  filter,
-) async {
-  final api = ref.watch(apiClientProvider);
-  final response = asMap(await api.get('/gems', query: filter.toQuery()));
-  return asMapList(response['data']).map(HiddenGem.fromJson).toList();
-});
+final gemsProvider = FutureProvider.autoDispose
+    .family<List<HiddenGem>, GemFilter>((ref, filter) {
+      return cacheOnSuccess(ref, () async {
+        final api = ref.watch(apiClientProvider);
+        final response = asMap(await api.get('/gems', query: filter.toQuery()));
+        return asMapList(response['data']).map(HiddenGem.fromJson).toList();
+      });
+    });
 
 final gemDetailProvider = FutureProvider.autoDispose.family<HiddenGem, int>((
   ref,
@@ -105,16 +109,19 @@ final gemDetailProvider = FutureProvider.autoDispose.family<HiddenGem, int>((
   return HiddenGem.fromJson(asMap(asMap(response)['data']));
 });
 
-final myGemsProvider = FutureProvider.autoDispose<List<HiddenGem>>((ref) async {
-  final api = ref.watch(apiClientProvider);
-  final response = await api.get('/me/gems');
-  return asMapList(asMap(response)['data']).map(HiddenGem.fromJson).toList();
+final myGemsProvider = FutureProvider.autoDispose<List<HiddenGem>>((ref) {
+  return cacheOnSuccess(ref, () async {
+    final api = ref.watch(apiClientProvider);
+    final response = await api.get('/me/gems');
+    return asMapList(asMap(response)['data']).map(HiddenGem.fromJson).toList();
+  });
 });
 
 class GemsRepository {
-  GemsRepository(this._api);
+  GemsRepository(this._api, this._uploads);
 
   final ApiClient _api;
+  final ConvexUploadClient _uploads;
 
   Future<HiddenGem> submit({
     required String name,
@@ -138,35 +145,25 @@ class GemsRepository {
     return HiddenGem.fromJson(asMap(asMap(response)['data']));
   }
 
+  /// Uploads the photo to Convex and returns the public HTTPS URL that the API
+  /// stores in gem_photos.url. The file name is no longer needed because Convex
+  /// assigns its own storage id.
   Future<String> uploadImage({
     required List<int> bytes,
     required String fileName,
     required String contentType,
   }) async {
-    final response = asMap(
-      await _api.post(
-        '/uploads',
-        body: {
-          'fileName': fileName,
-          'contentType': contentType,
-          'sizeBytes': bytes.length,
-        },
-      ),
+    final result = await _uploads.uploadImage(
+      bytes: bytes,
+      contentType: contentType,
     );
-    final upload = asMap(response['data']);
-    await _api.uploadBytes(
-      asString(upload['uploadUrl']),
-      bytes,
-      asString(
-        upload['headers'] is Map
-            ? asMap(upload['headers'])['Content-Type']
-            : contentType,
-      ),
-    );
-    return asString(upload['publicUrl']);
+    return result.url;
   }
 }
 
 final gemsRepositoryProvider = Provider<GemsRepository>(
-  (ref) => GemsRepository(ref.watch(apiClientProvider)),
+  (ref) => GemsRepository(
+    ref.watch(apiClientProvider),
+    ref.watch(convexUploadClientProvider),
+  ),
 );

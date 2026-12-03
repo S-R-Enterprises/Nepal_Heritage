@@ -73,9 +73,7 @@ class OperatorScansScreen extends ConsumerWidget {
                           Text(
                             scan.scannedByName == null
                                 ? formatDate(scan.usedAt, locale)
-                                : l10n.operatorScannedBy(
-                                    scan.scannedByName!,
-                                  ),
+                                : l10n.operatorScannedBy(scan.scannedByName!),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],

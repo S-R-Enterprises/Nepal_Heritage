@@ -34,9 +34,8 @@ class _AdminHotelsScreenState extends ConsumerState<AdminHotelsScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
     }
   }
 
@@ -188,7 +187,10 @@ class _HotelCard extends StatelessWidget {
             ),
             if (hotel.contact != null && hotel.contact!.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(hotel.contact!, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                hotel.contact!,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
             const SizedBox(height: 10),
             OutlinedButton.icon(

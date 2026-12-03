@@ -262,6 +262,7 @@ model Route {
   difficulty    Difficulty
   durationDays  Int        @map("duration_days")
   description   String     @db.Text
+  coverUrl      String?    @map("cover_url") @db.VarChar(500)
   nearestSiteId BigInt?    @map("nearest_site_id")
   active        Boolean    @default(true)
   createdAt     DateTime   @default(now()) @map("created_at")
@@ -282,6 +283,7 @@ model Event {
   endDate        DateTime  @map("end_date") @db.Date
   nepaliDateText String    @map("nepali_date_text") @db.VarChar(80)
   city           String    @db.VarChar(80)
+  coverUrl       String?   @map("cover_url") @db.VarChar(500)
   verifiedBy     String?   @map("verified_by") @db.VarChar(120)
   verifiedAt     DateTime? @map("verified_at") @db.Date
   active         Boolean   @default(true)

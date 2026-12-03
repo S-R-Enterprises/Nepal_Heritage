@@ -18,18 +18,18 @@ class AccuracyChip extends StatelessWidget {
     final color = accuracy == null
         ? AppColors.muted
         : accuracy <= LocationService.greenM
-            ? AppColors.success
-            : accuracy <= LocationService.goodEnoughM
-                ? AppColors.goldDeep
-                : AppColors.danger;
+        ? AppColors.success
+        : accuracy <= LocationService.goodEnoughM
+        ? AppColors.goldDeep
+        : AppColors.danger;
 
     final label = accuracy == null
         ? l10n.gpsLocating
         : accuracy <= LocationService.greenM
-            ? l10n.gpsGood(accuracy.toStringAsFixed(0))
-            : accuracy <= LocationService.goodEnoughM
-                ? l10n.gpsAccuracy(accuracy.toStringAsFixed(0))
-                : l10n.gpsWeak(accuracy.toStringAsFixed(0));
+        ? l10n.gpsGood(accuracy.toStringAsFixed(0))
+        : accuracy <= LocationService.goodEnoughM
+        ? l10n.gpsAccuracy(accuracy.toStringAsFixed(0))
+        : l10n.gpsWeak(accuracy.toStringAsFixed(0));
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
@@ -45,20 +45,24 @@ class AccuracyChip extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: color, fontWeight: FontWeight.w700),
           ),
           if (fix?.isMocked ?? false) ...[
             const SizedBox(width: 8),
-            const Icon(Icons.warning_amber_rounded,
-                size: 16, color: AppColors.goldDeep),
+            const Icon(
+              Icons.warning_amber_rounded,
+              size: 16,
+              color: AppColors.goldDeep,
+            ),
           ],
           if (weakOverride) ...[
             const SizedBox(width: 8),
-            const Icon(Icons.verified_user_outlined,
-                size: 16, color: AppColors.goldDeep),
+            const Icon(
+              Icons.verified_user_outlined,
+              size: 16,
+              color: AppColors.goldDeep,
+            ),
           ],
         ],
       ),

@@ -41,7 +41,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final facade = _PermissionOnlyFacade();
     final service = LocationService(facade: facade);
-    final onboarding = LocationOnboarding(await SharedPreferences.getInstance());
+    final onboarding = LocationOnboarding(
+      await SharedPreferences.getInstance(),
+    );
 
     expect(onboarding.alreadyAsked, isFalse);
     expect(await onboarding.askOnce(service), LocationStatus.denied);
@@ -59,20 +61,26 @@ void main() {
     final facade = _PermissionOnlyFacade()
       ..permission = LocationPermission.whileInUse;
     final service = LocationService(facade: facade);
-    final onboarding = LocationOnboarding(await SharedPreferences.getInstance());
+    final onboarding = LocationOnboarding(
+      await SharedPreferences.getInstance(),
+    );
 
     expect(await onboarding.askOnce(service), LocationStatus.ready);
     expect(facade.requests, 0);
     service.dispose();
   });
 
-  test('Maybe later still hides the first-launch screen for this install',
-      () async {
-    SharedPreferences.setMockInitialValues({});
-    final onboarding = LocationOnboarding(await SharedPreferences.getInstance());
+  test(
+    'Maybe later still hides the first-launch screen for this install',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final onboarding = LocationOnboarding(
+        await SharedPreferences.getInstance(),
+      );
 
-    expect(onboarding.alreadyAsked, isFalse);
-    await onboarding.skip();
-    expect(onboarding.alreadyAsked, isTrue);
-  });
+      expect(onboarding.alreadyAsked, isFalse);
+      await onboarding.skip();
+      expect(onboarding.alreadyAsked, isTrue);
+    },
+  );
 }

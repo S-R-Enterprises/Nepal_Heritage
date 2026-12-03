@@ -11,9 +11,9 @@
  *
  * What it creates
  * - Levels and badges (reference data, same values as schema.sql)
- * - 7 Kathmandu Valley heritage sites with photos, ticket types and sample hotels
- * - 6 trekking routes
- * - Indra Jatra 2026 and Dashain 2026 with day-by-day schedules
+ * - 7 Kathmandu Valley heritage sites with curated photos, ticket types and sample hotels
+ * - 6 trekking routes with curated cover photos
+ * - Indra Jatra 2026 and Dashain 2026 with day-by-day schedules and cover photos
  * - 10 test users (admin, 2 operators, travelers, contributors, leaderboard users)
  * - 5 hidden gems in different review states
  * - Demo activity: paid bookings, scanned tickets, visits, XP, badges, plus a few tickets still valid
@@ -24,7 +24,9 @@
  * - Festival dates come from public calendars and news reports (checked November 2026). Calendars
  *   disagree on small details, so events are seeded with verified_by empty. A local editor should
  *   confirm them before you publish.
- * - Hotel names, gems and photo URLs are made-up samples (marked "[Sample]" or on example.com).
+ * - Hotel names and gems are made-up samples (marked "[Sample]"). Site, festival and
+ *   trek photos come from the curated Wikimedia Commons catalog in
+ *   src/common/data/heritage-images.ts. See docs/image-credits.md.
  * - Test users have fake Firebase UIDs. To sign in as one, create a Firebase user with the same email
  *   and pass its real UID when seeding, for example:
  *     SEED_FIREBASE_UIDS='{"admin@example.com":"realFirebaseUid1","traveler.np@example.com":"realFirebaseUid2"}'
@@ -38,6 +40,11 @@
 
 import { createHash } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
+import {
+  heritageImageForEvent,
+  heritageImageForSite,
+  heritageImageForTrek,
+} from '../src/common/data/heritage-images';
 
 const prisma = new PrismaClient();
 
@@ -47,8 +54,8 @@ const prisma = new PrismaClient();
 
 const DEMO_ACTIVITY = process.env.SEED_DEMO_ACTIVITY !== 'false';
 const EVENTS_FROM_TODAY = process.env.SEED_EVENTS_FROM_TODAY === 'true';
-// Seed photo URLs are intentionally placeholders. Keep them off by default so a real
-// deployment never ships broken or sample image URLs; add real photos through the admin area.
+// Sites now use the curated Convex photos above. This flag only adds the old
+// example.com placeholders as extra photos for content without a curated image.
 const SAMPLE_PHOTOS = process.env.SEED_SAMPLE_PHOTOS === 'true';
 const UID_OVERRIDES: Record<string, string> = process.env.SEED_FIREBASE_UIDS
   ? JSON.parse(process.env.SEED_FIREBASE_UIDS)
@@ -642,6 +649,7 @@ async function main() {
   const sites: Record<string, Awaited<ReturnType<typeof createSite>>> = {};
   async function createSite(s: SiteSeed) {
     const categories: Category[] = ['nepali', 'saarc', 'foreign'];
+    const curatedPhoto = heritageImageForSite(s.name);
     return prisma.site.create({
       data: {
         name: s.name,
@@ -652,14 +660,16 @@ async function main() {
         address: s.address,
         heritageType: s.heritageType,
         unescoListed: true,
-        photos: SAMPLE_PHOTOS
-          ? {
-              create: [
-                { url: `https://example.com/seed/${s.key}-1.jpg`, sortOrder: 0 },
-                { url: `https://example.com/seed/${s.key}-2.jpg`, sortOrder: 1 },
-              ],
-            }
-          : undefined,
+        photos: curatedPhoto
+          ? { create: [{ url: curatedPhoto, sortOrder: 0 }] }
+          : SAMPLE_PHOTOS
+            ? {
+                create: [
+                  { url: `https://example.com/seed/${s.key}-1.jpg`, sortOrder: 0 },
+                  { url: `https://example.com/seed/${s.key}-2.jpg`, sortOrder: 1 },
+                ],
+              }
+            : undefined,
         ticketTypes: {
           create: [
             ...categories.map((category) => ({
@@ -703,6 +713,7 @@ async function main() {
         difficulty: r.difficulty,
         durationDays: r.durationDays,
         description: r.description,
+        coverUrl: heritageImageForTrek(r.name),
         nearestSiteId: r.nearestSiteKey ? sites[r.nearestSiteKey].id : null,
       },
     });
@@ -729,6 +740,7 @@ async function main() {
           ? `${e.nepaliDateText} (sample dates shifted)`
           : e.nepaliDateText,
         city: e.city,
+        coverUrl: heritageImageForEvent(e.name),
         verifiedBy: null,
         verifiedAt: null,
         days: {

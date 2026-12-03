@@ -40,7 +40,9 @@ class _AdminGemsScreenState extends ConsumerState<AdminGemsScreen> {
     if (result == null) return;
 
     try {
-      await ref.read(adminRepositoryProvider).reviewGem(
+      await ref
+          .read(adminRepositoryProvider)
+          .reviewGem(
             gem.id,
             decision: decision,
             reviewNote: result.note,
@@ -381,13 +383,21 @@ class _ReviewDialog extends StatefulWidget {
 }
 
 class _ReviewDialogState extends State<_ReviewDialog> {
-  static const _categories = ['viewpoint', 'temple', 'eatery', 'trail', 'other'];
+  static const _categories = [
+    'viewpoint',
+    'temple',
+    'eatery',
+    'trail',
+    'other',
+  ];
 
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _name =
-      TextEditingController(text: widget.gem.name);
-  late final TextEditingController _description =
-      TextEditingController(text: widget.gem.description);
+  late final TextEditingController _name = TextEditingController(
+    text: widget.gem.name,
+  );
+  late final TextEditingController _description = TextEditingController(
+    text: widget.gem.description,
+  );
   late latlong.LatLng _pin = latlong.LatLng(
     widget.gem.latitude ?? 27.7172,
     widget.gem.longitude ?? 85.3240,
@@ -438,7 +448,8 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                 TextFormField(
                   controller: _name,
                   decoration: InputDecoration(labelText: l10n.editorPlaceName),
-                  validator: (value) => _requireDetails && (value ?? '').trim().isEmpty
+                  validator: (value) =>
+                      _requireDetails && (value ?? '').trim().isEmpty
                       ? l10n.editorDetailsRequired
                       : null,
                 ),
@@ -459,7 +470,9 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                   controller: _description,
                   minLines: 2,
                   maxLines: 4,
-                  decoration: InputDecoration(labelText: l10n.editorDescription),
+                  decoration: InputDecoration(
+                    labelText: l10n.editorDescription,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(l10n.adjustPinHint, style: theme.textTheme.bodySmall),
@@ -550,8 +563,8 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                   ),
                   validator: (value) =>
                       _requireNote && (value ?? '').trim().length < 3
-                          ? l10n.adminGemReviewNoteRequired
-                          : null,
+                      ? l10n.adminGemReviewNoteRequired
+                      : null,
                 ),
               ],
             ),

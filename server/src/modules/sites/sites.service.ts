@@ -4,6 +4,7 @@ import { localized } from '../../common/utils/i18n';
 import type { Pagination } from '../../common/utils/pagination';
 import { paginated } from '../../common/utils/pagination';
 import { prisma } from '../../db/prisma';
+import { heritageImageForSite } from '../../common/data/heritage-images';
 import { notFound } from '../../common/errors/AppError';
 import type { z } from 'zod';
 import type { siteListQuery } from './sites.schemas';
@@ -41,7 +42,7 @@ function summary(
     address: site.address,
     heritageType: site.heritageType,
     unescoListed: site.unescoListed,
-    photoUrl: site.photos[0]?.url ?? null,
+    photoUrl: site.photos[0]?.url ?? heritageImageForSite(site.name),
     priceFromNpr: prices.length ? Math.min(...prices) : null,
   };
 }

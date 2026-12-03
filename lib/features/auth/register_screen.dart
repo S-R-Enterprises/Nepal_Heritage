@@ -271,10 +271,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       const Expanded(child: Divider()),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          l10n.or,
-                          style: theme.textTheme.bodySmall,
-                        ),
+                        child: Text(l10n.or, style: theme.textTheme.bodySmall),
                       ),
                       const Expanded(child: Divider()),
                     ],

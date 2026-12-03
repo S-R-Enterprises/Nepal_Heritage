@@ -48,14 +48,13 @@ class DeviceGeolocatorFacade implements GeolocatorFacade {
 /// Listens for positions while the camera screen is open and keeps the best
 /// fix seen in the last ten seconds.
 class LocationService {
-  LocationService({
-    GeolocatorFacade? facade,
-    DateTime Function()? now,
-  })  : _facade = facade ?? DeviceGeolocatorFacade(),
-        _now = now ?? DateTime.now;
+  LocationService({GeolocatorFacade? facade, DateTime Function()? now})
+    : _facade = facade ?? DeviceGeolocatorFacade(),
+      _now = now ?? DateTime.now;
 
   static const double goodEnoughM = 30.0;
   static const double greenM = 15.0;
+
   /// The API rejects weaker fixes, so the shutter must never send them.
   static const double maxAcceptedAccuracyM = 100.0;
   static const Duration maxFixAge = Duration(seconds: 20);
@@ -124,7 +123,9 @@ class LocationService {
       accuracy: LocationAccuracy.best,
       distanceFilter: 0,
     );
-    _sub = _facade.positionStream(settings).listen(
+    _sub = _facade
+        .positionStream(settings)
+        .listen(
           (position) => _accept(position),
           onError: (Object _, StackTrace _) {
             // The stream stays alive; the UI keeps showing "Locating".
@@ -151,7 +152,8 @@ class LocationService {
     return _toFix(position);
   }
 
-  Future<bool> openSettings(LocationStatus status) => status == LocationStatus.serviceOff
+  Future<bool> openSettings(LocationStatus status) =>
+      status == LocationStatus.serviceOff
       ? _facade.openLocationSettings()
       : _facade.openAppSettings();
 
@@ -166,12 +168,12 @@ class LocationService {
   }
 
   CapturedFix _toFix(Position position) => CapturedFix(
-        lat: position.latitude,
-        lng: position.longitude,
-        accuracyM: position.accuracy,
-        capturedAt: position.timestamp,
-        isMocked: position.isMocked,
-        altitudeM: position.altitude,
-        headingDeg: position.heading,
-      );
+    lat: position.latitude,
+    lng: position.longitude,
+    accuracyM: position.accuracy,
+    capturedAt: position.timestamp,
+    isMocked: position.isMocked,
+    altitudeM: position.altitude,
+    headingDeg: position.heading,
+  );
 }

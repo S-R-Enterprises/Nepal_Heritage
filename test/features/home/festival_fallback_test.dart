@@ -49,53 +49,68 @@ Map<String, dynamic> get emptyHomeJson => {
     'sites': <dynamic>[],
     'routes': <dynamic>[],
     'gems': <dynamic>[],
-    'leaderboard': {
-      'top': <dynamic>[],
-      'me': <String, dynamic>{},
-    },
+    'leaderboard': {'top': <dynamic>[], 'me': <String, dynamic>{}},
   },
 };
 
 void main() {
-  test('Home falls back to all festivals when /home has no upcoming ones', () async {
-    final client = FakeApiClient((path, query) async {
-      if (path == '/home') return emptyHomeJson;
-      if (path == '/events') return {'data': [festivalJson]};
-      throw StateError('Unexpected request: $path');
-    });
-    final container = ProviderContainer(
-      overrides: [
-        apiClientProvider.overrideWithValue(client),
-        authControllerProvider.overrideWith(FakeAuthController.new),
-      ],
-    );
-    final subscription = container.listen(homeProvider, (_, _) {});
-    addTearDown(subscription.close);
-    addTearDown(container.dispose);
+  test(
+    'Home falls back to all festivals when /home has no upcoming ones',
+    () async {
+      final client = FakeApiClient((path, query) async {
+        if (path == '/home') return emptyHomeJson;
+        if (path == '/events') {
+          return {
+            'data': [festivalJson],
+          };
+        }
+        throw StateError('Unexpected request: $path');
+      });
+      final container = ProviderContainer(
+        overrides: [
+          apiClientProvider.overrideWithValue(client),
+          authControllerProvider.overrideWith(FakeAuthController.new),
+        ],
+      );
+      final subscription = container.listen(homeProvider, (_, _) {});
+      addTearDown(subscription.close);
+      addTearDown(container.dispose);
 
-    final data = await container.read(homeProvider.future);
+      final data = await container.read(homeProvider.future);
 
-    expect(data.festivals, hasLength(1));
-    expect(data.festivals.first.name, 'Indra Jatra 2026');
-    expect(data.upcomingEvent, isNull, reason: 'Past festivals must not be labelled upcoming');
-    expect(client.calls, contains('/events|all|4'));
-  });
+      expect(data.festivals, hasLength(1));
+      expect(data.festivals.first.name, 'Indra Jatra 2026');
+      expect(
+        data.upcomingEvent,
+        isNull,
+        reason: 'Past festivals must not be labelled upcoming',
+      );
+      expect(client.calls, contains('/events|all|4'));
+    },
+  );
 
-  test('Festivals tab requests all festivals so seeded dates stay visible', () async {
-    final client = FakeApiClient((path, query) async {
-      if (path == '/events') return {'data': [festivalJson]};
-      throw StateError('Unexpected request: $path');
-    });
-    final container = ProviderContainer(
-      overrides: [apiClientProvider.overrideWithValue(client)],
-    );
-    final subscription = container.listen(eventsProvider, (_, _) {});
-    addTearDown(subscription.close);
-    addTearDown(container.dispose);
+  test(
+    'Festivals tab requests all festivals so seeded dates stay visible',
+    () async {
+      final client = FakeApiClient((path, query) async {
+        if (path == '/events') {
+          return {
+            'data': [festivalJson],
+          };
+        }
+        throw StateError('Unexpected request: $path');
+      });
+      final container = ProviderContainer(
+        overrides: [apiClientProvider.overrideWithValue(client)],
+      );
+      final subscription = container.listen(eventsProvider, (_, _) {});
+      addTearDown(subscription.close);
+      addTearDown(container.dispose);
 
-    final events = await container.read(eventsProvider.future);
+      final events = await container.read(eventsProvider.future);
 
-    expect(events, hasLength(1));
-    expect(client.calls.single, '/events|all|50');
-  });
+      expect(events, hasLength(1));
+      expect(client.calls.single, '/events|all|50');
+    },
+  );
 }

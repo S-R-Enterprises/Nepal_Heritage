@@ -26,7 +26,8 @@ class DeviceGalleryFacade implements GalleryFacade {
 }
 
 class GalleryService {
-  GalleryService({GalleryFacade? facade}) : _facade = facade ?? DeviceGalleryFacade();
+  GalleryService({GalleryFacade? facade})
+    : _facade = facade ?? DeviceGalleryFacade();
 
   static const album = 'Nepal Heritage';
 
