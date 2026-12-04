@@ -64,6 +64,7 @@ dependencies:
   uuid: ^4.6.0
   permission_handler: ^13.0.2
   gal: ^3.0.1
+  video_player: ^2.9.1
 
 dev_dependencies:
   flutter_test:
@@ -97,7 +98,7 @@ flutter:
 
   assets:
     - assets/images/
-    - assets/start_animation/
+    - assets/videos/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
