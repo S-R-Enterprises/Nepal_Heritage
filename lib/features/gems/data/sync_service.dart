@@ -147,12 +147,8 @@ class SyncService {
           .toList();
       // Old queued rows may still hold S3 keys; keep accepting them so a
       // pending submission is not lost during the storage change.
-      final urls = stored
-          .where((value) => value.startsWith('https://'))
-          .toList();
-      final keys = stored
-          .where((value) => !value.startsWith('https://'))
-          .toList();
+      final urls = stored.where((value) => value.startsWith('https://')).toList();
+      final keys = stored.where((value) => !value.startsWith('https://')).toList();
       if (urls.isEmpty && keys.isEmpty) {
         throw StateError('No uploaded photos for this gem');
       }

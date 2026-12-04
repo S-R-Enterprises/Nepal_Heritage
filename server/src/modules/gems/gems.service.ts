@@ -370,12 +370,13 @@ export async function createIdempotentGem(
     const photoRows = [
       ...fields.photoKeys.map((key) => ({
         gemId: row.id,
-        // Incoming objects are private. The job replaces this marker with a
-        // public CDN URL only after the cleaned copy is ready.
+        // Incoming R2 objects stay private. The processing job replaces this
+        // marker with a public CDN URL only after the cleaned copy is ready.
         url: privatePhotoUrlFor(key),
         storageKey: key,
         status: 'incoming',
       })),
+      // Convex uploads already arrive as public HTTPS URLs.
       ...fields.legacyPhotos.map((url) => ({
         gemId: row.id,
         url,

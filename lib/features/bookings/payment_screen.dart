@@ -245,7 +245,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final bookingAsync = ref.watch(bookingProvider(widget.bookingId));
 
     if (_result != null) {
-      return _buildResult(_result!);
+      return _PaymentResultView(booking: _result!);
     }
 
     return bookingAsync.when(
@@ -261,38 +261,89 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           onRetry: () => ref.invalidate(bookingProvider(widget.bookingId)),
         ),
       ),
-      data: _buildPending,
+      data: (booking) {
+        if (booking.isPaid) return _PaymentResultView(booking: booking);
+        if (!booking.isPending || !booking.isHoldActive) {
+          return _ClosedBookingView(booking: booking);
+        }
+        return _PendingPaymentView(
+          booking: booking,
+          gateway: _gateway,
+          developerMode: _developerMode,
+          flow: _flow,
+          busy: _busy,
+          awaitingBrowser: _awaitingBrowser,
+          mockPayment: _initiation?.mock ?? false,
+          hasPayment:
+              (_activePayment ?? booking.latestInitiatedPayment) != null,
+          holdActive: booking.isHoldActive,
+          remainingLabel: _remainingLabel(booking),
+          onGatewayChanged: _selectGateway,
+          onDeveloperModeChanged: (value) {
+            setState(() => _developerMode = value);
+            _resetInitiation();
+          },
+          onFlowChanged: _selectFlow,
+          onConfirm: () => _confirmPayment(booking),
+          onStart: () => _startPayment(booking),
+          onCancel: () => _cancelBooking(booking),
+        );
+      },
     );
   }
 
-  Widget _buildPending(Booking booking) {
+}
+
+class _PendingPaymentView extends ConsumerWidget {
+  const _PendingPaymentView({
+    required this.booking,
+    required this.gateway,
+    required this.developerMode,
+    required this.flow,
+    required this.busy,
+    required this.awaitingBrowser,
+    required this.mockPayment,
+    required this.hasPayment,
+    required this.holdActive,
+    required this.remainingLabel,
+    required this.onGatewayChanged,
+    required this.onDeveloperModeChanged,
+    required this.onFlowChanged,
+    required this.onConfirm,
+    required this.onStart,
+    required this.onCancel,
+  });
+
+  final Booking booking;
+  final String gateway;
+  final bool developerMode;
+  final String flow;
+  final bool busy;
+  final bool awaitingBrowser;
+  final bool mockPayment;
+  final bool hasPayment;
+  final bool holdActive;
+  final String remainingLabel;
+  final ValueChanged<String> onGatewayChanged;
+  final ValueChanged<bool> onDeveloperModeChanged;
+  final ValueChanged<String> onFlowChanged;
+  final VoidCallback onConfirm;
+  final VoidCallback onStart;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final config = ref.watch(paymentConfigProvider).value;
     final esewaTest = config?.isEsewaTest ?? true;
-    final pendingPayment = _activePayment ?? booking.latestInitiatedPayment;
-    final holdActive = booking.isHoldActive;
-    final hasPayment = pendingPayment != null;
-
-    if (booking.isPaid) {
-      return _buildResult(booking);
-    }
-    if (!booking.isPending || !holdActive) {
-      return _buildBookingClosed(booking);
-    }
 
     final primaryLabel = hasPayment
-        ? (_initiation?.mock == true
-              ? l10n.confirmTestPayment
-              : l10n.confirmPayment)
+        ? (mockPayment ? l10n.confirmTestPayment : l10n.confirmPayment)
         : l10n.payNow(formatNpr(booking.totalNpr));
-    final showDemoNotice = _initiation?.mock == true;
-    final showBrowserNotice = _awaitingBrowser && !(_initiation?.mock ?? false);
-
-    if (!booking.isPending) {
-      return _buildBookingClosed(booking);
-    }
+    final showDemoNotice = mockPayment;
+    final showBrowserNotice = awaitingBrowser && !mockPayment;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.payment)),
@@ -324,7 +375,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 Expanded(
                   child: Text(
                     holdActive
-                        ? l10n.holdExpiresIn(_remainingLabel(booking))
+                        ? l10n.holdExpiresIn(remainingLabel)
                         : l10n.holdExpired,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: holdActive ? AppColors.ink : AppColors.danger,
@@ -364,9 +415,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   label: l10n.payWithEsewa,
                   icon: Icons.account_balance_wallet_outlined,
                   color: AppColors.forest,
-                  selected: _gateway == 'esewa',
-                  enabled: !_busy,
-                  onTap: () => _selectGateway('esewa'),
+                  selected: gateway == 'esewa',
+                  enabled: !busy,
+                  onTap: () => onGatewayChanged('esewa'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -376,14 +427,14 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   label: l10n.payWithKhalti,
                   icon: Icons.credit_card_outlined,
                   color: AppColors.purple,
-                  selected: _gateway == 'khalti',
-                  enabled: !_busy,
-                  onTap: () => _selectGateway('khalti'),
+                  selected: gateway == 'khalti',
+                  enabled: !busy,
+                  onTap: () => onGatewayChanged('khalti'),
                 ),
               ),
             ],
           ),
-          if (_gateway == 'esewa') ...[
+          if (gateway == 'esewa') ...[
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -397,13 +448,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 children: [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    value: _developerMode,
-                    onChanged: _busy
-                        ? null
-                        : (value) {
-                            setState(() => _developerMode = value);
-                            _resetInitiation();
-                          },
+                    value: developerMode,
+                    onChanged: busy ? null : onDeveloperModeChanged,
                     title: Text(l10n.esewaTestMode),
                     subtitle: Text(
                       esewaTest
@@ -411,7 +457,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                           : l10n.developerFlowHint,
                     ),
                   ),
-                  if (_developerMode) ...[
+                  if (developerMode) ...[
                     const SizedBox(height: 2),
                     SegmentedButton<String>(
                       segments: [
@@ -426,9 +472,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                           icon: const Icon(Icons.language_outlined, size: 16),
                         ),
                       ],
-                      selected: {_flow},
+                      selected: {flow},
                       onSelectionChanged: (selection) =>
-                          _selectFlow(selection.first),
+                          onFlowChanged(selection.first),
                     ),
                   ],
                 ],
@@ -481,12 +527,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           ),
           const SizedBox(height: 18),
           FilledButton(
-            onPressed: _busy || !holdActive
+            onPressed: busy || !holdActive
                 ? null
-                : () => hasPayment
-                      ? _confirmPayment(booking)
-                      : _startPayment(booking),
-            child: _busy
+                : () => hasPayment ? onConfirm() : onStart(),
+            child: busy
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -504,27 +548,32 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   )
                 : Text(primaryLabel),
           ),
-          if (hasPayment && !_busy) ...[
+          if (hasPayment && !busy) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () => _confirmPayment(booking),
+              onPressed: onConfirm,
               icon: const Icon(Icons.refresh, size: 18),
               label: Text(l10n.checkAgain),
             ),
           ],
           const SizedBox(height: 10),
           TextButton(
-            onPressed: _busy || !holdActive
-                ? null
-                : () => _cancelBooking(booking),
+            onPressed: busy || !holdActive ? null : onCancel,
             child: Text(l10n.cancelBooking),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildBookingClosed(Booking booking) {
+class _ClosedBookingView extends StatelessWidget {
+  const _ClosedBookingView({required this.booking});
+
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final expired = booking.status == 'expired' || booking.status == 'pending';
     return Scaffold(
@@ -555,8 +604,15 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       ),
     );
   }
+}
 
-  Widget _buildResult(Booking booking) {
+class _PaymentResultView extends StatelessWidget {
+  const _PaymentResultView({required this.booking});
+
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -567,9 +623,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           (id: ticket.id, name: item.name, status: ticket.status),
     ];
 
-    if (!paid) {
-      return _buildBookingClosed(booking);
-    }
+    if (!paid) return _ClosedBookingView(booking: booking);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.paymentSuccess)),

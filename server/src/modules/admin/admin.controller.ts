@@ -112,7 +112,11 @@ export const sites = asyncHandler(async (req: Request, res: Response) => {
 export const updateSitePhotos = asyncHandler(async (req: Request, res: Response) => {
   const user = requireUser(req);
   res.json({
-    data: await replaceSitePhotos(user, req.params.id as unknown as bigint, req.body),
+    data: await replaceSitePhotos(
+      user,
+      req.params.id as unknown as bigint,
+      req.body,
+    ),
   });
 });
 

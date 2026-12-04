@@ -47,42 +47,67 @@ class FriendsScreen extends ConsumerWidget {
               ref.invalidate(friendsProvider);
               await ref.read(friendsProvider.future);
             },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
-              children: [
-                Text(
-                  l10n.friendsSubtitle,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: AppColors.muted),
-                ),
-                if (data.requests.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  Text(
-                    l10n.incomingRequests,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(color: AppColors.forest),
-                  ),
-                  const SizedBox(height: 10),
-                  ...data.requests.map(
-                    (request) => _RequestTile(request: request),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                Text(
-                  l10n.friendsTitle,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: AppColors.forest),
-                ),
-                const SizedBox(height: 10),
-                if (data.friends.isEmpty)
-                  EmptyState(
-                    icon: Icons.people_outline,
-                    title: l10n.noFriends,
-                    body: l10n.noFriendsBody,
-                  )
-                else
-                  ...data.friends.map((friend) => _FriendTile(friend: friend)),
-              ],
+            child: Builder(
+              builder: (context) {
+                final theme = Theme.of(context);
+                final hasRequests = data.requests.isNotEmpty;
+                final requestCount = data.requests.length;
+                // Index where the friends section starts. Everything before it
+                // is a fixed header or an incoming-request tile.
+                final friendsStart = hasRequests ? 4 + requestCount : 1;
+                final itemCount = friendsStart +
+                    3 +
+                    (data.friends.isEmpty ? 1 : data.friends.length);
+
+                return ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
+                  itemCount: itemCount,
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return Text(
+                        l10n.friendsSubtitle,
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.muted),
+                      );
+                    }
+                    if (hasRequests) {
+                      if (index == 1) return const SizedBox(height: 20);
+                      if (index == 2) {
+                        return Text(
+                          l10n.incomingRequests,
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(color: AppColors.forest),
+                        );
+                      }
+                      if (index == 3) return const SizedBox(height: 10);
+                      if (index < 4 + requestCount) {
+                        return _RequestTile(
+                          request: data.requests[index - 4],
+                        );
+                      }
+                    }
+
+                    final sectionIndex = index - friendsStart;
+                    if (sectionIndex == 0) return const SizedBox(height: 20);
+                    if (sectionIndex == 1) {
+                      return Text(
+                        l10n.friendsTitle,
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(color: AppColors.forest),
+                      );
+                    }
+                    if (sectionIndex == 2) return const SizedBox(height: 10);
+                    if (data.friends.isEmpty) {
+                      return EmptyState(
+                        icon: Icons.people_outline,
+                        title: l10n.noFriends,
+                        body: l10n.noFriendsBody,
+                      );
+                    }
+                    return _FriendTile(friend: data.friends[sectionIndex - 3]);
+                  },
+                );
+              },
             ),
           );
         },

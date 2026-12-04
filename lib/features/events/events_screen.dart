@@ -11,6 +11,24 @@ import '../../l10n/generated/app_localizations.dart';
 import 'data/events_data.dart';
 import 'widgets/festival_calendar.dart';
 
+const List<LinearGradient> _cardGradients = <LinearGradient>[
+  LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColors.purple, Color(0xFF6A3C86)],
+  ),
+  LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColors.forest, AppColors.forestLight],
+  ),
+  LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)],
+  ),
+];
+
 class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
 
@@ -108,24 +126,6 @@ class _EventCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).languageCode;
-    final gradients = [
-      const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.purple, Color(0xFF6A3C86)],
-      ),
-      const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.forest, AppColors.forestLight],
-      ),
-      const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)],
-      ),
-    ];
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -133,7 +133,7 @@ class _EventCard extends StatelessWidget {
         onTap: () => context.push('/events/${event.id}'),
         child: Ink(
           decoration: BoxDecoration(
-            gradient: gradients[index % gradients.length],
+            gradient: _cardGradients[index % _cardGradients.length],
             borderRadius: BorderRadius.circular(24),
           ),
           child: ClipRRect(
@@ -154,7 +154,7 @@ class _EventCard extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          gradients[index % gradients.length].colors.first
+                          _cardGradients[index % _cardGradients.length].colors.first
                               .withValues(alpha: 0.55),
                           Colors.black.withValues(alpha: 0.78),
                         ],

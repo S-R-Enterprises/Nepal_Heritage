@@ -298,15 +298,15 @@ class AdminSite {
   String? get coverUrl => photoUrls.isEmpty ? null : photoUrls.first;
 
   factory AdminSite.fromJson(Map<String, dynamic> json) => AdminSite(
-    id: asInt(json['id']),
-    name: asString(json['nameNe'], asString(json['name'])),
-    heritageType: asString(json['heritageType'], 'heritage'),
-    active: asBool(json['active'], true),
-    photoUrls: asMapList(json['photos'])
-        .map((photo) => asString(photo['url']))
-        .where((url) => url.isNotEmpty)
-        .toList(),
-  );
+        id: asInt(json['id']),
+        name: asString(json['nameNe'], asString(json['name'])),
+        heritageType: asString(json['heritageType'], 'heritage'),
+        active: asBool(json['active'], true),
+        photoUrls: asMapList(json['photos'])
+            .map((photo) => asString(photo['url']))
+            .where((url) => url.isNotEmpty)
+            .toList(),
+      );
 }
 
 class AuditEntry {
@@ -463,17 +463,15 @@ final adminEventsProvider = FutureProvider.autoDispose<List<AdminEvent>>((
   return asMapList(response['data']).map(AdminEvent.fromJson).toList();
 });
 
-final adminSitesProvider = FutureProvider.autoDispose
-    .family<List<AdminSite>, String>((ref, q) async {
-      final api = ref.watch(apiClientProvider);
-      final response = await api.get(
-        '/admin/sites',
-        query: {'pageSize': 50, if (q.isNotEmpty) 'q': q},
-      );
-      return asMapList(asMap(response)['data'])
-          .map(AdminSite.fromJson)
-          .toList();
-    });
+final adminSitesProvider =
+    FutureProvider.autoDispose.family<List<AdminSite>, String>((ref, q) async {
+  final api = ref.watch(apiClientProvider);
+  final response = await api.get('/admin/sites', query: {
+    'pageSize': 50,
+    if (q.isNotEmpty) 'q': q,
+  });
+  return asMapList(asMap(response)['data']).map(AdminSite.fromJson).toList();
+});
 
 final adminAuditProvider = FutureProvider.autoDispose<List<AuditEntry>>((
   ref,

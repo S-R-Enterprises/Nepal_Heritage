@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
@@ -129,13 +128,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   );
                 }
                 final locale = Localizations.localeOf(context).toLanguageTag();
-                final reversed = items.reversed.toList();
                 return ListView.builder(
                   reverse: true,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  itemCount: reversed.length,
+                  itemCount: items.length,
                   itemBuilder: (context, index) {
-                    final message = reversed[index];
+                    // Index backwards without copying the whole conversation.
+                    final message = items[items.length - 1 - index];
                     final mine = message.senderId == currentUserId;
                     final share =
                         message.kind == 'share' && message.payload.isNotEmpty;
@@ -209,10 +208,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             ],
                             const SizedBox(height: 2),
                             Text(
-                              message.createdAt == null
-                                  ? ''
-                                  : DateFormat.Hm(locale)
-                                        .format(message.createdAt!),
+                              formatTime(message.createdAt, locale),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: mine
                                     ? AppColors.creamLight.withValues(

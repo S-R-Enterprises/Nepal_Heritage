@@ -89,10 +89,30 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),
               children: [
-                _statusChip(l10n.all, null),
-                _statusChip(l10n.statusPaid, 'paid'),
-                _statusChip(l10n.statusAwaitingPayment, 'pending'),
-                _statusChip(l10n.statusRefunded, 'refunded'),
+                _FilterChip(
+                  label: l10n.all,
+                  value: null,
+                  selected: _status == null,
+                  onSelected: _selectStatus,
+                ),
+                _FilterChip(
+                  label: l10n.statusPaid,
+                  value: 'paid',
+                  selected: _status == 'paid',
+                  onSelected: _selectStatus,
+                ),
+                _FilterChip(
+                  label: l10n.statusAwaitingPayment,
+                  value: 'pending',
+                  selected: _status == 'pending',
+                  onSelected: _selectStatus,
+                ),
+                _FilterChip(
+                  label: l10n.statusRefunded,
+                  value: 'refunded',
+                  selected: _status == 'refunded',
+                  onSelected: _selectStatus,
+                ),
               ],
             ),
           ),
@@ -137,13 +157,30 @@ class _AdminBookingsScreenState extends ConsumerState<AdminBookingsScreen> {
     );
   }
 
-  Widget _statusChip(String label, String? status) {
+  void _selectStatus(String? status) => setState(() => _status = status);
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.value,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final String? value;
+  final bool selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
         label: Text(label),
-        selected: _status == status,
-        onSelected: (_) => setState(() => _status = status),
+        selected: selected,
+        onSelected: (_) => onSelected(value),
       ),
     );
   }

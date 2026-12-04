@@ -232,9 +232,8 @@ class _SiteCard extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 l10n.adminSitePhotos,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: AppColors.muted,
-                ),
+                style: theme.textTheme.labelSmall
+                    ?.copyWith(color: AppColors.muted),
               ),
               const SizedBox(height: 6),
               SizedBox(

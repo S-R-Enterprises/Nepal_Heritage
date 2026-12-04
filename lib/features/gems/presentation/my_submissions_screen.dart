@@ -305,7 +305,16 @@ class _Thumb extends ConsumerWidget {
             return file.when(
               data: (f) => f == null
                   ? const _ThumbPlaceholder()
-                  : Image.file(f, fit: BoxFit.cover),
+                  : Image.file(
+                      f,
+                      width: 82,
+                      height: 92,
+                      fit: BoxFit.cover,
+                      // Decode at roughly 2x the 82x92 display size, not the
+                      // full ~1600px camera resolution.
+                      cacheWidth: 164,
+                      cacheHeight: 184,
+                    ),
               loading: () => const Center(
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
