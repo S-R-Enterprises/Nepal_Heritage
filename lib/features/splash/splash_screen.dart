@@ -6,9 +6,8 @@ import 'package:video_player/video_player.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-/// Branded startup screen. Plays the start animation video (if the device
-/// codec supports it) and always zooms the app icon in, so the opening feels
-/// animated regardless of platform video support.
+/// Branded startup screen. Always zooms the app icon in, and plays the
+/// start-animation MP4 behind it when the device codec supports it.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -22,7 +21,8 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _logoScale;
   late final Animation<double> _logoFade;
   VideoPlayerController? _videoController;
-  bool _videoReady = false;
+  bool _videoVisible = false;
+  bool _videoFailed = false;
 
   @override
   void initState() {
@@ -45,38 +45,41 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _controller.forward();
 
-    // Attempt the MOV animation (best-effort; MOV codec support varies on Android).
+    // Attempt the MP4 animation; give it 1 second to initialize, then hide it
+    // if it never becomes visible so the icon zoom still plays.
     _initVideo();
 
     // Auto-advance after the animation window.
-    _startTimer();
+    Timer(const Duration(seconds: 4), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed('/home');
+    });
   }
 
   Future<void> _initVideo() async {
     try {
       final controller = VideoPlayerController.asset(
-        'assets/start_animation/start_animation.MOV',
+        'assets/start_animation/start_animation.mp4',
       );
-      await controller.initialize();
+      await controller.initialize().timeout(
+        const Duration(seconds: 1),
+        onTimeout: () {
+          throw TimeoutException('Video initialization timed out');
+        },
+      );
       if (!mounted) return;
       controller.setLooping(true);
       controller.play();
       setState(() {
         _videoController = controller;
-        _videoReady = true;
+        _videoVisible = true;
       });
     } on Object {
       if (!mounted) return;
-      // Video codec not supported on this device; icon zoom still plays.
+      setState(() {
+        _videoFailed = true;
+      });
     }
-  }
-
-  void _startTimer() {
-    Timer(const Duration(seconds: 4), () {
-      if (!mounted) return;
-      // Navigate away; the router decides the real destination (/home or onboarding).
-      Navigator.of(context).pushReplacementNamed('/home');
-    });
   }
 
   @override
@@ -99,8 +102,8 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Video animation layer (behind the icon when it plays).
-                if (_videoReady && _videoController != null)
+                // Video animation layer (only when it actually loads).
+                if (_videoVisible && _videoController != null)
                   Container(
                     constraints: const BoxConstraints(
                       maxWidth: 320,
@@ -114,7 +117,7 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
                   )
-                else
+                else if (!_videoFailed)
                   const SizedBox(height: 24),
 
                 const SizedBox(height: 16),
