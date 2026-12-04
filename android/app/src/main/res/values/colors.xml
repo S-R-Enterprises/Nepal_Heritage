@@ -5,6 +5,6 @@
     <color name="navy_deep">#070C1A</color>
     <color name="cyan_accent">#22D3EE</color>
     <!-- Brand mark colours shared by the launcher icon and launch screen. -->
-    <color name="ic_launcher_background">#204020</color>
+    <color name="ic_launcher_background">#0b1f33</color>
     <color name="splash_background">#204020</color>
 </resources>
