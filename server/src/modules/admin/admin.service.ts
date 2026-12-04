@@ -764,12 +764,20 @@ export async function listAdminEvents(query: AdminEventQueryInput, pagination: P
   return paginated(rows.map(mapAdminEvent), pagination, total);
 }
 
-export async function listAdminSites(query: AdminSiteQueryInput, pagination: Pagination) {
-  const where: Prisma.SiteWhereInput = query.q
-    ? {
-        OR: [{ name: { contains: query.q } }, { nameNe: { contains: query.q } }],
-      }
-    : {};
+export async function listAdminSites(
+  query: AdminSiteQueryInput,
+  pagination: Pagination,
+) {
+  const where = {
+    ...(query.q
+      ? {
+          OR: [
+            { name: { contains: query.q } },
+            { nameNe: { contains: query.q } },
+          ],
+        }
+      : {}),
+  };
 
   const [rows, total] = await Promise.all([
     prisma.site.findMany({

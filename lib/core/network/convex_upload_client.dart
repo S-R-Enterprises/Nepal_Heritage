@@ -33,16 +33,15 @@ class ConvexUploadException implements Exception {
 /// verified by Convex, so anonymous uploads are rejected by the backend.
 class ConvexUploadClient {
   ConvexUploadClient({Dio? dio})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 30),
-              sendTimeout: const Duration(minutes: 2),
-              receiveTimeout: const Duration(minutes: 2),
-              headers: const {'Accept': 'application/json'},
-            ),
-          );
+      : _dio = dio ??
+            Dio(
+              BaseOptions(
+                connectTimeout: const Duration(seconds: 30),
+                sendTimeout: const Duration(minutes: 2),
+                receiveTimeout: const Duration(minutes: 2),
+                headers: const {'Accept': 'application/json'},
+              ),
+            );
 
   final Dio _dio;
 
@@ -73,9 +72,7 @@ class ConvexUploadClient {
       final data = response.data ?? <String, dynamic>{};
       final url = data['url']?.toString() ?? '';
       if (url.isEmpty) {
-        throw const ConvexUploadException(
-          'Storage did not return an image URL.',
-        );
+        throw const ConvexUploadException('Storage did not return an image URL.');
       }
       return ConvexUploadResult(
         storageId: data['storageId']?.toString() ?? '',

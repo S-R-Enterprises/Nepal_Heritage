@@ -10,6 +10,17 @@ extension L10nContext on BuildContext {
 
 final NumberFormat _npr = NumberFormat.decimalPattern('en_US');
 final NumberFormat _xp = NumberFormat.decimalPattern('en_US');
+final RegExp _whitespace = RegExp(r'\s+');
+
+// DateFormat construction parses the locale's patterns, which is surprisingly
+// expensive when called once per list tile. Cache one instance per pattern and
+// locale for the lifetime of the app.
+final Map<String, DateFormat> _dateFormats = <String, DateFormat>{};
+
+DateFormat _dateFormat(String pattern, String locale) => _dateFormats.putIfAbsent(
+      '$pattern|$locale',
+      () => DateFormat(pattern, locale),
+    );
 
 String formatNpr(num? value) {
   if (value == null) return '—';
@@ -23,27 +34,29 @@ String formatNumber(num? value) {
 
 String formatDate(DateTime? date, String locale) {
   if (date == null) return '';
-  return DateFormat('d MMM yyyy', locale).format(date);
+  return _dateFormat('d MMM yyyy', locale).format(date);
 }
 
 String formatShortDate(DateTime? date, String locale) {
   if (date == null) return '';
-  return DateFormat('d MMM', locale).format(date);
+  return _dateFormat('d MMM', locale).format(date);
+}
+
+String formatTime(DateTime? date, String locale) {
+  if (date == null) return '';
+  return _dateFormat('Hm', locale).format(date);
 }
 
 String formatDateRange(DateTime? start, DateTime? end, String locale) {
   if (start == null || end == null) return '';
   if (start.year == end.year && start.month == end.month) {
-    return '${DateFormat('d', locale).format(start)} – ${DateFormat('d MMM yyyy', locale).format(end)}';
+    return '${_dateFormat('d', locale).format(start)} – ${_dateFormat('d MMM yyyy', locale).format(end)}';
   }
-  return '${DateFormat('d MMM', locale).format(start)} – ${DateFormat('d MMM yyyy', locale).format(end)}';
+  return '${_dateFormat('d MMM', locale).format(start)} – ${_dateFormat('d MMM yyyy', locale).format(end)}';
 }
 
 String initialsOf(String name) {
-  final parts = name
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((part) => part.isNotEmpty);
+  final parts = name.trim().split(_whitespace).where((part) => part.isNotEmpty);
   if (parts.isEmpty) return 'NH';
   String first(String value) => value.substring(0, 1).toUpperCase();
   if (parts.length == 1) return first(parts.first);

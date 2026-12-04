@@ -15,6 +15,12 @@ import '../sites/data/sites_data.dart';
 import '../treks/data/treks_data.dart';
 import 'data/home_data.dart';
 
+const List<LinearGradient> _cardGradients = <LinearGradient>[
+  LinearGradient(colors: [Color(0xFF5B3A6E), AppColors.purple]),
+  LinearGradient(colors: [AppColors.forest, AppColors.forestLight]),
+  LinearGradient(colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)]),
+];
+
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -428,12 +434,6 @@ class _FestivalCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).languageCode;
-    final gradients = [
-      const LinearGradient(colors: [Color(0xFF5B3A6E), AppColors.purple]),
-      const LinearGradient(colors: [AppColors.forest, AppColors.forestLight]),
-      const LinearGradient(colors: [Color(0xFF8B4A2B), Color(0xFFB86B3D)]),
-    ];
-
     return SizedBox(
       width: Responsive.cardWidth(context, 228),
       child: Material(
@@ -443,7 +443,7 @@ class _FestivalCard extends StatelessWidget {
           onTap: () => context.push('/events/${event.id}'),
           child: Ink(
             decoration: BoxDecoration(
-              gradient: gradients[index % gradients.length],
+              gradient: _cardGradients[index % _cardGradients.length],
               borderRadius: BorderRadius.circular(20),
             ),
             child: ClipRRect(
@@ -464,7 +464,7 @@ class _FestivalCard extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            gradients[index % gradients.length].colors.first
+                            _cardGradients[index % _cardGradients.length].colors.first
                                 .withValues(alpha: 0.55),
                             Colors.black.withValues(alpha: 0.8),
                           ],

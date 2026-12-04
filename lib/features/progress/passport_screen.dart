@@ -9,11 +9,22 @@ import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../progress/data/progress_data.dart';
 
-class PassportScreen extends ConsumerWidget {
+class PassportScreen extends ConsumerStatefulWidget {
   const PassportScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PassportScreen> createState() => _PassportScreenState();
+}
+
+class _PassportScreenState extends ConsumerState<PassportScreen> {
+  // Kept here so scrolling the lazy list away from the leaderboard does not
+  // discard the selected period.
+  String _period = 'all';
+
+  void _selectPeriod(String value) => setState(() => _period = value);
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final progress = ref.watch(progressProvider);
 
@@ -32,48 +43,98 @@ class PassportScreen extends ConsumerWidget {
             ref.invalidate(leaderboardProvider);
             await ref.read(progressProvider.future);
           },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            children: [
-              _LevelCard(data: data),
-              const SizedBox(height: 22),
-              _StatsGrid(data: data),
-              const SizedBox(height: 26),
-              SectionHeader(title: l10n.passportStamps),
-              const SizedBox(height: 10),
-              if (data.stamps.isEmpty)
-                _EmptyCard(icon: Icons.approval_outlined, text: l10n.noStamps)
-              else
-                ...data.stamps.map((stamp) => _StampTile(stamp: stamp)),
-              const SizedBox(height: 26),
-              SectionHeader(title: l10n.myBadges),
-              const SizedBox(height: 10),
-              if (data.badges.isEmpty)
-                _EmptyCard(
-                  icon: Icons.workspace_premium_outlined,
-                  text: l10n.noBadges,
-                )
-              else
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: data.badges
-                      .map((badge) => _BadgeTile(badge: badge))
-                      .toList(),
-                ),
-              const SizedBox(height: 26),
-              SectionHeader(title: l10n.recentActivity),
-              const SizedBox(height: 10),
-              if (data.recentXp.isEmpty)
-                _EmptyCard(icon: Icons.bolt_outlined, text: l10n.noResults)
-              else
-                ...data.recentXp.map((event) => _XpTile(event: event)),
-              const SizedBox(height: 26),
-              SectionHeader(title: l10n.leaderboard),
-              const SizedBox(height: 10),
-              _LeaderboardSection(data: data),
-            ],
+          child: Builder(
+            builder: (context) {
+              // Stamps and XP events grow with usage; build visible rows only.
+              final stampCount = data.stamps.isEmpty ? 1 : data.stamps.length;
+              final xpCount = data.recentXp.isEmpty ? 1 : data.recentXp.length;
+              const stampsStart = 6;
+              final badgesGap = stampsStart + stampCount;
+              final badgesHeader = badgesGap + 1;
+              final badgesBody = badgesHeader + 2;
+              final xpGap = badgesBody + 1;
+              final xpHeader = xpGap + 1;
+              final xpStart = xpHeader + 2;
+              final leaderGap = xpStart + xpCount;
+              final leaderHeader = leaderGap + 1;
+              final leaderBody = leaderHeader + 2;
+
+              return ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                itemCount: leaderBody + 1,
+                itemBuilder: (context, index) {
+                  if (index == 0) return _LevelCard(data: data);
+                  if (index == 1) return const SizedBox(height: 22);
+                  if (index == 2) return _StatsGrid(data: data);
+                  if (index == 3) return const SizedBox(height: 26);
+                  if (index == 4) {
+                    return SectionHeader(title: l10n.passportStamps);
+                  }
+                  if (index == 5) return const SizedBox(height: 10);
+
+                  if (index < badgesGap) {
+                    if (data.stamps.isEmpty) {
+                      return _EmptyCard(
+                        icon: Icons.approval_outlined,
+                        text: l10n.noStamps,
+                      );
+                    }
+                    return _StampTile(stamp: data.stamps[index - stampsStart]);
+                  }
+                  if (index == badgesGap) return const SizedBox(height: 26);
+                  if (index == badgesHeader) {
+                    return SectionHeader(title: l10n.myBadges);
+                  }
+                  if (index == badgesHeader + 1) {
+                    return const SizedBox(height: 10);
+                  }
+                  if (index == badgesBody) {
+                    if (data.badges.isEmpty) {
+                      return _EmptyCard(
+                        icon: Icons.workspace_premium_outlined,
+                        text: l10n.noBadges,
+                      );
+                    }
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final badge in data.badges)
+                          _BadgeTile(badge: badge),
+                      ],
+                    );
+                  }
+                  if (index == xpGap) return const SizedBox(height: 26);
+                  if (index == xpHeader) {
+                    return SectionHeader(title: l10n.recentActivity);
+                  }
+                  if (index == xpHeader + 1) return const SizedBox(height: 10);
+
+                  if (index < leaderGap) {
+                    if (data.recentXp.isEmpty) {
+                      return _EmptyCard(
+                        icon: Icons.bolt_outlined,
+                        text: l10n.noResults,
+                      );
+                    }
+                    return _XpTile(event: data.recentXp[index - xpStart]);
+                  }
+                  if (index == leaderGap) return const SizedBox(height: 26);
+                  if (index == leaderHeader) {
+                    return SectionHeader(title: l10n.leaderboard);
+                  }
+                  if (index == leaderHeader + 1) {
+                    return const SizedBox(height: 10);
+                  }
+                  return _LeaderboardSection(
+                    data: data,
+                    period: _period,
+                    onPeriodChanged: _selectPeriod,
+                  );
+                },
+              );
+            },
           ),
         ),
       ),
@@ -441,35 +502,48 @@ class _XpTile extends StatelessWidget {
   }
 }
 
-class _LeaderboardSection extends ConsumerStatefulWidget {
-  const _LeaderboardSection({required this.data});
+class _PeriodChip extends StatelessWidget {
+  const _PeriodChip({
+    required this.label,
+    required this.value,
+    required this.selected,
+    required this.onSelected,
+  });
 
-  final ProgressData data;
-
-  @override
-  ConsumerState<_LeaderboardSection> createState() =>
-      _LeaderboardSectionState();
-}
-
-class _LeaderboardSectionState extends ConsumerState<_LeaderboardSection> {
-  String _period = 'all';
-
-  Widget _periodChip(String label, String value) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: _period == value,
-      onSelected: (_) => setState(() => _period = value),
-    );
-  }
+  final String label;
+  final String value;
+  final bool selected;
+  final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onSelected(value),
+    );
+  }
+}
+
+class _LeaderboardSection extends ConsumerWidget {
+  const _LeaderboardSection({
+    required this.data,
+    required this.period,
+    required this.onPeriodChanged,
+  });
+
+  final ProgressData data;
+  final String period;
+  final ValueChanged<String> onPeriodChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    if (!widget.data.leaderboardOptIn) {
+    if (!data.leaderboardOptIn) {
       return _EmptyCard(icon: Icons.visibility_off, text: l10n.notOptedIn);
     }
 
-    final board = ref.watch(leaderboardProvider(_period));
+    final board = ref.watch(leaderboardProvider(period));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -477,9 +551,24 @@ class _LeaderboardSectionState extends ConsumerState<_LeaderboardSection> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _periodChip(l10n.periodThisMonth, 'month'),
-            _periodChip(l10n.periodSeason, 'season'),
-            _periodChip(l10n.periodAllTime, 'all'),
+            _PeriodChip(
+              label: l10n.periodThisMonth,
+              value: 'month',
+              selected: period == 'month',
+              onSelected: onPeriodChanged,
+            ),
+            _PeriodChip(
+              label: l10n.periodSeason,
+              value: 'season',
+              selected: period == 'season',
+              onSelected: onPeriodChanged,
+            ),
+            _PeriodChip(
+              label: l10n.periodAllTime,
+              value: 'all',
+              selected: period == 'all',
+              onSelected: onPeriodChanged,
+            ),
           ],
         ),
         const SizedBox(height: 12),
