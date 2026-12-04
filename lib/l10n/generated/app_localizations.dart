@@ -656,6 +656,54 @@ abstract class AppLocalizations {
   /// **'UNESCO Heritage'**
   String get unesco;
 
+  /// No description provided for @heritageDurbarSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Durbar Square'**
+  String get heritageDurbarSquare;
+
+  /// No description provided for @heritageStupa.
+  ///
+  /// In en, this message translates to:
+  /// **'Stupa'**
+  String get heritageStupa;
+
+  /// No description provided for @heritageTemple.
+  ///
+  /// In en, this message translates to:
+  /// **'Temple'**
+  String get heritageTemple;
+
+  /// No description provided for @heritagePalace.
+  ///
+  /// In en, this message translates to:
+  /// **'Palace'**
+  String get heritagePalace;
+
+  /// No description provided for @heritageMonastery.
+  ///
+  /// In en, this message translates to:
+  /// **'Monastery'**
+  String get heritageMonastery;
+
+  /// No description provided for @heritageFort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fort'**
+  String get heritageFort;
+
+  /// No description provided for @heritageMuseum.
+  ///
+  /// In en, this message translates to:
+  /// **'Museum'**
+  String get heritageMuseum;
+
+  /// No description provided for @heritageOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Heritage site'**
+  String get heritageOther;
+
   /// No description provided for @planTrip.
   ///
   /// In en, this message translates to:

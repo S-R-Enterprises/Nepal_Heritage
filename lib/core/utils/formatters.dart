@@ -76,6 +76,32 @@ String gemCategoryLabel(String category, AppLocalizations l10n) {
   }
 }
 
+String heritageTypeLabel(String? type, AppLocalizations l10n) {
+  switch (type) {
+    case 'durbar_square':
+      return l10n.heritageDurbarSquare;
+    case 'stupa':
+      return l10n.heritageStupa;
+    case 'temple':
+      return l10n.heritageTemple;
+    case 'palace':
+      return l10n.heritagePalace;
+    case 'monastery':
+      return l10n.heritageMonastery;
+    case 'fort':
+      return l10n.heritageFort;
+    case 'museum':
+      return l10n.heritageMuseum;
+    default:
+      if (type == null || type.isEmpty) return l10n.heritageOther;
+      return type
+          .split(RegExp(r'[_\s-]+'))
+          .where((part) => part.isNotEmpty)
+          .map((part) => part[0].toUpperCase() + part.substring(1))
+          .join(' ');
+  }
+}
+
 String ticketCategoryLabel(String category, AppLocalizations l10n) {
   switch (category) {
     case 'nepali':

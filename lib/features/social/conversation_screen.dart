@@ -346,7 +346,9 @@ class _ShareSheet extends ConsumerWidget {
                       type: 'site',
                       id: item.id,
                       title: item.name,
-                      subtitle: item.address ?? item.heritageType,
+                      subtitle:
+                          item.address ??
+                          heritageTypeLabel(item.heritageType, l10n),
                     ),
                     conversationId: conversationId,
                     onRetry: () => ref.invalidate(sitesProvider),

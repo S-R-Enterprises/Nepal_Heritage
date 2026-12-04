@@ -119,13 +119,18 @@ class SiteDetailScreen extends ConsumerWidget {
                       children: [
                         InfoPill(
                           icon: Icons.account_balance_outlined,
-                          label: data.heritageType,
+                          label: heritageTypeLabel(
+                            data.heritageType,
+                            l10n,
+                          ),
                           color: AppColors.purple,
                         ),
                         if (data.priceFromNpr != null)
                           InfoPill(
                             icon: Icons.sell_outlined,
-                            label: l10n.priceFrom(formatNpr(data.priceFromNpr)),
+                            label: l10n.priceFrom(
+                              formatNumber(data.priceFromNpr),
+                            ),
                             color: AppColors.goldDeep,
                           ),
                       ],
@@ -226,7 +231,7 @@ class _BookBar extends StatelessWidget {
                 Text(
                   site.priceFromNpr == null
                       ? l10n.bookTickets
-                      : l10n.priceFrom(formatNpr(site.priceFromNpr)),
+                      : l10n.priceFrom(formatNumber(site.priceFromNpr)),
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: AppColors.purple,
                   ),

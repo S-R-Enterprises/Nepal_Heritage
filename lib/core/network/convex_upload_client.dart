@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,7 +62,7 @@ class ConvexUploadClient {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '${Env.convexSiteUrl}/upload',
-        data: bytes,
+        data: Uint8List.fromList(bytes),
         options: Options(
           headers: {
             'Content-Type': contentType,
