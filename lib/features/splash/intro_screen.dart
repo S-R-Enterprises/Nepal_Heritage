@@ -1,13 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 
 import '../home/home_screen.dart';
 
-/// Full-screen intro sequence:
-/// 1. splash_logo.png for 1 second
-/// 2. start_animation.gif for 5 seconds
-/// 3. HomeScreen
+/// Full-screen intro animation that plays after the native splash screen.
+/// Shows start_animation.mp4 for up to 8 seconds, then navigates to HomeScreen.
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key});
 
@@ -16,23 +15,39 @@ class IntroScreen extends StatefulWidget {
 }
 
 class _IntroScreenState extends State<IntroScreen> {
-  Timer? _timer;
-  int _phase = 0; // 0 = splash_logo.png, 1 = start_animation.gif, 2 = done
+  VideoPlayerController? _controller;
+  bool _navigated = false;
+  Timer? _advanceTimer;
 
   @override
   void initState() {
     super.initState();
-    // Phase 0: Show splash_logo.png for 1 second
-    _timer = Timer(const Duration(seconds: 1), () {
+    _initVideo();
+    // Auto-advance to home after 8 seconds even if video fails
+    _advanceTimer = Timer(const Duration(seconds: 8), _goNext);
+  }
+
+  Future<void> _initVideo() async {
+    try {
+      final controller = VideoPlayerController.asset(
+        'assets/videos/start_animation.mp4',
+      );
+      await controller.initialize();
       if (!mounted) return;
-      setState(() => _phase = 1);
-      // Phase 1: Show start_animation.gif for 5 seconds, then go home
-      _timer = Timer(const Duration(seconds: 5), _goNext);
-    });
+      controller.play();
+      setState(() {
+        _controller = controller;
+      });
+    } on Object {
+      // Video codec not supported; timer will still advance to home
+    }
   }
 
   void _goNext() {
-    _timer?.cancel();
+    if (_navigated || !mounted) return;
+    _navigated = true;
+    _advanceTimer?.cancel();
+    _controller?.dispose();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const HomeScreen()),
     );
@@ -40,7 +55,8 @@ class _IntroScreenState extends State<IntroScreen> {
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _advanceTimer?.cancel();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -50,15 +66,16 @@ class _IntroScreenState extends State<IntroScreen> {
       body: GestureDetector(
         onTap: _goNext,
         child: SizedBox.expand(
-          child: _phase == 0
-              ? Image.asset(
-                  'assets/images/splash_logo.png',
+          child: _controller != null
+              ? FittedBox(
                   fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: _controller!.value.size.width,
+                    height: _controller!.value.size.height,
+                    child: VideoPlayer(_controller!),
+                  ),
                 )
-              : Image.asset(
-                  'assets/videos/start_animation.gif',
-                  fit: BoxFit.cover,
-                ),
+              : const SizedBox.shrink(),
         ),
       ),
     );

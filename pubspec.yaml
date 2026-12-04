@@ -64,6 +64,8 @@ dependencies:
   uuid: ^4.6.0
   permission_handler: ^13.0.2
   gal: ^3.0.1
+  video_player: ^2.9.1
+  flutter_native_splash: ^2.4.4
 
 dev_dependencies:
   flutter_test:
@@ -137,6 +139,13 @@ flutter_icons:
   image_path: "assets/images/app_icon.png"
   adaptive_icon_background: "#0b1f33"
   adaptive_icon_foreground: "assets/images/app_icon_rounded.png"
+
+flutter_native_splash:
+  color: "#0b1f33"
+  image: assets/images/splash_logo.png
+  android: true
+  ios: true
+  fullscreen: true
 
 flutter_native_splash:
   color: "#0b1f33"
