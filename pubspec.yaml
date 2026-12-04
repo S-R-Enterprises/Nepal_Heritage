@@ -81,6 +81,7 @@ dev_dependencies:
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
   flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -137,3 +138,10 @@ flutter_icons:
   image_path: "assets/images/app_icon.png"
   adaptive_icon_background: "#0b1f33"
   adaptive_icon_foreground: "assets/images/app_icon_rounded.png"
+
+flutter_native_splash:
+  color: "#0b1f33"
+  image: assets/images/splash_logo.png
+  android: true
+  ios: true
+  fullscreen: true
