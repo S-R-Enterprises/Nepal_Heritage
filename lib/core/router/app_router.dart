@@ -47,6 +47,7 @@ import '../../features/social/data/social_data.dart';
 import '../../features/social/friends_screen.dart';
 import '../../features/sites/site_detail_screen.dart';
 import '../../features/sites/sites_screen.dart';
+import '../../features/splash/intro_screen.dart';
 import '../../features/tickets/tickets_screen.dart';
 import '../../features/treks/trek_detail_screen.dart';
 import '../../features/treks/treks_screen.dart';
@@ -79,7 +80,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
-    initialLocation: '/home',
+    initialLocation: '/intro',
     refreshListenable: refresh,
     redirect: (context, state) {
       final location = state.uri.path;
@@ -90,7 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       final auth = ref.read(authControllerProvider);
       if (auth.isLoading && !auth.hasValue) {
-        return location == '/home' ? null : '/home';
+        return location == '/intro' ? null : '/intro';
       }
 
       final user = auth.value;
@@ -104,12 +105,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           auth: auth,
           firebaseSignedIn: FirebaseAuth.instance.currentUser != null,
         )) {
-          return onWelcome || onAuth ? '/home' : null;
+          return onWelcome || onAuth ? '/intro' : null;
         }
         return onWelcome || onAuth ? null : '/login';
       }
 
-      if (onWelcome || onAuth) return '/home';
+      if (onWelcome || onAuth) return '/intro';
 
       // First launch after login: explain location once, then let the user
       // continue either way. The camera re-checks the live permission later.
@@ -118,19 +119,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!locationPrompted && !onLocationOnboarding) {
         return '/gems/location-onboarding';
       }
-      if (onLocationOnboarding && locationPrompted) return '/home';
+      if (onLocationOnboarding && locationPrompted) return '/intro';
 
       final inOperatorArea =
           location == '/operator' || location.startsWith('/operator/');
       final inAdminArea =
           location == '/admin' || location.startsWith('/admin/');
-      if (inAdminArea && user.role != 'admin') return '/home';
+      if (inAdminArea && user.role != 'admin') return '/intro';
       if (inOperatorArea && user.role != 'operator' && user.role != 'admin') {
-        return '/home';
+        return '/intro';
       }
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/intro',
+        builder: (context, state) => const IntroScreen(),
+      ),
       GoRoute(path: '/setup', builder: (context, state) => const SetupScreen()),
       GoRoute(
         path: '/welcome',
