@@ -4,10 +4,10 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/convex_upload_client.dart';
+import '../data/local/database_provider.dart';
 import 'gems_api.dart';
 import 'queue_repository.dart';
 
@@ -35,18 +35,17 @@ class SyncService {
     this._uploads, {
     Future<bool> Function()? isOnline,
     String? Function()? currentUid,
-    Future<Directory> Function()? documentsDirectory,
+    Future<Directory> Function()? storageDirectory,
   }) : _isOnline = isOnline ?? _defaultOnlineCheck,
        _currentUid = currentUid ?? _defaultCurrentUid,
-       _documentsDirectory =
-           documentsDirectory ?? getApplicationDocumentsDirectory;
+       _storageDirectory = storageDirectory ?? gemStorageDirectory;
 
   final SyncQueue _queue;
   final GemsApi _api;
   final ConvexUploadClient _uploads;
   final Future<bool> Function() _isOnline;
   final String? Function() _currentUid;
-  final Future<Directory> Function() _documentsDirectory;
+  final Future<Directory> Function() _storageDirectory;
 
   bool _running = false;
 
@@ -124,7 +123,7 @@ class SyncService {
       final photos = await _queue.photosFor(submission.localUuid);
       final todo = photos.where((photo) => photo.uploadedKey == null).toList();
       if (todo.isNotEmpty) {
-        final docs = await _documentsDirectory();
+        final docs = await _storageDirectory();
         for (final photo in todo) {
           final file = File(p.join(docs.path, photo.relPath));
           if (!await file.exists()) {

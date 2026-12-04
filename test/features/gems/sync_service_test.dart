@@ -202,7 +202,7 @@ void main() {
     uploader,
     isOnline: () async => online,
     currentUid: () => uid,
-    documentsDirectory: () async => dir,
+    storageDirectory: () async => dir,
   );
 
   test('does nothing while offline or signed out', () async {
