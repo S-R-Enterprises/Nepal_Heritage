@@ -1,12 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-/// Branded startup screen that plays the start animation video instead of a
-/// static logo. The native launch screen shows the same mark, so this entrance
-/// continues the hand-off instead of flashing a new layout.
+/// Branded startup screen. Plays the start animation video (if the device
+/// codec supports it) and always zooms the app icon in, so the opening feels
+/// animated regardless of platform video support.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -14,44 +16,73 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
-  VideoPlayerController? _controller;
-  bool _initialized = false;
-  bool _started = false;
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _logoScale;
+  late final Animation<double> _logoFade;
+  VideoPlayerController? _videoController;
+  bool _videoReady = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.asset('assets/start_animation/start_animation.MOV')
-      ..setLooping(true)
-      ..initialize().then((_) {
-        if (!mounted) return;
-        setState(() {
-          _initialized = true;
-        });
-        _controller?.play();
-      });
+
+    // Icon zoom + fade animation (always runs).
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+    _logoScale = Tween<double>(begin: 0.5, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.7, curve: Curves.easeOutBack),
+      ),
+    );
+    _logoFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
+    );
+    _controller.forward();
+
+    // Attempt the MOV animation (best-effort; MOV codec support varies on Android).
+    _initVideo();
+
+    // Auto-advance after the animation window.
+    _startTimer();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-
-    // Hand off to home after the video has had time to play (or immediately
-    // if animations are disabled), while the prefetch continues in the
-    // background via the router listener.
-    Future.delayed(const Duration(seconds: 3), () {
+  Future<void> _initVideo() async {
+    try {
+      final controller = VideoPlayerController.asset(
+        'assets/start_animation/start_animation.MOV',
+      );
+      await controller.initialize();
       if (!mounted) return;
-      // Navigate away from splash; the router decides the real destination.
+      controller.setLooping(true);
+      controller.play();
+      setState(() {
+        _videoController = controller;
+        _videoReady = true;
+      });
+    } on Object {
+      if (!mounted) return;
+      // Video codec not supported on this device; icon zoom still plays.
+    }
+  }
+
+  void _startTimer() {
+    Timer(const Duration(seconds: 4), () {
+      if (!mounted) return;
+      // Navigate away; the router decides the real destination (/home or onboarding).
       Navigator.of(context).pushReplacementNamed('/home');
     });
   }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _controller.dispose();
+    _videoController?.dispose();
     super.dispose();
   }
 
@@ -65,26 +96,55 @@ class _SplashScreenState extends State<SplashScreen> {
         decoration: const BoxDecoration(gradient: AppColors.heroGradient),
         child: SafeArea(
           child: Center(
-            child: _initialized && _controller != null
-                ? AspectRatio(
-                    aspectRatio: _controller!.value.aspectRatio,
-                    child: VideoPlayer(_controller!),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Video animation layer (behind the icon when it plays).
+                if (_videoReady && _videoController != null)
+                  Container(
+                    constraints: const BoxConstraints(
+                      maxWidth: 320,
+                      maxHeight: 320,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: AspectRatio(
+                        aspectRatio: _videoController!.value.aspectRatio,
+                        child: VideoPlayer(_videoController!),
+                      ),
+                    ),
                   )
-                : Column(
+                else
+                  const SizedBox(height: 24),
+
+                const SizedBox(height: 16),
+
+                // App icon zoom-in animation (always animated).
+                FadeTransition(
+                  opacity: _logoFade,
+                  child: ScaleTransition(
+                    scale: _logoScale,
+                    child: Semantics(
+                      label: l10n.appTitle,
+                      image: true,
+                      child: Image.asset(
+                        'assets/images/app_icon.jpeg',
+                        width: 144,
+                        height: 144,
+                        filterQuality: FilterQuality.high,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                FadeTransition(
+                  opacity: _logoFade,
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Semantics(
-                        label: l10n.appTitle,
-                        image: true,
-                        child: Image.asset(
-                          'assets/images/splash_logo.png',
-                          width: 144,
-                          height: 144,
-                          filterQuality: FilterQuality.medium,
-                          excludeFromSemantics: true,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
                       Text(
                         l10n.appTitle,
                         textAlign: TextAlign.center,
@@ -103,6 +163,9 @@ class _SplashScreenState extends State<SplashScreen> {
                       ),
                     ],
                   ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
