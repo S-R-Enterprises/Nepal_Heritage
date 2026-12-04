@@ -201,7 +201,7 @@ class _SiteCard extends StatelessWidget {
                       Text(site.name, style: theme.textTheme.titleMedium),
                       const SizedBox(height: 2),
                       Text(
-                        '${site.heritageType} · ${site.photoUrls.length}',
+                        '${heritageTypeLabel(site.heritageType, l10n)} · ${site.photoUrls.length}',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],

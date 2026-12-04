@@ -310,6 +310,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unesco => 'UNESCO Heritage';
 
   @override
+  String get heritageDurbarSquare => 'Durbar Square';
+
+  @override
+  String get heritageStupa => 'Stupa';
+
+  @override
+  String get heritageTemple => 'Temple';
+
+  @override
+  String get heritagePalace => 'Palace';
+
+  @override
+  String get heritageMonastery => 'Monastery';
+
+  @override
+  String get heritageFort => 'Fort';
+
+  @override
+  String get heritageMuseum => 'Museum';
+
+  @override
+  String get heritageOther => 'Heritage site';
+
+  @override
   String get planTrip => 'Plan my festival trip';
 
   @override

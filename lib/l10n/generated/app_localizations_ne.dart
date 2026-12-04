@@ -309,6 +309,30 @@ class AppLocalizationsNe extends AppLocalizations {
   String get unesco => 'युनेस्को सम्पदा';
 
   @override
+  String get heritageDurbarSquare => 'दरबार क्षेत्र';
+
+  @override
+  String get heritageStupa => 'स्तूप';
+
+  @override
+  String get heritageTemple => 'मन्दिर';
+
+  @override
+  String get heritagePalace => 'दरबार';
+
+  @override
+  String get heritageMonastery => 'गुम्बा';
+
+  @override
+  String get heritageFort => 'किल्ला';
+
+  @override
+  String get heritageMuseum => 'संग्रहालय';
+
+  @override
+  String get heritageOther => 'सम्पदा स्थल';
+
+  @override
   String get planTrip => 'चाड यात्रा योजना बनाउनुहोस्';
 
   @override

@@ -21,7 +21,7 @@ abstract final class Env {
     if (kIsWeb) return 'http://localhost:8080/api/v1';
     // Hosted API works from physical devices, emulators and iOS. Override with
     // --dart-define=API_BASE_URL=... for local development.
-    return 'https://nepal-heritage-p9q9.onrender.com/api/v1';
+    return 'https://grateful-opossum-376.ap-southeast-2.convex.site/api/v1';
   }
 
   static bool get isAndroid =>
