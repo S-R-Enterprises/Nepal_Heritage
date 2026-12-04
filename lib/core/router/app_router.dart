@@ -47,7 +47,6 @@ import '../../features/social/data/social_data.dart';
 import '../../features/social/friends_screen.dart';
 import '../../features/sites/site_detail_screen.dart';
 import '../../features/sites/sites_screen.dart';
-import '../../features/splash/splash_screen.dart';
 import '../../features/tickets/tickets_screen.dart';
 import '../../features/treks/trek_detail_screen.dart';
 import '../../features/treks/treks_screen.dart';
@@ -80,7 +79,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
-    initialLocation: '/splash',
+    initialLocation: '/home',
     refreshListenable: refresh,
     redirect: (context, state) {
       final location = state.uri.path;
@@ -91,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       final auth = ref.read(authControllerProvider);
       if (auth.isLoading && !auth.hasValue) {
-        return location == '/splash' ? null : '/splash';
+        return location == '/home' ? null : '/home';
       }
 
       final user = auth.value;
@@ -105,19 +104,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           auth: auth,
           firebaseSignedIn: FirebaseAuth.instance.currentUser != null,
         )) {
-          return location == '/splash' || onWelcome || onAuth ? '/home' : null;
+          return onWelcome || onAuth ? '/home' : null;
         }
         return onWelcome || onAuth ? null : '/login';
       }
 
-      // Give the startup prefetch a brief window to populate the dashboard
-      // providers behind the splash. The notifier always flips to ready, even
-      // when the API is slow or offline.
-      if (location == '/splash' && !ref.read(dashboardPrefetchReadyProvider)) {
-        return null;
-      }
-
-      if (location == '/splash' || onWelcome || onAuth) return '/home';
+      if (onWelcome || onAuth) return '/home';
 
       // First launch after login: explain location once, then let the user
       // continue either way. The camera re-checks the live permission later.
@@ -139,10 +131,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/splash',
-        builder: (context, state) => const SplashScreen(),
-      ),
       GoRoute(path: '/setup', builder: (context, state) => const SetupScreen()),
       GoRoute(
         path: '/welcome',
