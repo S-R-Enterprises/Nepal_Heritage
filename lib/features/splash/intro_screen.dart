@@ -13,25 +13,31 @@ class IntroScreen extends StatefulWidget {
 }
 
 class _IntroScreenState extends State<IntroScreen> {
-  late final VideoPlayerController _controller;
+  VideoPlayerController? _controller;
+  bool _videoReady = false;
   bool _navigated = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.asset('assets/videos/start_animation.mp4')
-      ..initialize().then((_) {
-        if (!mounted) return;
-        setState(() {});
-        _controller.play();
-      })
-      ..addListener(_onVideoUpdate);
+    _initVideo();
   }
 
-  void _onVideoUpdate() {
-    final v = _controller.value;
-    if (v.isInitialized && !v.isPlaying && v.position >= v.duration) {
-      _goNext();
+  Future<void> _initVideo() async {
+    try {
+      final controller = VideoPlayerController.asset(
+        'assets/videos/start_animation.mp4',
+      );
+      await controller.initialize();
+      if (!mounted) return;
+      controller.setLooping(true);
+      controller.play();
+      setState(() {
+        _controller = controller;
+        _videoReady = true;
+      });
+    } on Object {
+      if (!mounted) return;
     }
   }
 
@@ -45,8 +51,7 @@ class _IntroScreenState extends State<IntroScreen> {
 
   @override
   void dispose() {
-    _controller.removeListener(_onVideoUpdate);
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -57,13 +62,13 @@ class _IntroScreenState extends State<IntroScreen> {
       body: GestureDetector(
         onTap: _goNext,
         child: SizedBox.expand(
-          child: _controller.value.isInitialized
+          child: _videoReady && _controller != null
               ? FittedBox(
                   fit: BoxFit.cover,
                   child: SizedBox(
-                    width: _controller.value.size.width,
-                    height: _controller.value.size.height,
-                    child: VideoPlayer(_controller),
+                    width: _controller!.value.size.width,
+                    height: _controller!.value.size.height,
+                    child: VideoPlayer(_controller!),
                   ),
                 )
               : const SizedBox.shrink(),
