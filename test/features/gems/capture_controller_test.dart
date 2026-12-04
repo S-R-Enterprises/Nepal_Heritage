@@ -61,7 +61,7 @@ void main() {
 
       await controller.send(shot);
 
-      final saved = File(p.join(storage.path, 'gems', shot.id, 'photo_1.jpg'));
+      final saved = File(p.join(storage.path, shot.id, 'photo_1.jpg'));
       expect(saved.existsSync(), isTrue);
       expect(
         File(shot.tempPath).existsSync(),
@@ -77,7 +77,7 @@ void main() {
       expect(row.accuracyM, 12);
 
       final photos = await repo.photosFor(shot.id);
-      expect(photos.single.relPath, p.join('gems', shot.id, 'photo_1.jpg'));
+      expect(photos.single.relPath, p.join(shot.id, 'photo_1.jpg'));
       expect(photos.single.bytes, 4);
     },
   );

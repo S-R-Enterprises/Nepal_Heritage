@@ -88,7 +88,10 @@ class CaptureController {
   /// Send to Hidden Gems. Works offline and takes no user-typed details.
   Future<void> send(CapturedShot shot) async {
     final storage = await _storageDirectory();
-    final relativePath = p.join('gems', shot.id, 'photo_1.jpg');
+    // storage.path already ends in 'gems/' (gemStorageDirectory), so do not
+    // prefix relativePath with 'gems/' again — that would create a double
+    // 'gems/gems/' directory and the sync service would never find the file.
+    final relativePath = p.join(shot.id, 'photo_1.jpg');
     final destination = File(p.join(storage.path, relativePath));
     await destination.parent.create(recursive: true);
     await File(shot.tempPath).copy(destination.path);

@@ -38,9 +38,6 @@ Future<SyncService> buildSyncServiceForBackground() async {
     queue,
     api,
     ConvexUploadClient(),
-    // Use the same resolver as the queue database so a fallback isolate never
-    // looks for photos in a different directory from the foreground app.
-    documentsDirectory: () async => (await gemStorageDirectory()).parent,
   );
 }
 
