@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-/// Branded startup screen. Always zooms the app icon in, and plays the
-/// start-animation MP4 behind it when the device codec supports it.
+/// Branded startup screen. Always shows an animated app-icon zoom-in plus
+/// fading title/tagline. Guaranteed to render on every device — no video
+/// codec dependency, so there is never a blank green screen.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -20,19 +20,20 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _logoScale;
   late final Animation<double> _logoFade;
-  VideoPlayerController? _videoController;
-  bool _videoVisible = false;
-  bool _videoFailed = false;
+  late final Animation<double> _textFade;
+  late final Animation<Offset> _textSlide;
+  late final Timer _advanceTimer;
 
   @override
   void initState() {
     super.initState();
 
-    // Icon zoom + fade animation (always runs).
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 1200),
     );
+
+    // Icon: zoom in from 50% and fade in.
     _logoScale = Tween<double>(begin: 0.5, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -43,49 +44,38 @@ class _SplashScreenState extends State<SplashScreen>
       parent: _controller,
       curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
     );
+
+    // Title/tagline: slide up and fade in, staggered after the icon.
+    _textFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.25, 0.8, curve: Curves.easeOut),
+    );
+    _textSlide = Tween<Offset>(
+      begin: const Offset(0, 0.18),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.25, 0.85, curve: Curves.easeOutCubic),
+      ),
+    );
+
     _controller.forward();
 
-    // Attempt the MP4 animation; give it 1 second to initialize, then hide it
-    // if it never becomes visible so the icon zoom still plays.
-    _initVideo();
-
-    // Auto-advance after the animation window.
-    Timer(const Duration(seconds: 4), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed('/home');
-    });
+    // Minimum splash duration so the animation is always visible, then advance.
+    _advanceTimer = Timer(const Duration(seconds: 3), _advance);
   }
 
-  Future<void> _initVideo() async {
-    try {
-      final controller = VideoPlayerController.asset(
-        'assets/start_animation/start_animation.mp4',
-      );
-      await controller.initialize().timeout(
-        const Duration(seconds: 1),
-        onTimeout: () {
-          throw TimeoutException('Video initialization timed out');
-        },
-      );
-      if (!mounted) return;
-      controller.setLooping(true);
-      controller.play();
-      setState(() {
-        _videoController = controller;
-        _videoVisible = true;
-      });
-    } on Object {
-      if (!mounted) return;
-      setState(() {
-        _videoFailed = true;
-      });
-    }
+  void _advance() {
+    if (!mounted) return;
+    // Let the router decide the real destination (/home, /welcome, /login, …).
+    Navigator.of(context).pushReplacementNamed('/home');
   }
 
   @override
   void dispose() {
     _controller.dispose();
-    _videoController?.dispose();
+    _advanceTimer.cancel();
     super.dispose();
   }
 
@@ -102,27 +92,7 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Video animation layer (only when it actually loads).
-                if (_videoVisible && _videoController != null)
-                  Container(
-                    constraints: const BoxConstraints(
-                      maxWidth: 320,
-                      maxHeight: 320,
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: AspectRatio(
-                        aspectRatio: _videoController!.value.aspectRatio,
-                        child: VideoPlayer(_videoController!),
-                      ),
-                    ),
-                  )
-                else if (!_videoFailed)
-                  const SizedBox(height: 24),
-
-                const SizedBox(height: 16),
-
-                // App icon zoom-in animation (always animated).
+                // App icon zoom-in + fade — always animated.
                 FadeTransition(
                   opacity: _logoFade,
                   child: ScaleTransition(
@@ -140,31 +110,34 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                 ),
+                const SizedBox(height: 20),
 
-                const SizedBox(height: 18),
-
+                // Title + tagline slide-up + fade.
                 FadeTransition(
-                  opacity: _logoFade,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.appTitle,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.displaySmall?.copyWith(
-                          color: AppColors.creamLight,
+                  opacity: _textFade,
+                  child: SlideTransition(
+                    position: _textSlide,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.appTitle,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.displaySmall?.copyWith(
+                            color: AppColors.creamLight,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.tagline,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: AppColors.gold,
-                          letterSpacing: 2,
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.tagline,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: AppColors.gold,
+                            letterSpacing: 2,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
