@@ -58,7 +58,6 @@ class _IntroScreenState extends State<IntroScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1F33),
       body: GestureDetector(
         onTap: _goNext,
         child: SizedBox.expand(
