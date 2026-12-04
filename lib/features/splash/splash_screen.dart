@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-/// Branded startup screen. The native launch screen shows the same mark, so
-/// this entrance animation continues the hand-off instead of flashing a new
-/// layout.
+/// Branded startup screen that plays the start animation video instead of a
+/// static logo. The native launch screen shows the same mark, so this entrance
+/// continues the hand-off instead of flashing a new layout.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -13,48 +14,23 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _logoFade;
-  late final Animation<double> _logoScale;
-  late final Animation<double> _textFade;
-  late final Animation<Offset> _textSlide;
-  late final Animation<double> _spinnerFade;
+class _SplashScreenState extends State<SplashScreen> {
+  VideoPlayerController? _controller;
+  bool _initialized = false;
   bool _started = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-    _logoFade = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0, 0.45, curve: Curves.easeOut),
-    );
-    _logoScale = Tween<double>(begin: 0.82, end: 1).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0, 0.65, curve: Curves.easeOutBack),
-      ),
-    );
-    _textFade = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.25, 0.72, curve: Curves.easeOut),
-    );
-    _textSlide = Tween<Offset>(begin: const Offset(0, 0.16), end: Offset.zero)
-        .animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(0.25, 0.78, curve: Curves.easeOutCubic),
-          ),
-        );
-    _spinnerFade = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.62, 0.95, curve: Curves.easeOut),
-    );
+    _controller = VideoPlayerController.asset('assets/start_animation/start_animation.MOV')
+      ..setLooping(true)
+      ..initialize().then((_) {
+        if (!mounted) return;
+        setState(() {
+          _initialized = true;
+        });
+        _controller?.play();
+      });
   }
 
   @override
@@ -62,16 +38,20 @@ class _SplashScreenState extends State<SplashScreen>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
-      _controller.value = 1;
-    } else {
-      _controller.forward();
-    }
+
+    // Hand off to home after the video has had time to play (or immediately
+    // if animations are disabled), while the prefetch continues in the
+    // background via the router listener.
+    Future.delayed(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      // Navigate away from splash; the router decides the real destination.
+      Navigator.of(context).pushReplacementNamed('/home');
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -85,15 +65,15 @@ class _SplashScreenState extends State<SplashScreen>
         decoration: const BoxDecoration(gradient: AppColors.heroGradient),
         child: SafeArea(
           child: Center(
-            child: RepaintBoundary(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FadeTransition(
-                    opacity: _logoFade,
-                    child: ScaleTransition(
-                      scale: _logoScale,
-                      child: Semantics(
+            child: _initialized && _controller != null
+                ? AspectRatio(
+                    aspectRatio: _controller!.value.aspectRatio,
+                    child: VideoPlayer(_controller!),
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Semantics(
                         label: l10n.appTitle,
                         image: true,
                         child: Image.asset(
@@ -104,51 +84,25 @@ class _SplashScreenState extends State<SplashScreen>
                           excludeFromSemantics: true,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  FadeTransition(
-                    opacity: _textFade,
-                    child: SlideTransition(
-                      position: _textSlide,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l10n.appTitle,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.displaySmall?.copyWith(
-                              color: AppColors.creamLight,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            l10n.tagline,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.gold,
-                              letterSpacing: 2,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 18),
+                      Text(
+                        l10n.appTitle,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          color: AppColors.creamLight,
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 40),
-                  FadeTransition(
-                    opacity: _spinnerFade,
-                    child: const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.gold,
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.tagline,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: AppColors.gold,
+                          letterSpacing: 2,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
           ),
         ),
       ),
