@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../home/home_screen.dart';
 
-/// Full-screen intro animation that plays after the native splash screen.
-/// Shows start_animation.gif for 5 seconds, then navigates to HomeScreen.
+/// Full-screen intro sequence:
+/// 1. splash_logo.png for 1 second
+/// 2. start_animation.gif for 5 seconds
+/// 3. HomeScreen
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key});
 
@@ -15,12 +17,18 @@ class IntroScreen extends StatefulWidget {
 
 class _IntroScreenState extends State<IntroScreen> {
   Timer? _timer;
+  int _phase = 0; // 0 = splash_logo.png, 1 = start_animation.gif, 2 = done
 
   @override
   void initState() {
     super.initState();
-    // Show GIF for 5 seconds, then navigate to home
-    _timer = Timer(const Duration(seconds: 5), _goNext);
+    // Phase 0: Show splash_logo.png for 1 second
+    _timer = Timer(const Duration(seconds: 1), () {
+      if (!mounted) return;
+      setState(() => _phase = 1);
+      // Phase 1: Show start_animation.gif for 5 seconds, then go home
+      _timer = Timer(const Duration(seconds: 5), _goNext);
+    });
   }
 
   void _goNext() {
@@ -42,10 +50,15 @@ class _IntroScreenState extends State<IntroScreen> {
       body: GestureDetector(
         onTap: _goNext,
         child: SizedBox.expand(
-          child: Image.asset(
-            'assets/videos/start_animation.gif',
-            fit: BoxFit.cover,
-          ),
+          child: _phase == 0
+              ? Image.asset(
+                  'assets/images/splash_logo.png',
+                  fit: BoxFit.cover,
+                )
+              : Image.asset(
+                  'assets/videos/start_animation.gif',
+                  fit: BoxFit.cover,
+                ),
         ),
       ),
     );
