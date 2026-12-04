@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../home/home_screen.dart';
 
 /// Full-screen intro animation that plays once when the app opens.
-/// After the video ends (or on tap), it pushes the home screen.
+/// After the video ends (or on tap or timeout), it pushes the home screen.
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key});
 
@@ -16,11 +18,14 @@ class _IntroScreenState extends State<IntroScreen> {
   VideoPlayerController? _controller;
   bool _videoReady = false;
   bool _navigated = false;
+  Timer? _advanceTimer;
 
   @override
   void initState() {
     super.initState();
     _initVideo();
+    // Auto-advance to home after 8 seconds even if video fails to play
+    _advanceTimer = Timer(const Duration(seconds: 8), _goNext);
   }
 
   Future<void> _initVideo() async {
@@ -30,20 +35,22 @@ class _IntroScreenState extends State<IntroScreen> {
       );
       await controller.initialize();
       if (!mounted) return;
-      controller.setLooping(true);
-      controller.play();
+      controller.play(); // play once, don't loop
       setState(() {
         _controller = controller;
         _videoReady = true;
       });
     } on Object {
       if (!mounted) return;
+      // Video codec not supported; timer will still advance to home
     }
   }
 
   void _goNext() {
     if (_navigated || !mounted) return;
     _navigated = true;
+    _advanceTimer?.cancel();
+    _controller?.dispose();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const HomeScreen()),
     );
@@ -51,6 +58,7 @@ class _IntroScreenState extends State<IntroScreen> {
 
   @override
   void dispose() {
+    _advanceTimer?.cancel();
     _controller?.dispose();
     super.dispose();
   }
