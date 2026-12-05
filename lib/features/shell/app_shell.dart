@@ -33,6 +33,27 @@ class AppShell extends ConsumerWidget {
     final showNav =
         ref.watch(showBottomNavProvider) || !currentPath.startsWith('/gems');
     final reduceMotion = MediaQuery.of(context).disableAnimations;
+    // Five labelled tabs on a 320 dp phone leave ~60 dp per tab. Shrink the
+    // bar and its labels slightly and clamp only the bar's text scaling so
+    // every label still fits instead of clipping or ellipsizing.
+    final compact = MediaQuery.sizeOf(context).width < 360;
+    final theme = Theme.of(context);
+    final navigationTheme = compact
+        ? theme.navigationBarTheme.copyWith(
+            height: 70,
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => TextStyle(
+                fontSize: 11,
+                fontWeight: states.contains(WidgetState.selected)
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+                color: states.contains(WidgetState.selected)
+                    ? AppColors.navy
+                    : AppColors.inkSoft,
+              ),
+            ),
+          )
+        : theme.navigationBarTheme;
 
     return Scaffold(
       body: AnimatedSwitcher(
@@ -76,39 +97,45 @@ class AppShell extends ConsumerWidget {
                   top: BorderSide(color: AppColors.outline, width: 0.8),
                 ),
               ),
-              child: NavigationBar(
-                selectedIndex: _index,
-                onDestinationSelected: (index) {
-                  if (index == _index) return;
-                  context.go(_paths[index]);
-                },
-                destinations: [
-                  NavigationDestination(
-                    icon: const Icon(Icons.home_outlined),
-                    selectedIcon: const Icon(Icons.home),
-                    label: l10n.home,
+              child: Theme(
+                data: theme.copyWith(navigationBarTheme: navigationTheme),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: compact ? 1.25 : 2,
+                  child: NavigationBar(
+                    selectedIndex: _index,
+                    onDestinationSelected: (index) {
+                      if (index == _index) return;
+                      context.go(_paths[index]);
+                    },
+                    destinations: [
+                      NavigationDestination(
+                        icon: const Icon(Icons.home_outlined),
+                        selectedIcon: const Icon(Icons.home),
+                        label: l10n.home,
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.diamond_outlined),
+                        selectedIcon: const Icon(Icons.diamond),
+                        label: l10n.gems,
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.celebration_outlined),
+                        selectedIcon: const Icon(Icons.celebration),
+                        label: l10n.festivals,
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.confirmation_number_outlined),
+                        selectedIcon: const Icon(Icons.confirmation_number),
+                        label: l10n.tickets,
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.person_outline),
+                        selectedIcon: const Icon(Icons.person),
+                        label: l10n.profile,
+                      ),
+                    ],
                   ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.diamond_outlined),
-                    selectedIcon: const Icon(Icons.diamond),
-                    label: l10n.gems,
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.celebration_outlined),
-                    selectedIcon: const Icon(Icons.celebration),
-                    label: l10n.festivals,
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.confirmation_number_outlined),
-                    selectedIcon: const Icon(Icons.confirmation_number),
-                    label: l10n.tickets,
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.person_outline),
-                    selectedIcon: const Icon(Icons.person),
-                    label: l10n.profile,
-                  ),
-                ],
+                ),
               ),
             )
           : null,

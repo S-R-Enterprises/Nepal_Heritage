@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/common.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'data/admin_data.dart';
@@ -21,7 +22,7 @@ class AdminHubScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(adminSummaryProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: Responsive.pagePadding(context, top: 16, bottom: 32),
           children: [
             Text(
               l10n.adminConsoleSubtitle,
@@ -39,42 +40,53 @@ class AdminHubScreen extends ConsumerWidget {
                 retryLabel: l10n.retry,
                 onRetry: () => ref.invalidate(adminSummaryProvider),
               ),
-              data: (data) => LayoutBuilder(
-                builder: (context, constraints) => GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: constraints.maxWidth < 340 ? 1 : 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: constraints.maxWidth < 360 ? 1.5 : 1.75,
-                  children: [
-                    _SummaryCard(
-                      icon: Icons.diamond_outlined,
-                      label: l10n.adminSummaryPendingGems,
-                      value: formatNumber(data.pendingGems),
-                      color: AppColors.purple,
-                    ),
-                    _SummaryCard(
-                      icon: Icons.confirmation_number_outlined,
-                      label: l10n.adminSummaryBookingsToday,
-                      value: formatNumber(data.bookingsToday),
-                      color: AppColors.skyDeep,
-                    ),
-                    _SummaryCard(
-                      icon: Icons.payments_outlined,
-                      label: l10n.adminSummaryRevenueToday,
-                      value: formatNpr(data.revenueTodayNpr),
-                      color: AppColors.forest,
-                    ),
-                    _SummaryCard(
-                      icon: Icons.storefront_outlined,
-                      label: l10n.adminSummaryOperators,
-                      value: formatNumber(data.operators),
-                      color: AppColors.goldDeep,
-                    ),
-                  ],
-                ),
-              ),
+              data: (data) {
+                final cards = <Widget>[
+                  _SummaryCard(
+                    icon: Icons.diamond_outlined,
+                    label: l10n.adminSummaryPendingGems,
+                    value: formatNumber(data.pendingGems),
+                    color: AppColors.purple,
+                  ),
+                  _SummaryCard(
+                    icon: Icons.confirmation_number_outlined,
+                    label: l10n.adminSummaryBookingsToday,
+                    value: formatNumber(data.bookingsToday),
+                    color: AppColors.skyDeep,
+                  ),
+                  _SummaryCard(
+                    icon: Icons.payments_outlined,
+                    label: l10n.adminSummaryRevenueToday,
+                    value: formatNpr(data.revenueTodayNpr),
+                    color: AppColors.forest,
+                  ),
+                  _SummaryCard(
+                    icon: Icons.storefront_outlined,
+                    label: l10n.adminSummaryOperators,
+                    value: formatNumber(data.operators),
+                    color: AppColors.goldDeep,
+                  ),
+                ];
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth < 340 ? 1 : 2;
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: cards.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        // A fixed extent keeps the tiles the same height at
+                        // every text scale instead of squeezing the labels.
+                        mainAxisExtent: Responsive.scaled(context, 92),
+                      ),
+                      itemBuilder: (context, index) => cards[index],
+                    );
+                  },
+                );
+              },
             ),
             const SizedBox(height: 24),
             _AdminTile(
@@ -217,7 +229,7 @@ class _AdminTile extends StatelessWidget {
           child: Icon(icon, color: color),
         ),
         title: Text(title),
-        subtitle: Text(subtitle),
+        subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
         trailing: const Icon(Icons.chevron_right),
       ),
     );

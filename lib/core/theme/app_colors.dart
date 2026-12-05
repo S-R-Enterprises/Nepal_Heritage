@@ -47,18 +47,13 @@ abstract final class AppColors {
   static const creamDark = glacier;
   static const forest = navy;
   static const forestLight = sky;
-  static const forestMuted = inkSoft;
   static const purple = navyDeep;
   static const purpleAccent = orange;
   static const gold = sun;
   static const goldDeep = orange;
   static const skyDeep = sky;
   static const cyan = sky;
-  static const cyanDeep = navy;
-  static const cyanDark = navyDeep;
   static const goldBright = sun;
-  static const goldDark = orange;
-  static const goldPale = Color(0xFFFFD98A);
   static const muted = inkSoft;
   static const outline = line;
   static const background = snow;
@@ -66,7 +61,6 @@ abstract final class AppColors {
   static const surfaceRaised = snow;
   static const surfaceDeep = glacier;
   static const onGold = navy;
-  static const textPrimary = ink;
   static const textSecondary = inkSoft;
 
   static const heroGradient = AppGradients.hero;
@@ -74,13 +68,6 @@ abstract final class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [orange, sun],
-  );
-  static const cyanGradient = AppGradients.hero;
-  static const goldGradient = sunriseGradient;
-  static const glassGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [white, glacier],
   );
 
   static Color forCategory(String category) => categoryColor(category);

@@ -22,7 +22,12 @@ class GemsLeaderboardCard extends ConsumerWidget {
     final board = ref.watch(leaderboardProvider('all'));
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: EdgeInsets.fromLTRB(
+        Responsive.gutter(context),
+        12,
+        Responsive.gutter(context),
+        0,
+      ),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
@@ -44,20 +49,36 @@ class GemsLeaderboardCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     l10n.leaderboardTopTravelers,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: AppColors.forest,
                     ),
                   ),
                 ),
-                TextButton(
-                  onPressed: () => context.push('/progress'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.purple,
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                // "View leaderboard" is long for a 320 dp phone, especially at
+                // large text. Use the short action there and let the label
+                // scale down rather than squeeze the title or overflow.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => context.push('/progress'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.purple,
+                        padding: EdgeInsets.zero,
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        Responsive.isCompact(context)
+                            ? l10n.seeAll
+                            : l10n.leaderboardViewAll,
+                        maxLines: 1,
+                      ),
+                    ),
                   ),
-                  child: Text(l10n.leaderboardViewAll),
                 ),
               ],
             ),
@@ -113,12 +134,39 @@ class _RankTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final compact = Responsive.isCompact(context);
     final medal = switch (entry.rank) {
       1 => AppColors.gold,
       2 => const Color(0xFFB9C2CC),
       3 => const Color(0xFFC98752),
       _ => AppColors.outline,
     };
+
+    final avatar = CircleAvatar(
+      radius: compact ? 14 : 13,
+      backgroundColor: medal,
+      child: Text(
+        '${entry.rank}',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: AppColors.forest,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+    final name = Text(
+      entry.name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: compact ? TextAlign.center : TextAlign.start,
+      style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+    );
+    final xp = Text(
+      formatNumber(entry.totalXp),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: compact ? TextAlign.center : TextAlign.start,
+      style: theme.textTheme.labelSmall?.copyWith(color: AppColors.muted),
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
@@ -131,45 +179,25 @@ class _RankTile extends StatelessWidget {
           color: entry.isMe ? AppColors.goldDeep : AppColors.outline,
         ),
       ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: Responsive.isCompact(context) ? 11 : 13,
-            backgroundColor: medal,
-            child: Text(
-              '${entry.rank}',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: AppColors.forest,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      // Side-by-side on roomy phones; stacked podium tiles on narrow phones so
+      // the top three travelers keep readable names instead of ellipses.
+      child: compact
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [avatar, const SizedBox(height: 6), name, xp],
+            )
+          : Row(
               children: [
-                Text(
-                  entry.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  formatNumber(entry.totalXp),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: AppColors.muted,
+                avatar,
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [name, xp],
                   ),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

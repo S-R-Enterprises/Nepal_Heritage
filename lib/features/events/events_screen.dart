@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/tap_scale.dart';
@@ -55,6 +56,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final events = ref.watch(eventsProvider);
+    final gutter = Responsive.gutter(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -82,7 +84,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               await ref.read(eventsProvider.future);
             },
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 32),
               itemCount: visible.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 16),
               itemBuilder: (context, index) {
@@ -154,7 +156,9 @@ class _EventCard extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          _cardGradients[index % _cardGradients.length].colors.first
+                          _cardGradients[index % _cardGradients.length]
+                              .colors
+                              .first
                               .withValues(alpha: 0.55),
                           Colors.black.withValues(alpha: 0.78),
                         ],
@@ -163,7 +167,9 @@ class _EventCard extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(
+                    Responsive.isCompact(context) ? 16 : 20,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

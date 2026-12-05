@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart' as latlong;
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/gem_status.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
@@ -118,7 +119,7 @@ class _AdminGemsScreenState extends ConsumerState<AdminGemsScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      label: Text(_statusLabel(status, l10n)),
+                      label: Text(gemStatusLabel(status, l10n)),
                       selected: _status == status,
                       onSelected: (_) => setState(() => _status = status),
                     ),
@@ -165,19 +166,6 @@ class _AdminGemsScreenState extends ConsumerState<AdminGemsScreen> {
         ],
       ),
     );
-  }
-}
-
-String _statusLabel(String status, AppLocalizations l10n) {
-  switch (status) {
-    case 'approved':
-      return l10n.statusApproved;
-    case 'rejected':
-      return l10n.statusRejected;
-    case 'needs_changes':
-      return l10n.statusNeedsChanges;
-    default:
-      return l10n.statusPending;
   }
 }
 
@@ -248,7 +236,7 @@ class _GemCard extends StatelessWidget {
                 ),
                 InfoPill(
                   icon: Icons.circle,
-                  label: _statusLabel(gem.status, l10n),
+                  label: gemStatusLabel(gem.status, l10n),
                   color: switch (gem.status) {
                     'approved' => AppColors.success,
                     'rejected' => AppColors.danger,

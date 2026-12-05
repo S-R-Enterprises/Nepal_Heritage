@@ -89,6 +89,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         return location == '/setup' ? null : '/setup';
       }
 
+      // Keep the branded intro on screen until it finishes; it navigates to
+      // /home itself, where the redirects below pick the right destination.
+      if (location == '/intro') return null;
+
       final auth = ref.read(authControllerProvider);
       if (auth.isLoading && !auth.hasValue) {
         return location == '/intro' ? null : '/intro';
@@ -132,10 +136,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/intro',
-        builder: (context, state) => const IntroScreen(),
-      ),
+      GoRoute(path: '/intro', builder: (context, state) => const IntroScreen()),
       GoRoute(path: '/setup', builder: (context, state) => const SetupScreen()),
       GoRoute(
         path: '/welcome',

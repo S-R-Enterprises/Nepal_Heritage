@@ -86,6 +86,7 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
     final filter = _filter;
     final gems = ref.watch(gemsProvider(filter));
     final width = MediaQuery.sizeOf(context).width;
+    final gutter = Responsive.gutter(context);
 
     final page = Scaffold(
       appBar: AppBar(
@@ -174,21 +175,30 @@ class _DiscoverPageState extends ConsumerState<DiscoverPage> {
                     ),
                   );
                 }
-                return SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: width < 300 ? 1 : 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: width < 360 ? 0.68 : 0.72,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => TapScale(
-                      child: _GemGridCard(
-                        gem: visible[index],
-                        showDistance: _position != null,
+                return SliverPadding(
+                  padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 0),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: width < 300 ? 1 : 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      mainAxisExtent: Responsive.gridExtent(
+                        context,
+                        availableWidth: width - gutter * 2,
+                        columns: width < 300 ? 1 : 2,
+                        aspectRatio: width < 360 ? 0.68 : 0.72,
+                        textRoom: 44,
                       ),
                     ),
-                    childCount: visible.length,
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => TapScale(
+                        child: _GemGridCard(
+                          gem: visible[index],
+                          showDistance: _position != null,
+                        ),
+                      ),
+                      childCount: visible.length,
+                    ),
                   ),
                 );
               },
@@ -225,7 +235,12 @@ class _GemSearchBar extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      padding: EdgeInsets.fromLTRB(
+        Responsive.gutter(context),
+        12,
+        Responsive.gutter(context),
+        4,
+      ),
       child: Row(
         children: [
           Expanded(

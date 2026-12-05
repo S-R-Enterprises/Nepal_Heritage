@@ -19,6 +19,7 @@ class TicketsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final bookings = ref.watch(myBookingsProvider);
     final sites = ref.watch(sitesProvider);
+    final gutter = Responsive.gutter(context);
     final snapshot = bookings.value;
     final bookingsList = snapshot?.bookings ?? const <Booking>[];
     final pending = bookingsList.where((booking) => booking.isPending).toList();
@@ -40,11 +41,16 @@ class TicketsScreen extends ConsumerWidget {
     // Fixed headers/states use SliverToBoxAdapter and keep the same spacing.
     final content = <Widget>[
       SliverToBoxAdapter(
-        child: _BookingsHero(validTickets: validTickets, pending: pending.length),
+        child: _BookingsHero(
+          validTickets: validTickets,
+          pending: pending.length,
+        ),
       ),
       if (snapshot?.isOffline ?? false) ...[
         const SliverToBoxAdapter(child: SizedBox(height: 10)),
-        SliverToBoxAdapter(child: _OfflineBanner(message: l10n.offlineBookings)),
+        SliverToBoxAdapter(
+          child: _OfflineBanner(message: l10n.offlineBookings),
+        ),
       ],
       const SliverToBoxAdapter(child: SizedBox(height: 24)),
       if (bookings.isLoading && snapshot == null)
@@ -80,7 +86,9 @@ class TicketsScreen extends ConsumerWidget {
         )
       else ...[
         if (pending.isNotEmpty) ...[
-          SliverToBoxAdapter(child: SectionHeader(title: l10n.statusAwaitingPayment)),
+          SliverToBoxAdapter(
+            child: SectionHeader(title: l10n.statusAwaitingPayment),
+          ),
           const SliverToBoxAdapter(child: SizedBox(height: 8)),
           SliverList.builder(
             itemCount: pending.length,
@@ -184,7 +192,7 @@ class TicketsScreen extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 32),
               sliver: SliverMainAxisGroup(slivers: content),
             ),
           ],
@@ -213,9 +221,10 @@ class _BookingsHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final compact = Responsive.isCompact(context);
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(compact ? 16 : 18),
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(22),
@@ -223,8 +232,8 @@ class _BookingsHero extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 58,
-            height: 58,
+            width: compact ? 50 : 58,
+            height: compact ? 50 : 58,
             decoration: BoxDecoration(
               color: AppColors.creamLight.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(16),
@@ -389,12 +398,15 @@ class _BookingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      formatNpr(booking.totalNpr),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: AppColors.purple,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        formatNpr(booking.totalNpr),
+                        maxLines: 1,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: AppColors.purple,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -564,8 +576,14 @@ class _TicketSiteTile extends StatelessWidget {
             children: [
               AppNetworkImage(
                 url: site.photoUrl,
-                width: Responsive.cardWidth(context, 72),
-                height: Responsive.cardWidth(context, 72),
+                width: Responsive.cardWidth(
+                  context,
+                  Responsive.isCompact(context) ? 62 : 72,
+                ),
+                height: Responsive.cardWidth(
+                  context,
+                  Responsive.isCompact(context) ? 62 : 72,
+                ),
                 borderRadius: 12,
                 placeholderIcon: Icons.account_balance_outlined,
               ),

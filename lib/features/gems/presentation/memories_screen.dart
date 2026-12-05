@@ -69,6 +69,8 @@ class MemoriesScreen extends ConsumerWidget {
           ),
         ),
         data: (items) {
+          final width = MediaQuery.sizeOf(context).width;
+          final columns = width < 600 ? 3 : (width < 900 ? 5 : 7);
           if (items.isEmpty) {
             return Center(
               child: Padding(
@@ -115,8 +117,8 @@ class MemoriesScreen extends ConsumerWidget {
                   parent: AlwaysScrollableScrollPhysics(),
                 ),
                 padding: const EdgeInsets.all(2),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
                   mainAxisSpacing: 2,
                   crossAxisSpacing: 2,
                 ),

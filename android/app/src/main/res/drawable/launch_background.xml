@@ -2,6 +2,9 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
     <item>
+        <!-- splash_logo.png is pre-cropped to the 9:20 phone aspect so
+             gravity="fill" covers the screen without distorting the artwork.
+             Keep it in sync with the Dart intro, which uses BoxFit.cover. -->
         <bitmap android:gravity="fill" android:src="@drawable/splash_logo"/>
     </item>
 </layer-list>
