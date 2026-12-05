@@ -23,7 +23,4 @@ abstract final class Env {
     // --dart-define=API_BASE_URL=... for local development.
     return 'https://grateful-opossum-376.ap-southeast-2.convex.site/api/v1';
   }
-
-  static bool get isAndroid =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 }

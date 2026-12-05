@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../data/events_data.dart';
 
@@ -92,13 +93,29 @@ class _FestivalCalendarState extends State<FestivalCalendar> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toString();
+    final compact = Responsive.isCompact(context);
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
     final leading = (DateTime(_month.year, _month.month, 1).weekday - 1) % 7;
     final selected = widget.selectedDate;
     final selectedCount = selected == null ? 0 : _countOn(selected);
+    // A full month name crowds the arrows on a 320 dp phone.
+    final monthLabel =
+        (compact ? DateFormat.yMMM(locale) : DateFormat.yMMMM(locale)).format(
+          _month,
+        );
+    final iconButtonStyle = IconButton.styleFrom(
+      minimumSize: Size.square(compact ? 38 : 44),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: EdgeInsets.fromLTRB(
+        compact ? 10 : 14,
+        12,
+        compact ? 10 : 14,
+        12,
+      ),
       decoration: BoxDecoration(
         color: AppColors.creamLight,
         borderRadius: BorderRadius.circular(22),
@@ -125,16 +142,21 @@ class _FestivalCalendarState extends State<FestivalCalendar> {
                         color: AppColors.muted,
                       ),
                     ),
-                    Text(
-                      DateFormat.yMMMM(locale).format(_month),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: AppColors.forest,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        monthLabel,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: AppColors.forest,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
               IconButton(
+                style: iconButtonStyle,
                 tooltip: l10n.calendarClearFilter,
                 icon: const Icon(Icons.restore, size: 20),
                 onPressed: () {
@@ -147,10 +169,14 @@ class _FestivalCalendarState extends State<FestivalCalendar> {
                 },
               ),
               IconButton(
+                style: iconButtonStyle,
+                tooltip: l10n.back,
                 icon: const Icon(Icons.chevron_left, size: 22),
                 onPressed: () => _changeMonth(-1),
               ),
               IconButton(
+                style: iconButtonStyle,
+                tooltip: l10n.next,
                 icon: const Icon(Icons.chevron_right, size: 22),
                 onPressed: () => _changeMonth(1),
               ),
@@ -170,12 +196,14 @@ class _FestivalCalendarState extends State<FestivalCalendar> {
             itemBuilder: (context, index) {
               if (index < 7) {
                 return Center(
-                  child: Text(
-                    _weekdayLabels[index],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.muted,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _weekdayLabels[index],
+                      maxLines: 1,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
                     ),
                   ),
                 );
@@ -224,14 +252,20 @@ class _FestivalCalendarState extends State<FestivalCalendar> {
                     ),
                   ),
                 ),
-                TextButton(
-                  onPressed: () => widget.onDateSelected(null),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => widget.onDateSelected(null),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(l10n.calendarClearFilter),
+                    ),
                   ),
-                  child: Text(l10n.calendarClearFilter),
                 ),
               ],
             ),
@@ -282,11 +316,16 @@ class _DayCell extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              '$day',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: foreground,
-                fontWeight: isToday || isSelected ? FontWeight.w800 : null,
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '$day',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: foreground,
+                    fontWeight: isToday || isSelected ? FontWeight.w800 : null,
+                  ),
+                ),
               ),
             ),
             if (eventCount > 0)

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/gem_status.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
@@ -85,7 +86,7 @@ class GemDetailScreen extends ConsumerWidget {
                       const SizedBox(width: 8),
                       InfoPill(
                         icon: Icons.fact_check_outlined,
-                        label: _statusLabel(data.status, l10n),
+                        label: gemStatusLabel(data.status, l10n),
                         color: _statusColor(data.status),
                       ),
                     ],
@@ -254,19 +255,6 @@ class GemDetailScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-String _statusLabel(String status, AppLocalizations l10n) {
-  switch (status) {
-    case 'approved':
-      return l10n.statusApproved;
-    case 'rejected':
-      return l10n.statusRejected;
-    case 'needs_changes':
-      return l10n.statusNeedsChanges;
-    default:
-      return l10n.statusPending;
   }
 }
 

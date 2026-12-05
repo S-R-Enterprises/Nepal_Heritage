@@ -29,6 +29,7 @@ class HomeScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final home = ref.watch(homeProvider);
     final width = MediaQuery.sizeOf(context).width;
+    final gutter = Responsive.gutter(context);
 
     return Scaffold(
       body: SafeArea(
@@ -49,18 +50,18 @@ class HomeScreen extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 0),
                   sliver: SliverToBoxAdapter(
                     child: _Header(userName: data.userName),
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 18, gutter, 0),
                   sliver: SliverToBoxAdapter(child: const _SearchPill()),
                 ),
                 if (data.upcomingEvent != null) ...[
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+                    padding: EdgeInsets.fromLTRB(gutter, 26, gutter, 0),
                     sliver: SliverToBoxAdapter(
                       child: SectionHeader(
                         title: l10n.upcomingFestival,
@@ -70,7 +71,7 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
                     sliver: SliverToBoxAdapter(
                       child: TapScale(
                         child: _UpcomingCard(event: data.upcomingEvent!),
@@ -79,7 +80,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ],
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 26, gutter, 0),
                   sliver: SliverToBoxAdapter(
                     child: SectionHeader(
                       title: l10n.festivals,
@@ -99,7 +100,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                           )
                         : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                            padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
                             scrollDirection: Axis.horizontal,
                             itemCount: data.festivals.length,
                             separatorBuilder: (_, _) =>
@@ -114,7 +115,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 26, gutter, 0),
                   sliver: SliverToBoxAdapter(
                     child: SectionHeader(
                       title: l10n.heritageSites,
@@ -127,7 +128,7 @@ class HomeScreen extends ConsumerWidget {
                   child: SizedBox(
                     height: Responsive.scaled(context, 232),
                     child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
                       scrollDirection: Axis.horizontal,
                       itemCount: data.sites.length,
                       separatorBuilder: (_, _) => const SizedBox(width: 14),
@@ -137,7 +138,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 26, gutter, 0),
                   sliver: SliverToBoxAdapter(
                     child: SectionHeader(
                       title: l10n.hiddenGems,
@@ -147,13 +148,21 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
                   sliver: SliverGrid(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: width < 320 ? 1 : 2,
                       mainAxisSpacing: 12,
                       crossAxisSpacing: 12,
-                      childAspectRatio: width < 360 ? 0.72 : 0.78,
+                      // Artwork stays proportional; the extra room keeps the
+                      // two text lines under it from clipping at large fonts.
+                      mainAxisExtent: Responsive.gridExtent(
+                        context,
+                        availableWidth: width - gutter * 2,
+                        columns: width < 320 ? 1 : 2,
+                        aspectRatio: width < 360 ? 0.72 : 0.78,
+                        textRoom: 40,
+                      ),
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) =>
@@ -163,7 +172,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 26, gutter, 0),
                   sliver: SliverToBoxAdapter(
                     child: SectionHeader(
                       title: l10n.trekkingRoutes,
@@ -173,7 +182,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
                   sliver: SliverList.separated(
                     itemCount: data.routes.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -206,11 +215,14 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.helloName(userName),
-                style: theme.textTheme.headlineLarge,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  l10n.helloName(userName),
+                  style: theme.textTheme.headlineLarge,
+                  maxLines: 1,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -228,7 +240,7 @@ class _Header extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: () => context.go('/profile'),
           child: CircleAvatar(
-            radius: 25,
+            radius: Responsive.isCompact(context) ? 22 : 25,
             backgroundColor: AppColors.forest,
             child: Text(
               initialsOf(userName),
@@ -321,7 +333,9 @@ class _UpcomingCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(
+                  Responsive.isCompact(context) ? 16 : 20,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -464,7 +478,9 @@ class _FestivalCard extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            _cardGradients[index % _cardGradients.length].colors.first
+                            _cardGradients[index % _cardGradients.length]
+                                .colors
+                                .first
                                 .withValues(alpha: 0.55),
                             Colors.black.withValues(alpha: 0.8),
                           ],

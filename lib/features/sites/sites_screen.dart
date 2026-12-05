@@ -33,13 +33,14 @@ class _SitesScreenState extends ConsumerState<SitesScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final sites = ref.watch(sitesProvider);
+    final gutter = Responsive.gutter(context);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.heritageSites)),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 8),
             child: TextField(
               controller: _search,
               textInputAction: TextInputAction.search,
@@ -60,7 +61,7 @@ class _SitesScreenState extends ConsumerState<SitesScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: EdgeInsets.symmetric(horizontal: gutter),
             child: Align(
               alignment: Alignment.centerLeft,
               child: FilterChip(
@@ -104,7 +105,7 @@ class _SitesScreenState extends ConsumerState<SitesScreen> {
                     await ref.read(sitesProvider.future);
                   },
                   child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 32),
                     itemCount: filtered.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 14),
                     itemBuilder: (context, index) =>
@@ -206,12 +207,21 @@ class _SiteListCard extends StatelessWidget {
                             style: theme.textTheme.bodySmall,
                           ),
                         ),
-                        Text(
-                          site.priceFromNpr == null
-                              ? l10n.bookingSoon
-                              : l10n.priceFrom(formatNpr(site.priceFromNpr)),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: AppColors.purple,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              site.priceFromNpr == null
+                                  ? l10n.bookingSoon
+                                  : l10n.priceFrom(
+                                      formatNpr(site.priceFromNpr),
+                                    ),
+                              maxLines: 1,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: AppColors.purple,
+                              ),
+                            ),
                           ),
                         ),
                       ],

@@ -61,7 +61,7 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
 
               return ListView.builder(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                padding: Responsive.pagePadding(context, top: 8, bottom: 32),
                 itemCount: leaderBody + 1,
                 itemBuilder: (context, index) {
                   if (index == 0) return _LevelCard(data: data);
@@ -96,13 +96,25 @@ class _PassportScreenState extends ConsumerState<PassportScreen> {
                         text: l10n.noBadges,
                       );
                     }
-                    return Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final badge in data.badges)
-                          _BadgeTile(badge: badge),
-                      ],
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        const spacing = 10.0;
+                        final columns = constraints.maxWidth < 300 ? 1 : 2;
+                        final width =
+                            (constraints.maxWidth - spacing * (columns - 1)) /
+                            columns;
+                        return Wrap(
+                          spacing: spacing,
+                          runSpacing: spacing,
+                          children: [
+                            for (final badge in data.badges)
+                              SizedBox(
+                                width: width,
+                                child: _BadgeTile(badge: badge),
+                              ),
+                          ],
+                        );
+                      },
                     );
                   }
                   if (index == xpGap) return const SizedBox(height: 26);
@@ -154,7 +166,7 @@ class _LevelCard extends StatelessWidget {
     final level = data.level;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(Responsive.isCompact(context) ? 16 : 20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -190,6 +202,8 @@ class _LevelCard extends StatelessWidget {
                   children: [
                     Text(
                       level.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: AppColors.creamLight,
                       ),
@@ -205,13 +219,15 @@ class _LevelCard extends StatelessWidget {
                 ),
               ),
               Flexible(
-                child: Text(
-                  l10n.xpLabel(data.totalXp),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: AppColors.gold,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    l10n.xpLabel(data.totalXp),
+                    maxLines: 1,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.gold,
+                    ),
                   ),
                 ),
               ),
@@ -430,7 +446,6 @@ class _BadgeTile extends StatelessWidget {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     return Container(
-      width: Responsive.cardWidth(context, 160),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -663,10 +678,17 @@ class _LeaderboardTile extends StatelessWidget {
               style: theme.textTheme.titleMedium,
             ),
           ),
-          Text(
-            l10n.xpLabel(entry.totalXp),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: AppColors.purple,
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                l10n.xpLabel(entry.totalXp),
+                maxLines: 1,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: AppColors.purple,
+                ),
+              ),
             ),
           ),
         ],

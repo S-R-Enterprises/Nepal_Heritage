@@ -70,6 +70,39 @@ void main() {
     expect(normal, 240);
   });
 
+  testWidgets('grid tiles grow for large text without widening', (
+    tester,
+  ) async {
+    final normal = await _measure(
+      tester,
+      size: const Size(320, 568),
+      measure: (context) => Responsive.gridExtent(
+        context,
+        availableWidth: 288,
+        columns: 2,
+        aspectRatio: 0.72,
+        textRoom: 40,
+      ),
+    );
+    final largeText = await _measure(
+      tester,
+      size: const Size(320, 568),
+      textScale: 1.5,
+      measure: (context) => Responsive.gridExtent(
+        context,
+        availableWidth: 288,
+        columns: 2,
+        aspectRatio: 0.72,
+        textRoom: 40,
+      ),
+    );
+
+    // (288 - 12) / 2 = 138 wide; 138 / 0.72 = 191.67 tall.
+    expect(normal, closeTo(191.67, 0.01));
+    // Half a text step adds 20 dp for the enlarged labels.
+    expect(largeText, closeTo(211.67, 0.01));
+  });
+
   testWidgets('dialogs never exceed the available phone width', (tester) async {
     final width = await _measure(
       tester,

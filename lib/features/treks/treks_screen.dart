@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/app_network_image.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/tap_scale.dart';
@@ -42,6 +43,7 @@ class _TreksScreenState extends ConsumerState<TreksScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final treks = ref.watch(treksProvider);
+    final gutter = Responsive.gutter(context);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.trekkingRoutes)),
@@ -49,7 +51,7 @@ class _TreksScreenState extends ConsumerState<TreksScreen> {
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 8),
             child: Row(
               children: [
                 _Filter(
@@ -101,7 +103,7 @@ class _TreksScreenState extends ConsumerState<TreksScreen> {
                     await ref.read(treksProvider.future);
                   },
                   child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 32),
                     itemCount: filtered.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) => TapScale(
@@ -182,7 +184,9 @@ class _TrekCard extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          _cardGradients[index % _cardGradients.length].colors.first
+                          _cardGradients[index % _cardGradients.length]
+                              .colors
+                              .first
                               .withValues(alpha: 0.5),
                           Colors.black.withValues(alpha: 0.82),
                         ],

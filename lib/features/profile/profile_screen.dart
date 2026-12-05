@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/responsive.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/tap_scale.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -22,6 +23,8 @@ class ProfileScreen extends ConsumerWidget {
       return const Scaffold(body: LoadingState());
     }
 
+    final compact = Responsive.isCompact(context);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.profile),
@@ -34,10 +37,10 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        padding: Responsive.pagePadding(context, top: 12, bottom: 32),
         children: [
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(compact ? 16 : 20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
@@ -51,7 +54,7 @@ class ProfileScreen extends ConsumerWidget {
                 Row(
                   children: [
                     CircleAvatar(
-                      radius: 32,
+                      radius: compact ? 28 : 32,
                       backgroundColor: AppColors.gold,
                       child: Text(
                         initialsOf(user.displayName),
@@ -100,22 +103,27 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _ProfileStat(
-                      value: formatNumber(user.totalXp),
-                      label: l10n.xpPoints,
-                      icon: Icons.bolt,
+                    Expanded(
+                      child: _ProfileStat(
+                        value: formatNumber(user.totalXp),
+                        label: l10n.xpPoints,
+                        icon: Icons.bolt,
+                      ),
                     ),
-                    _ProfileStat(
-                      value: '${user.levelNo}',
-                      label: l10n.yourProgress,
-                      icon: Icons.military_tech_outlined,
+                    Expanded(
+                      child: _ProfileStat(
+                        value: '${user.levelNo}',
+                        label: l10n.yourProgress,
+                        icon: Icons.military_tech_outlined,
+                      ),
                     ),
-                    _ProfileStat(
-                      value: user.role,
-                      label: l10n.memberRole,
-                      icon: Icons.badge_outlined,
+                    Expanded(
+                      child: _ProfileStat(
+                        value: user.role,
+                        label: l10n.memberRole,
+                        icon: Icons.badge_outlined,
+                      ),
                     ),
                   ],
                 ),
@@ -123,100 +131,112 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 22),
-          Row(
-            children: [
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.explore_outlined,
-                  label: l10n.travelPassport,
-                  color: AppColors.purple,
-                  onTap: () => context.push('/progress'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.diamond_outlined,
-                  label: l10n.mySubmissions,
-                  color: AppColors.goldDeep,
-                  onTap: () => context.go('/gems'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.confirmation_number_outlined,
-                  label: l10n.myTickets,
-                  color: AppColors.skyDeep,
-                  onTap: () => context.go('/tickets'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.people_outline,
-                  label: l10n.friendsTitle,
-                  color: AppColors.goldDeep,
-                  onTap: () => context.push('/friends'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.chat_bubble_outline,
-                  label: l10n.chatTitle,
-                  color: AppColors.purpleAccent,
-                  onTap: () => context.push('/chat'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.settings_outlined,
-                  label: l10n.profileSettings,
-                  color: AppColors.forest,
-                  onTap: () => context.push('/settings'),
-                ),
-              ),
-            ],
-          ),
-          if (user.role == 'operator' || user.role == 'admin') ...[
-            const SizedBox(height: 12),
-            Row(
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: _QuickAction(
-                    icon: Icons.qr_code_scanner,
-                    label: l10n.scannerTitle,
-                    color: AppColors.purpleAccent,
-                    onTap: () => context.push('/scan'),
+                    icon: Icons.explore_outlined,
+                    label: l10n.travelPassport,
+                    color: AppColors.purple,
+                    onTap: () => context.push('/progress'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: user.role == 'admin'
-                      ? _QuickAction(
-                          icon: Icons.admin_panel_settings_outlined,
-                          label: l10n.adminConsole,
-                          color: AppColors.forest,
-                          onTap: () => context.push('/admin'),
-                        )
-                      : _QuickAction(
-                          icon: Icons.storefront_outlined,
-                          label: l10n.operatorSitesTitle,
-                          color: AppColors.forest,
-                          onTap: () => context.push('/operator'),
-                        ),
+                  child: _QuickAction(
+                    icon: Icons.diamond_outlined,
+                    label: l10n.mySubmissions,
+                    color: AppColors.goldDeep,
+                    onTap: () => context.go('/gems'),
+                  ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _QuickAction(
+                    icon: Icons.confirmation_number_outlined,
+                    label: l10n.myTickets,
+                    color: AppColors.skyDeep,
+                    onTap: () => context.go('/tickets'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _QuickAction(
+                    icon: Icons.people_outline,
+                    label: l10n.friendsTitle,
+                    color: AppColors.goldDeep,
+                    onTap: () => context.push('/friends'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _QuickAction(
+                    icon: Icons.chat_bubble_outline,
+                    label: l10n.chatTitle,
+                    color: AppColors.purpleAccent,
+                    onTap: () => context.push('/chat'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _QuickAction(
+                    icon: Icons.settings_outlined,
+                    label: l10n.profileSettings,
+                    color: AppColors.forest,
+                    onTap: () => context.push('/settings'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (user.role == 'operator' || user.role == 'admin') ...[
+            const SizedBox(height: 12),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.qr_code_scanner,
+                      label: l10n.scannerTitle,
+                      color: AppColors.purpleAccent,
+                      onTap: () => context.push('/scan'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: user.role == 'admin'
+                        ? _QuickAction(
+                            icon: Icons.admin_panel_settings_outlined,
+                            label: l10n.adminConsole,
+                            color: AppColors.forest,
+                            onTap: () => context.push('/admin'),
+                          )
+                        : _QuickAction(
+                            icon: Icons.storefront_outlined,
+                            label: l10n.operatorSitesTitle,
+                            color: AppColors.forest,
+                            onTap: () => context.push('/operator'),
+                          ),
+                  ),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 26),
@@ -319,12 +339,14 @@ class _ProfileStat extends StatelessWidget {
       children: [
         Icon(icon, color: AppColors.gold, size: 20),
         const SizedBox(height: 4),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: AppColors.creamLight,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: AppColors.creamLight,
+            ),
           ),
         ),
         const SizedBox(height: 2),
