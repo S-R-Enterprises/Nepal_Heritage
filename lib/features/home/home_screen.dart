@@ -11,6 +11,7 @@ import '../../core/widgets/tap_scale.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../events/data/events_data.dart';
 import '../gems/data/gems_data.dart';
+import '../notifications/data/notifications_data.dart';
 import '../sites/data/sites_data.dart';
 import '../treks/data/treks_data.dart';
 import 'data/home_data.dart';
@@ -200,15 +201,16 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({required this.userName});
 
   final String userName;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final unread = ref.watch(unreadNotificationCountProvider);
     return Row(
       children: [
         Expanded(
@@ -235,7 +237,22 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 4),
+        IconButton(
+          tooltip: l10n.notifications,
+          onPressed: () => context.push('/notifications'),
+          icon: Badge(
+            isLabelVisible: unread > 0,
+            backgroundColor: AppColors.purple,
+            textColor: AppColors.creamLight,
+            label: Text(unread > 9 ? '9+' : '$unread'),
+            child: const Icon(
+              Icons.notifications_outlined,
+              color: AppColors.forest,
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
         InkWell(
           customBorder: const CircleBorder(),
           onTap: () => context.go('/profile'),

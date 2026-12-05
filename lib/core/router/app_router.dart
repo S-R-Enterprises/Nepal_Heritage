@@ -30,6 +30,7 @@ import '../../features/gems/presentation/capture_screen.dart';
 import '../../features/gems/presentation/location_onboarding_screen.dart';
 import '../../features/gems/presentation/my_submissions_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/notifications/notifications_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
 import '../../features/operator/operator_scans_screen.dart';
@@ -255,6 +256,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/friends',
         builder: (context, state) => const FriendsScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/chat',

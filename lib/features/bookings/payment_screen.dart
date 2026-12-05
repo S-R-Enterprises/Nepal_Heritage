@@ -22,7 +22,8 @@ class PaymentScreen extends ConsumerStatefulWidget {
   ConsumerState<PaymentScreen> createState() => _PaymentScreenState();
 }
 
-class _PaymentScreenState extends ConsumerState<PaymentScreen> {
+class _PaymentScreenState extends ConsumerState<PaymentScreen>
+    with WidgetsBindingObserver {
   Timer? _timer;
   String _gateway = 'esewa';
   String _flow = 'intent';
@@ -33,10 +34,12 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   String? _idempotencyKey;
   bool _busy = false;
   bool _awaitingBrowser = false;
+  bool _autoConfirmScheduled = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -44,8 +47,34 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Returning from the gateway browser is the most common way a payment
+    // completes. Confirm automatically instead of making the traveller hunt
+    // for the "check again" button.
+    if (state == AppLifecycleState.resumed && _awaitingBrowser) {
+      setState(() => _awaitingBrowser = false);
+      _scheduleAutoConfirm();
+    }
+  }
+
+  void _scheduleAutoConfirm() {
+    if (_autoConfirmScheduled || _busy || _result != null) return;
+    _autoConfirmScheduled = true;
+    // Give the gateway webhook a moment to land before asking the API.
+    Future<void>.delayed(const Duration(milliseconds: 1200), () async {
+      _autoConfirmScheduled = false;
+      if (!mounted || _busy || _result != null) return;
+      final booking = ref.read(bookingProvider(widget.bookingId)).value;
+      final payment = _activePayment ?? booking?.latestInitiatedPayment;
+      if (payment == null) return;
+      await _confirmPayment(payment);
+    });
   }
 
   void _selectGateway(String gateway) {
@@ -115,50 +144,60 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           ),
         );
         if (confirmed == true) {
-          await _confirmPayment(booking);
+          await _confirmPayment(initiation.payment);
         }
         return;
       }
 
       final checkoutUrl = initiation.checkoutUrl;
+      var openedBrowser = false;
       if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
         final uri = Uri.parse(checkoutUrl);
-        final canOpen = await canLaunchUrl(uri);
-        if (!canOpen) {
+        if (!await canLaunchUrl(uri)) {
           if (mounted) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(l10n.esewaAppMissing)));
           }
         } else {
-          final opened = await launchUrl(
+          openedBrowser = await launchUrl(
             uri,
             mode: LaunchMode.externalApplication,
           );
-          if (!opened && mounted) {
+          if (!openedBrowser && mounted) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(l10n.genericError)));
           }
         }
       }
-      if (mounted) setState(() => _awaitingBrowser = true);
+      if (mounted) {
+        setState(() {
+          // Only wait for a browser return when checkout actually opened.
+          _awaitingBrowser = openedBrowser;
+          if (!openedBrowser) _idempotencyKey = null;
+        });
+      }
+      if (!openedBrowser && !initiation.reused) {
+        // Nothing opened; the existing payment cannot be reused, so let the
+        // next attempt request a fresh checkout URL.
+        if (mounted) setState(() => _idempotencyKey = null);
+      }
     } catch (error) {
       if (!mounted) return;
-      setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        // A failed initiation must not be retried with the same request key,
+        // or the server replays the failed record instead of a new checkout.
+        _idempotencyKey = null;
+        _awaitingBrowser = false;
+      });
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
     }
   }
 
-  Future<void> _confirmPayment(Booking booking) async {
-    if (_busy) return;
+  Future<void> _confirmPayment(PaymentRecord payment, {int attempt = 0}) async {
+    if (_busy && attempt == 0) return;
     final l10n = AppLocalizations.of(context);
-    final payment = _activePayment ?? booking.latestInitiatedPayment;
-    if (payment == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.paymentNotConfirmed)));
-      return;
-    }
-
     setState(() => _busy = true);
     try {
       final confirmed = await ref
@@ -171,9 +210,19 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       setState(() {
         _result = confirmed;
         _busy = false;
+        _awaitingBrowser = false;
       });
     } catch (error) {
       if (!mounted) return;
+      // The gateway reports success asynchronously. Poll a few times before
+      // surfacing an error so a webhook that lands a second late still wins.
+      if (error is ApiException &&
+          error.code == 'PAYMENT_PENDING' &&
+          attempt < 3) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        if (!mounted || _result != null) return;
+        return _confirmPayment(payment, attempt: attempt + 1);
+      }
       setState(() => _busy = false);
       if (error is ApiException &&
           (error.code == 'BOOKING_EXPIRED' ||
@@ -185,6 +234,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(errorText(error, l10n))));
     }
+  }
+
+  void _confirmLatest(Booking booking) {
+    final payment = _activePayment ?? booking.latestInitiatedPayment;
+    if (payment == null) {
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.paymentNotConfirmed)));
+      return;
+    }
+    _confirmPayment(payment);
   }
 
   Future<void> _cancelBooking(Booking booking) async {
@@ -284,14 +344,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             _resetInitiation();
           },
           onFlowChanged: _selectFlow,
-          onConfirm: () => _confirmPayment(booking),
+          onConfirm: () => _confirmLatest(booking),
           onStart: () => _startPayment(booking),
           onCancel: () => _cancelBooking(booking),
         );
       },
     );
   }
-
 }
 
 class _PendingPaymentView extends ConsumerWidget {

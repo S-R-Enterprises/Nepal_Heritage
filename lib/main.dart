@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,15 +28,6 @@ Future<void> main() async {
     debugPrint('Firebase is not configured: $error');
     debugPrintStack(stackTrace: stack);
   }
-  if (firebaseReady) {
-    try {
-      await initBackgroundSync();
-    } catch (error, stack) {
-      debugPrint('Background sync is not available: $error');
-      debugPrintStack(stackTrace: stack);
-    }
-  }
-
   runApp(
     ProviderScope(
       overrides: [
@@ -44,4 +37,19 @@ Future<void> main() async {
       child: const NepalHeritageApp(),
     ),
   );
+
+  // Registering the periodic sync is not needed for the first frame. Defer it
+  // until after the app has started so WorkManager cannot delay launch.
+  if (firebaseReady) {
+    unawaited(_initBackgroundSyncSafely());
+  }
+}
+
+Future<void> _initBackgroundSyncSafely() async {
+  try {
+    await initBackgroundSync();
+  } catch (error, stack) {
+    debugPrint('Background sync is not available: $error');
+    debugPrintStack(stackTrace: stack);
+  }
 }

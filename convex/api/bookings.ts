@@ -310,6 +310,20 @@ export const expireStale = internalMutation({
       .collect();
     for (const booking of pending) {
       await ctx.db.patch(booking._id, { status: "expired" });
+      // An abandoned checkout must not stay "initiated" forever: a late
+      // gateway callback could otherwise confirm an expired hold.
+      const payments = await ctx.db
+        .query("payments")
+        .withIndex("by_booking", (q) => q.eq("bookingId", booking.id))
+        .collect();
+      for (const payment of payments) {
+        if (payment.status === "initiated") {
+          await ctx.db.patch(payment._id, {
+            status: "failed",
+            updatedAt: Date.now(),
+          });
+        }
+      }
     }
     return pending.length;
   },

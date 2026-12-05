@@ -15,6 +15,7 @@ import type * as api_events from "../api/events.js";
 import type * as api_gems from "../api/gems.js";
 import type * as api_health from "../api/health.js";
 import type * as api_home from "../api/home.js";
+import type * as api_notifications from "../api/notifications.js";
 import type * as api_operator from "../api/operator.js";
 import type * as api_payments from "../api/payments.js";
 import type * as api_progress from "../api/progress.js";
@@ -54,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   "api/gems": typeof api_gems;
   "api/health": typeof api_health;
   "api/home": typeof api_home;
+  "api/notifications": typeof api_notifications;
   "api/operator": typeof api_operator;
   "api/payments": typeof api_payments;
   "api/progress": typeof api_progress;

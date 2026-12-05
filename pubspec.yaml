@@ -42,6 +42,7 @@ dependencies:
   permission_handler: ^13.0.2
   gal: ^3.0.1
   video_player: ^2.9.1
+  firebase_messaging: ^17.1.0
 
 dev_dependencies:
   flutter_test:

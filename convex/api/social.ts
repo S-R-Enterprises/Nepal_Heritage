@@ -1,4 +1,6 @@
 ﻿import { internalMutation, internalQuery } from "../_generated/server";
+import type { MutationCtx } from "../_generated/server";
+import { internal } from "../_generated/api";
 import { apiArgs } from "../lib/args";
 import {
   fail,
@@ -11,6 +13,7 @@ import {
 } from "../lib/api";
 import { displayName, requireUser, type Ctx } from "../lib/auth";
 import { nextId } from "../lib/ids";
+import { createNotification } from "../lib/notifications";
 import { iso } from "../lib/time";
 import type { Doc } from "../_generated/dataModel";
 
@@ -59,6 +62,34 @@ async function friendshipBetween(ctx: Ctx, a: number, b: number) {
       q.eq("userAId", keys.userAId).eq("userBId", keys.userBId),
     )
     .unique();
+}
+
+/** Stores the in-app notification and asks FCM to deliver it in the background. */
+async function notifyFriendEvent(
+  ctx: MutationCtx,
+  input: {
+    userId: number;
+    type: "friend_request" | "friend_accepted";
+    title: string;
+    body: string;
+    requestId: number;
+  },
+) {
+  await createNotification(ctx, {
+    userId: input.userId,
+    type: input.type,
+    title: input.title,
+    body: input.body,
+    route: "/friends",
+    data: { requestId: input.requestId },
+  });
+  await ctx.scheduler.runAfter(0, internal.api.notifications.push, {
+    userId: input.userId,
+    title: input.title,
+    body: input.body,
+    route: "/friends",
+    type: input.type,
+  });
 }
 
 async function requestView(ctx: Ctx, row: Doc<"friendRequests">, viewerId: number) {
@@ -212,6 +243,13 @@ export const addFriend = internalMutation({
           status: "accepted",
           updatedAt: now,
         });
+        await notifyFriendEvent(ctx, {
+          userId: target.id,
+          type: "friend_accepted",
+          title: "Friend request accepted",
+          body: `${displayName(me)} accepted your friend request.`,
+          requestId: existing.id,
+        });
         return raw({ accepted: true, friend: socialUser(target) });
       }
       return raw({
@@ -244,6 +282,13 @@ export const addFriend = internalMutation({
       });
       row = (await ctx.db.get(id))!;
     }
+    await notifyFriendEvent(ctx, {
+      userId: target.id,
+      type: "friend_request",
+      title: "New friend request",
+      body: `${displayName(me)} wants to be your friend.`,
+      requestId: row.id,
+    });
     return raw({ accepted: false, request: await requestView(ctx, row, me.id) });
   },
 });
@@ -293,6 +338,15 @@ export const acceptRequest = internalMutation({
       updatedAt: Date.now(),
     });
     const requester = await userById(ctx, request.requesterId);
+    if (requester) {
+      await notifyFriendEvent(ctx, {
+        userId: requester.id,
+        type: "friend_accepted",
+        title: "Friend request accepted",
+        body: `${displayName(me)} accepted your friend request.`,
+        requestId: request.id,
+      });
+    }
     return raw({
       accepted: true,
       friend: requester ? socialUser(requester) : null,

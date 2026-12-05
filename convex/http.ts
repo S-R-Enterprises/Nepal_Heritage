@@ -133,6 +133,21 @@ const routes: Route[] = [
     pattern: "/me/device-tokens",
     run: runMutation(internal.api.auth.deviceToken),
   },
+  {
+    method: "DELETE",
+    pattern: "/me/device-tokens",
+    run: runMutation(internal.api.auth.removeDeviceToken),
+  },
+  {
+    method: "GET",
+    pattern: "/notifications",
+    run: runQuery(internal.api.notifications.list),
+  },
+  {
+    method: "POST",
+    pattern: "/notifications/read",
+    run: runMutation(internal.api.notifications.markRead),
+  },
 
   { method: "GET", pattern: "/sites", run: runQuery(internal.api.sites.list) },
   { method: "GET", pattern: "/sites/:id", run: runQuery(internal.api.sites.detail) },

@@ -61,6 +61,13 @@ const friendRequestStatus = v.union(
   v.literal("declined"),
 );
 const messageKind = v.union(v.literal("text"), v.literal("share"));
+const notificationType = v.union(
+  v.literal("friend_request"),
+  v.literal("friend_accepted"),
+  v.literal("festival"),
+  v.literal("gem_approved"),
+  v.literal("system"),
+);
 
 export default defineSchema({
   counters: defineTable({
@@ -100,6 +107,21 @@ export default defineSchema({
     .index("by_numeric_id", ["id"])
     .index("by_user", ["userId"])
     .index("by_token", ["fcmToken"]),
+
+  notifications: defineTable({
+    id: v.number(),
+    userId: v.number(),
+    type: notificationType,
+    title: v.string(),
+    body: v.string(),
+    route: v.optional(v.string()),
+    data: v.optional(v.any()),
+    readAt: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index("by_numeric_id", ["id"])
+    .index("by_user_created", ["userId", "createdAt"])
+    .index("by_user_read", ["userId", "readAt"]),
 
   operatorSites: defineTable({
     userId: v.number(),

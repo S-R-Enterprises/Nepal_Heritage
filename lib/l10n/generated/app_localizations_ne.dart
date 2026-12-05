@@ -1826,4 +1826,49 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get editorDetailsRequired => 'प्रकाशित गर्न नाम र श्रेणी आवश्यक छ।';
+
+  @override
+  String get notifications => 'सूचनाहरू';
+
+  @override
+  String get markAllRead => 'सबै पढिएको चिन्ह लगाउनुहोस्';
+
+  @override
+  String get noNotifications => 'अहिलेसम्म कुनै सूचना छैन';
+
+  @override
+  String get noNotificationsBody =>
+      'मित्र अनुरोध, आउँदो चाडपर्व र नयाँ हेरिटेज अपडेट यहाँ देखिनेछन्।';
+
+  @override
+  String get friendRequestNotificationTitle => 'मित्र अनुरोध';
+
+  @override
+  String friendRequestNotificationBody(String name) {
+    return '$name तपाईंको मित्र बन्न चाहनुहुन्छ।';
+  }
+
+  @override
+  String get friendAcceptedNotificationTitle => 'मित्र अनुरोध स्वीकृत';
+
+  @override
+  String friendAcceptedNotificationBody(String name) {
+    return '$name ले तपाईंको मित्र अनुरोध स्वीकार गर्नुभयो।';
+  }
+
+  @override
+  String get upcomingFestivalNotificationTitle => 'आउँदो चाडपर्व';
+
+  @override
+  String festivalNotificationBody(String name, String city) {
+    return '$name · $city';
+  }
+
+  @override
+  String get newHiddenGemNotificationTitle => 'नयाँ लुकेको रत्न';
+
+  @override
+  String newHiddenGemNotificationBody(String name) {
+    return 'नयाँ लुकेको रत्न थपियो: $name।';
+  }
 }

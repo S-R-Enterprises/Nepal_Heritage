@@ -603,5 +603,33 @@
   "editorPlaceName": "Place name",
   "editorDescription": "Description",
   "editorPin": "Pin coordinates",
-  "editorDetailsRequired": "A name and category are required before publishing."
+  "editorDetailsRequired": "A name and category are required before publishing.",
+  "notifications": "Notifications",
+  "markAllRead": "Mark all as read",
+  "noNotifications": "No notifications yet",
+  "noNotificationsBody": "Friend requests, upcoming festivals and new heritage finds will appear here.",
+  "friendRequestNotificationTitle": "Friend request",
+  "@friendRequestNotificationTitle": {},
+  "friendRequestNotificationBody": "{name} wants to be your friend.",
+  "@friendRequestNotificationBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "friendAcceptedNotificationTitle": "Friend request accepted",
+  "friendAcceptedNotificationBody": "{name} accepted your friend request.",
+  "@friendAcceptedNotificationBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "upcomingFestivalNotificationTitle": "Upcoming festival",
+  "festivalNotificationBody": "{name} · {city}",
+  "@festivalNotificationBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "city": { "type": "String" }
+    }
+  },
+  "newHiddenGemNotificationTitle": "New hidden gem",
+  "newHiddenGemNotificationBody": "A new hidden gem was added: {name}.",
+  "@newHiddenGemNotificationBody": {
+    "placeholders": { "name": { "type": "String" } }
+  }
 }

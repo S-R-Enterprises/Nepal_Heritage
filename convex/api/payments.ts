@@ -1,4 +1,5 @@
 ﻿import { v } from "convex/values";
+import type { MutationCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { apiArgs } from "../lib/args";
 import {
@@ -51,6 +52,34 @@ function gatewayFrom(query: Record<string, unknown>): "esewa" | "khalti" | null 
 function validIdempotencyKey(key: string | null): string | null {
   if (!key) return null;
   return /^[A-Za-z0-9_.:-]{8,64}$/.test(key) ? key : null;
+}
+
+/** Only one payment per booking may be waiting on the gateway. */
+async function failOtherInitiated(
+  ctx: MutationCtx,
+  bookingId: number,
+  keepPaymentId: number,
+) {
+  const rows = await ctx.db
+    .query("payments")
+    .withIndex("by_booking", (q) => q.eq("bookingId", bookingId))
+    .collect();
+  const now = Date.now();
+  for (const row of rows) {
+    if (row.id !== keepPaymentId && row.status === "initiated") {
+      await ctx.db.patch(row._id, { status: "failed", updatedAt: now });
+    }
+  }
+}
+
+function checkoutUrlFor(
+  payment: { id: number; checkoutToken?: string; flow: string },
+): string | null {
+  if (!payment.checkoutToken) return null;
+  const base = publicSiteUrl();
+  return payment.flow === "intent"
+    ? `${base}/api/v1/payments/esewa/intent/${payment.id}?token=${payment.checkoutToken}`
+    : `${base}/api/v1/payments/esewa/checkout/${payment.id}?token=${payment.checkoutToken}`;
 }
 
 export const config = internalQuery({
@@ -124,9 +153,65 @@ export const initiate = internalMutation({
             "That request key was used for a different payment.",
           );
         }
+        if (existing.status === "success") {
+          return ok({
+            payment: mapPayment(existing),
+            checkoutUrl: null,
+            mock: paymentsMode() === "mock",
+            reused: true,
+          });
+        }
+        if (existing.status === "refunded") {
+          return fail(
+            409,
+            "BOOKING_NOT_PAYABLE",
+            "This booking can no longer be paid.",
+          );
+        }
+        // Re-initiating revives a stale/failed row, so the booking must still
+        // be payable; otherwise a webhook could confirm an expired hold.
+        if (existingBooking.status === "paid") {
+          return fail(
+            409,
+            "BOOKING_ALREADY_PAID",
+            "This booking is already paid.",
+          );
+        }
+        if (existingBooking.status !== "pending") {
+          return fail(
+            409,
+            "BOOKING_NOT_PAYABLE",
+            "This booking can no longer be paid.",
+          );
+        }
+        if (existingBooking.holdExpiresAt <= Date.now()) {
+          await ctx.db.patch(existingBooking._id, { status: "expired" });
+          return fail(
+            409,
+            "BOOKING_EXPIRED",
+            "The booking hold expired. Choose tickets again to get a fresh price and hold.",
+          );
+        }
+
+        // A retry after a failed attempt reuses the same record, so the
+        // client can keep one idempotency key for the whole checkout.
+        await failOtherInitiated(ctx, existing.bookingId, existing.id);
+        const checkoutToken = existing.checkoutToken ?? newQrToken();
+        const now = Date.now();
+        await ctx.db.patch(existing._id, {
+          status: "initiated",
+          flow,
+          gatewayTxnId: `NH-${existing.id}-${newQrToken().slice(0, 12)}`,
+          checkoutToken,
+          esewaBookingId: undefined,
+          esewaCorrelationId: undefined,
+          updatedAt: now,
+        });
+        const refreshed = (await ctx.db.get(existing._id))!;
         return ok({
-          payment: mapPayment(existing),
-          checkoutUrl: null,
+          payment: mapPayment(refreshed),
+          checkoutUrl:
+            paymentsMode() === "mock" ? null : checkoutUrlFor(refreshed),
           mock: paymentsMode() === "mock",
           reused: true,
         });
@@ -163,6 +248,8 @@ export const initiate = internalMutation({
     const key =
       idempotencyKey ??
       `pay_${booking.id}_${newQrToken().slice(0, 16)}`;
+    // Avoid leaving older initiated rows that a webhook could still confirm.
+    await failOtherInitiated(ctx, booking.id, paymentId);
     const providerRef = `NH-${paymentId}-${newQrToken().slice(0, 12)}`;
     const now = Date.now();
     const checkoutToken = newQrToken();
@@ -202,14 +289,13 @@ export const initiate = internalMutation({
       );
     }
 
-    const base = publicSiteUrl();
-    const checkoutUrl =
-      flow === "intent"
-        ? `${base}/api/v1/payments/esewa/intent/${paymentId}?token=${checkoutToken}`
-        : `${base}/api/v1/payments/esewa/checkout/${paymentId}?token=${checkoutToken}`;
     return ok({
       payment: mapPayment(payment),
-      checkoutUrl,
+      checkoutUrl: checkoutUrlFor({
+        id: paymentId,
+        checkoutToken,
+        flow,
+      }),
       mock: false,
       reused: false,
     });

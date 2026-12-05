@@ -3445,6 +3445,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A name and category are required before publishing.'**
   String get editorDetailsRequired;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get markAllRead;
+
+  /// No description provided for @noNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get noNotifications;
+
+  /// No description provided for @noNotificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend requests, upcoming festivals and new heritage finds will appear here.'**
+  String get noNotificationsBody;
+
+  /// No description provided for @friendRequestNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend request'**
+  String get friendRequestNotificationTitle;
+
+  /// No description provided for @friendRequestNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to be your friend.'**
+  String friendRequestNotificationBody(String name);
+
+  /// No description provided for @friendAcceptedNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend request accepted'**
+  String get friendAcceptedNotificationTitle;
+
+  /// No description provided for @friendAcceptedNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} accepted your friend request.'**
+  String friendAcceptedNotificationBody(String name);
+
+  /// No description provided for @upcomingFestivalNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming festival'**
+  String get upcomingFestivalNotificationTitle;
+
+  /// No description provided for @festivalNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {city}'**
+  String festivalNotificationBody(String name, String city);
+
+  /// No description provided for @newHiddenGemNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New hidden gem'**
+  String get newHiddenGemNotificationTitle;
+
+  /// No description provided for @newHiddenGemNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A new hidden gem was added: {name}.'**
+  String newHiddenGemNotificationBody(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -564,5 +564,33 @@
   "editorPlaceName": "स्थानको नाम",
   "editorDescription": "विवरण",
   "editorPin": "पिनको निर्देशांक",
-  "editorDetailsRequired": "प्रकाशित गर्न नाम र श्रेणी आवश्यक छ।"
+  "editorDetailsRequired": "प्रकाशित गर्न नाम र श्रेणी आवश्यक छ।",
+  "notifications": "सूचनाहरू",
+  "markAllRead": "सबै पढिएको चिन्ह लगाउनुहोस्",
+  "noNotifications": "अहिलेसम्म कुनै सूचना छैन",
+  "noNotificationsBody": "मित्र अनुरोध, आउँदो चाडपर्व र नयाँ हेरिटेज अपडेट यहाँ देखिनेछन्।",
+  "friendRequestNotificationTitle": "मित्र अनुरोध",
+  "@friendRequestNotificationTitle": {},
+  "friendRequestNotificationBody": "{name} तपाईंको मित्र बन्न चाहनुहुन्छ।",
+  "@friendRequestNotificationBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "friendAcceptedNotificationTitle": "मित्र अनुरोध स्वीकृत",
+  "friendAcceptedNotificationBody": "{name} ले तपाईंको मित्र अनुरोध स्वीकार गर्नुभयो।",
+  "@friendAcceptedNotificationBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "upcomingFestivalNotificationTitle": "आउँदो चाडपर्व",
+  "festivalNotificationBody": "{name} · {city}",
+  "@festivalNotificationBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "city": { "type": "String" }
+    }
+  },
+  "newHiddenGemNotificationTitle": "नयाँ लुकेको रत्न",
+  "newHiddenGemNotificationBody": "नयाँ लुकेको रत्न थपियो: {name}।",
+  "@newHiddenGemNotificationBody": {
+    "placeholders": { "name": { "type": "String" } }
+  }
 }

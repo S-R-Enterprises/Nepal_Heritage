@@ -1829,4 +1829,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get editorDetailsRequired =>
       'A name and category are required before publishing.';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get markAllRead => 'Mark all as read';
+
+  @override
+  String get noNotifications => 'No notifications yet';
+
+  @override
+  String get noNotificationsBody =>
+      'Friend requests, upcoming festivals and new heritage finds will appear here.';
+
+  @override
+  String get friendRequestNotificationTitle => 'Friend request';
+
+  @override
+  String friendRequestNotificationBody(String name) {
+    return '$name wants to be your friend.';
+  }
+
+  @override
+  String get friendAcceptedNotificationTitle => 'Friend request accepted';
+
+  @override
+  String friendAcceptedNotificationBody(String name) {
+    return '$name accepted your friend request.';
+  }
+
+  @override
+  String get upcomingFestivalNotificationTitle => 'Upcoming festival';
+
+  @override
+  String festivalNotificationBody(String name, String city) {
+    return '$name · $city';
+  }
+
+  @override
+  String get newHiddenGemNotificationTitle => 'New hidden gem';
+
+  @override
+  String newHiddenGemNotificationBody(String name) {
+    return 'A new hidden gem was added: $name.';
+  }
 }

@@ -436,3 +436,29 @@ export const deviceToken = internalMutation({
     return ok({ id, platform, createdAt: iso(createdAt) }, 201);
   },
 });
+
+export const removeDeviceToken = internalMutation({
+  args: apiArgs,
+  handler: async (ctx, args) => {
+    const auth = await requireUser(ctx, args.uid);
+    if ("error" in auth) return auth.error;
+    const query = isRecord(args.query) ? args.query : {};
+    const input = isRecord(args.body) ? args.body : {};
+    const fcmToken =
+      readString(query.fcmToken)?.trim() ?? readString(input.fcmToken)?.trim();
+    if (!fcmToken) {
+      return validationError("Choose a device token to remove.", {
+        fcmToken: ["A device token is required."],
+      });
+    }
+    const existing = await ctx.db
+      .query("deviceTokens")
+      .withIndex("by_token", (q) => q.eq("fcmToken", fcmToken))
+      .unique();
+    // Never let one user unregister another user's device.
+    if (existing && existing.userId === auth.user.id) {
+      await ctx.db.delete(existing._id);
+    }
+    return noContent();
+  },
+});
