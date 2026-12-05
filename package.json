@@ -2,7 +2,7 @@
   "name": "nepal-heritage-convex",
   "version": "1.0.0",
   "private": true,
-  "description": "Convex file-storage functions for Nepal Heritage images",
+  "description": "Convex backend (REST API, database, crons, storage) for Nepal Heritage",
   "scripts": {
     "convex:deploy": "convex deploy",
     "convex:dev": "convex dev"

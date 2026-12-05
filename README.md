@@ -1,8 +1,10 @@
 # Nepal Heritage
 
 A Flutter app for discovering Nepal's heritage sites, festivals, treks, and
-locally submitted hidden gems. The app is backed by a Node/Express + Prisma +
-PostgreSQL API in `server/` and uses Firebase Authentication.
+locally submitted hidden gems. The app is backed by a Convex backend (REST HTTP
+actions + Convex database, in `convex/`) and uses Firebase Authentication. The
+older Express + Prisma + PostgreSQL implementation remains in `server/` as the
+migration source and rollback target.
 
 ## Requirements
 
@@ -60,30 +62,41 @@ PostgreSQL API in `server/` and uses Firebase Authentication.
    old example.com placeholders as extra site photos. Production seed runs are
    blocked. See `docs/image-credits.md` for photo attribution.
 
-## Render deployment
+## Convex deployment
 
-`render.yaml` defines the API as a native Node web service. Docker is **not**
-required locally; Render installs Node and builds in the cloud. From the Render
-dashboard, create a new **Blueprint** from this repository (or create a Node web
-service with root directory `server`). Render runs the build command, then
-`npm run start:prod`, which applies `prisma migrate deploy` before starting the
-API.
+The production API runs on Convex. `convex/http.ts` serves the same
+`/api/v1/...` routes as the Express server, so the Flutter app only needs a new
+base URL.
 
-Set these values in the dashboard:
+```powershell
+npm install
+npx convex dev      # development, also regenerates convex/_generated
+npx convex deploy   # production (reads CONVEX_DEPLOY_KEY)
+```
 
-- `DATABASE_URL`: the **internal** connection string of the Render PostgreSQL
-  database (the external URL is for local tools only). The schema and seed have
-  already been applied to the current Render database.
-- `FIREBASE_SERVICE_ACCOUNT`: the service-account JSON on a single line (the
-  `FIREBASE_SERVICE_ACCOUNT_PATH` file is for local development only).
-- `PUBLIC_API_URL` and `CORS_ORIGINS`: use the final Render HTTPS URL. The
-  blueprint contains a placeholder based on the service name.
-- `SENTRY_DSN` (optional), storage credentials (optional), and payment gateway
-  credentials if `PAYMENTS_MODE=live`.
+The deployment currently used by the app is `grateful-opossum-376`:
+`https://grateful-opossum-376.ap-southeast-2.convex.site`.
 
-Do not seed production; `npm run db:seed` refuses to run when
-`NODE_ENV=production`. The API health check is `/api/v1/health`, and
-checkouts/webhooks must be able to reach `PUBLIC_API_URL` over HTTPS.
+Set these in the Convex dashboard (or with `npx convex env set`):
+
+- `PUBLIC_API_URL`: `https://grateful-opossum-376.ap-southeast-2.convex.site/api/v1`
+- `PAYMENTS_MODE`: `mock` until gateway credentials are configured.
+- `QR_HMAC_SECRET`: use the same value as the Render service.
+- `ADMIN_EMAILS`, `ESEWA_*`, `KHALTI_*`: same meaning as in `server/.env`.
+
+Postgres data is copied once with `npm run convex:export` and
+`npx convex import`; see `convex/import/README.md`. Import `counters.jsonl`
+first so new numeric ids do not collide with imported ones. Image uploads go to
+`POST /upload` (Convex storage) and return a permanent HTTPS URL.
+
+The API health check is `/api/v1/health`, and checkouts/webhooks must be able to
+reach `PUBLIC_API_URL` over HTTPS.
+
+### Legacy Render deployment
+
+`render.yaml` still describes the old Express service. Keep it running while
+the Convex data is verified, then pause it. To roll the app back, point
+`API_BASE_URL` at `https://nepal-heritage-p9q9.onrender.com/api/v1`.
 
 ## Booking and payments
 
@@ -245,8 +258,8 @@ a developer setup screen instead of crashing.
 
 The app automatically uses:
 
-- Android: `https://nepal-heritage-p9q9.onrender.com/api/v1` (hosted Render API)
-- Web/desktop: `http://localhost:8080/api/v1`
+- Android/iOS/desktop: `https://grateful-opossum-376.ap-southeast-2.convex.site/api/v1` (Convex API)
+- Web: `http://localhost:8080/api/v1`
 
 A previous default of `http://10.0.2.2:8080/api/v1` only worked inside the
 emulator; on a physical device it is unreachable, so every API call failed and
@@ -257,8 +270,8 @@ testing against a local backend:
 # Physical device on the same Wi-Fi as your backend
 flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8080/api/v1
 
-# Hosted API (Render)
-flutter run --dart-define=API_BASE_URL=https://nepal-heritage-p9q9.onrender.com/api/v1
+# Hosted API (Convex)
+flutter run --dart-define=CONVEX_SITE_URL=https://grateful-opossum-376.ap-southeast-2.convex.site
 ```
 
 Build an APK with the same define:

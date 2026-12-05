@@ -4,6 +4,9 @@ node_modules/
 .env.*
 !.env.example
 
+# Postgres -> Convex export output (contains user data)
+convex-import/
+
 # Miscellaneous
 *.class
 *.log
