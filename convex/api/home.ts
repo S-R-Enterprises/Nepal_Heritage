@@ -29,9 +29,16 @@ async function upcomingFestivals(ctx: Ctx, lang: "en" | "ne", take: number) {
     .query("events")
     .withIndex("by_active", (q) => q.eq("active", true))
     .collect();
+  // Keep a festival on the home screen while it is still running, not only
+  // before it starts. Ongoing festivals come first, then the next ones.
   const upcoming = rows
-    .filter((event) => utcMidnight(event.startDate) >= today)
-    .sort((a, b) => a.startDate - b.startDate)
+    .filter((event) => utcMidnight(event.endDate) >= today)
+    .sort((a, b) => {
+      const aOngoing = utcMidnight(a.startDate) < today;
+      const bOngoing = utcMidnight(b.startDate) < today;
+      if (aOngoing !== bOngoing) return aOngoing ? -1 : 1;
+      return a.startDate - b.startDate;
+    })
     .slice(0, take);
   return await Promise.all(
     upcoming.map((event) => mapEvent(ctx, event, lang, false)),

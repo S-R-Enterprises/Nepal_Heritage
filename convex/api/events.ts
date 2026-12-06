@@ -81,7 +81,9 @@ export const list = internalQuery({
       }
       const start = utcMidnight(event.startDate);
       const end = utcMidnight(event.endDate);
-      if (when === "upcoming" && start < today) return false;
+      // "upcoming" means not yet finished, so a multi-day festival stays in
+      // the list while it is still running.
+      if (when === "upcoming" && end < today) return false;
       if (when === "now" && !(start <= today && end >= today)) return false;
       if (when === "past" && end >= today) return false;
       return true;

@@ -35,6 +35,7 @@ import type * as lib_constants from "../lib/constants.js";
 import type * as lib_heritageImages from "../lib/heritageImages.js";
 import type * as lib_i18n from "../lib/i18n.js";
 import type * as lib_ids from "../lib/ids.js";
+import type * as lib_notifications from "../lib/notifications.js";
 import type * as lib_paymentConfig from "../lib/paymentConfig.js";
 import type * as lib_payments from "../lib/payments.js";
 import type * as lib_time from "../lib/time.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   "lib/heritageImages": typeof lib_heritageImages;
   "lib/i18n": typeof lib_i18n;
   "lib/ids": typeof lib_ids;
+  "lib/notifications": typeof lib_notifications;
   "lib/paymentConfig": typeof lib_paymentConfig;
   "lib/payments": typeof lib_payments;
   "lib/time": typeof lib_time;

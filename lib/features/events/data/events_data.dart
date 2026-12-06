@@ -96,7 +96,31 @@ final eventsProvider = FutureProvider.autoDispose<List<HeritageEvent>>((ref) {
     final response = asMap(
       await api.get('/events', query: {'when': 'all', 'pageSize': 50}),
     );
-    return asMapList(response['data']).map(HeritageEvent.fromJson).toList();
+    final events = asMapList(response['data'])
+        .map(HeritageEvent.fromJson)
+        .toList();
+
+    // The API sorts by start date, which puts old festivals first. Show what
+    // is running now, then what is coming next, and only then recent history.
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    events.sort((a, b) {
+      final aStart = a.startDate;
+      final bStart = b.startDate;
+      final aEnd = a.endDate ?? aStart;
+      final bEnd = b.endDate ?? bStart;
+      final aLive = aEnd != null && !aEnd.isBefore(today);
+      final bLive = bEnd != null && !bEnd.isBefore(today);
+      if (aLive != bLive) return aLive ? -1 : 1;
+      if (aStart == null) return bStart == null ? 0 : 1;
+      if (bStart == null) return -1;
+      if (!aLive) return bStart.compareTo(aStart);
+      final aOngoing = aStart.isBefore(today);
+      final bOngoing = bStart.isBefore(today);
+      if (aOngoing != bOngoing) return aOngoing ? -1 : 1;
+      return aStart.compareTo(bStart);
+    });
+    return events;
   });
 });
 

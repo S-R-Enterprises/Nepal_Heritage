@@ -104,16 +104,27 @@ final homeProvider = FutureProvider.autoDispose<HomeData>((ref) {
     final response = await api.get('/home');
     final data = asMap(asMap(response)['data']);
 
-    // /home only returns festivals whose startDate is still ahead. When a
+    // /home only returns festivals that are still running or ahead. When a
     // deployed database only has past festival dates, its festival carousel
-    // would be empty. The events endpoint supports `when=all`, so use it as a
-    // fallback.
+    // would be empty. Prefer the upcoming list, then fall back to all events
+    // so older databases still show something.
     if (asMapList(data['festivals']).isEmpty) {
       try {
-        final eventsResponse = asMap(
-          await api.get('/events', query: {'when': 'all', 'pageSize': 4}),
+        var events = asMapList(
+          asMap(
+            await api.get(
+              '/events',
+              query: {'when': 'upcoming', 'pageSize': 4},
+            ),
+          )['data'],
         );
-        final events = asMapList(eventsResponse['data']);
+        if (events.isEmpty) {
+          events = asMapList(
+            asMap(
+              await api.get('/events', query: {'when': 'all', 'pageSize': 4}),
+            )['data'],
+          );
+        }
         data['festivals'] = events;
 
         if (data['upcomingEvent'] == null) {
@@ -121,7 +132,8 @@ final homeProvider = FutureProvider.autoDispose<HomeData>((ref) {
           final startOfToday = DateTime(now.year, now.month, now.day);
           for (final event in events) {
             final start = asDate(event['startDate']);
-            if (start != null && !start.isBefore(startOfToday)) {
+            final end = asDate(event['endDate']) ?? start;
+            if (start != null && end != null && !end.isBefore(startOfToday)) {
               data['upcomingEvent'] = event;
               break;
             }
